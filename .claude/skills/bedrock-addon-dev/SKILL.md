@@ -1,0 +1,101 @@
+---
+name: bedrock-addon-dev
+description: Plan, build, verify and ship Minecraft Bedrock add-ons (behavior pack + resource pack) with the stable Script API. Use this skill whenever the user mentions Minecraft Bedrock, an addon/mcaddon/mcpack, custom blocks, items, entities, attachables, Script API (@minecraft/server, @minecraft/server-ui), JSON UI or form skinning, block/item/recipe JSON, CurseForge release phases (alpha/beta/release), or wants a game mod designed, phased and built end to end, even if they never say "Bedrock" explicitly.
+---
+
+# Bedrock add-on development
+
+A playbook for taking a Bedrock add-on from a rough idea to an installable `.mcaddon`. It covers the working style that gave good results and the technical facts that were verified along the way.
+
+## Working style
+
+These habits matter because add-on work is expensive to get wrong: you usually cannot launch the game, so confidence has to come from checks you can run.
+
+1. **Check feasibility before building.** Look up what the stable API can and cannot do, state it in one short paragraph, and then start. If something needs an experimental toggle, say so, and design around it or defer it to a later phase.
+2. **Once feasibility is confirmed, build without asking at every step.** Make reasonable decisions, record them in the final summary, and only stop to ask when a choice is truly the user's (names, outward-facing links, anything destructive).
+3. **Plan before code when the user gives a concept.** Produce a short plan, then split features into release phases (see "Phasing"). Use your own creativity to fill gaps in a rough concept.
+4. **Treat reference material as reference.** If the user supplies an existing add-on, study how it works (structure, UI technique, API usage), then design something new. Do not copy its look or layout into a different product unless asked, and strip features the new product does not need.
+5. **Hold a high quality bar for visuals.** Custom models, textures, icons, UI art and sounds should look intentional. Generate them procedurally (see "Asset pipeline"), render previews, look at them, and fix what is ugly before moving on.
+6. **Verify with what you can run, and be honest about what you cannot.** Type-check scripts, parse all JSON, render models, build the package. Never claim in-game behavior is tested when it was not. List the untested assumptions in the final message.
+7. **Keep the final report short and concrete:** what exists, what was verified, what was not, what the user must do (links, secrets, renames), and any conflict risks.
+8. **Git etiquette:** work on the branch the session names, commit with the required attribution lines, push, and do not open a pull request unless asked. Never put personal details (names, emails) into files, commits or external requests unless the user asks.
+
+## Feasibility check (do this first)
+
+- Find current stable module versions from the registry rather than memory: `npm view @minecraft/server dist-tags --json` (the `latest` tag is stable; `beta` and `rc` tags are preview) and `npm view @minecraft/server time --json` for release dates. Do the same for `@minecraft/server-ui`.
+- Install the pinned typings in a scratch folder and grep `index.d.ts` for each API you plan to use. If the symbol is not in the stable typings, it is not available without experiments.
+- The minimum engine version in manifests should match the game release the stable modules shipped with.
+- Known stable-API gaps worth designing around: no voice or audio capture, no custom HUD elements from script (use forms, action bar, titles, or JSON UI), no direct per-block free-form storage (use block states, dynamic properties, or your own registry), no live weather query (listen to `weatherChange` and keep your own flag).
+
+## Pack layout and manifests
+
+```
+packs/<Name>_BP/  manifest.json  blocks/  items/  recipes/  loot_tables/  scripts/  texts/
+packs/<Name>_RP/  manifest.json  models/{blocks,entity}/  textures/  attachables/  animations/
+                  render_controllers/  ui/  sounds/  texts/  blocks.json
+```
+
+- Behavior pack manifest: a `data` module and a `script` module (`language: javascript`, `entry: scripts/main.js`); dependencies on the resource pack UUID plus `module_name`/`version` for each script module. Resource pack manifest: a `resources` module and a dependency on the behavior pack.
+- Generate fresh UUIDs for each pack header and module; never reuse a reference pack's UUIDs.
+- `.mcaddon` is just a zip containing both pack folders at its top level. Build it with a script so it can be reproduced.
+
+## Script API patterns that worked
+
+- Register block custom components inside `system.beforeEvents.startup` via `blockComponentRegistry.registerCustomComponent("ns:name", { onPlace, onBreak, onPlayerInteract, ... })`. Reference them in block JSON as `"ns:name": { ...params }`; params arrive as the second callback argument (`.params`). Defer world edits with `system.run`.
+- Use `world.afterEvents.worldLoad` to load saved data (the old `worldInitialize` is gone in 2.x).
+- Items: `world.afterEvents.itemUse` for right-click; `world.beforeEvents.playerInteractWithBlock` (check `isFirstEvent`, set `cancel` to override block behavior, then `system.run` for anything that mutates) when an item should act on a block.
+- Persistence: dynamic properties on `world` and `player`. Strings have a size limit, so store one JSON document split into chunks (about 30k characters each) with a count key, load once, mark dirty on change, and save on an interval. Per-player data goes on the player.
+- Simulation: solve networks once per second (`system.runInterval(fn, 20)`), not per tick, and rebuild graphs only from what is registered plus a bounded flood fill. Skip nodes whose chunk is unloaded (`dimension.getBlock` returns `undefined` or throws) and keep their saved state.
+- Wrap every `getBlock`, `getComponent`, `playSound` and `setPermutation` in a safe helper: chunks unload, players leave, and entities become invalid mid-tick.
+- Block states: declare them in the block `description.states`, switch visuals with `permutations` and `material_instances`, and use `minecraft:geometry` with `bone_visibility` driven by `q.block_state(...)` for connectable parts such as cables. Rotate machines with the `minecraft:placement_direction` trait plus `minecraft:transformation` permutations.
+- Multi-block structures: have one base block validate and build the rest, and cascade removal when any piece breaks (guard with a re-entrancy flag so your own `setType` calls do not recurse).
+- Forms: `ActionFormData` and `ModalFormData`. When a form returns `canceled` with `FormCancelationReason.UserBusy`, wait a few ticks and retry. Avoid exotic Unicode in form text.
+
+## JSON UI form skinning (custom screens from script forms)
+
+To give a script form a custom look, override `server_form.json` and branch on the form title, since the title is the only channel from script to UI.
+
+- Put a recognizable prefix in the title (for example `TCB:` or `TCK:`), then in the `long_form` control bind `#title_text` and set `#visible` with a string-comparison expression such as `(('%.4s' * #title_text) = 'TCB:')`. Hide the vanilla form when the prefix matches and show your own panel instead.
+- Pass small values (signal bars, battery level, screen title) in the title after the prefix and decode them with `-` string subtraction and `%.Ns` truncation in bindings. It is clumsy but reliable.
+- Buttons come through the `form_buttons` collection by `collection_index`. Reserve the first indexes for fixed hardware-style keys (back/call) and use the rest for list rows or keypad digits. Hide rows with a marker prefix in the button text (for example `##`) and compare with string subtraction.
+- Body text arrives as `#form_text`. Use a scrolling panel for long content.
+- Register every UI file in `ui/_ui_defs.json`.
+- This replaces a shared vanilla screen, so it conflicts with any other add-on that overrides the same file. Say so in the README.
+
+## Asset pipeline: generate, preview, iterate
+
+Write the assets as code so they can be tuned and rebuilt:
+
+- A small Python toolkit (Pillow) with a canvas (rect, frame, bevel, noise, line, circle, tiny pixel font) and a model class that takes cubes plus per-face painters, packs a texture atlas, and writes Bedrock geometry (`format_version 1.16.0`, per-face `uv`/`uv_size`, `down` faces use a negative `uv_size` height). Use a deterministic seed (do not use Python's randomized `hash()`).
+- Block models live in 0..16 space with x/z shifted by -8 for block geometry; held items use an attachable plus `rightItem` bone binding (`q.item_slot_to_bone_name(c.item_slot)`) and separate first- and third-person animations.
+- Write a tiny renderer that draws the geometry from two angles into a contact sheet. Read the PNG, look for stray faces, z-fighting, noisy lattices and unreadable details, and fix before shipping. Thin lattices need a deliberate pattern (one diagonal per bay), not random lines.
+- Ringtones and UI sounds can be generated with square/sine waves into `.wav`, defined in `sounds/sound_definitions.json`. Compose original melodies rather than reproducing existing tunes.
+- Generate the block, item, recipe, lang, `terrain_texture.json`, `item_texture.json` and `blocks.json` files from the same script so names and texture keys cannot drift apart.
+
+## Verification checklist (run before reporting done)
+
+1. **Type-check the scripts** against the pinned typings: a `jsconfig.json` with `checkJs`, `paths` mapping `@minecraft/*` into `node_modules`, and a `globals.d.ts` declaring `console`. Fix every error; JSDoc casts are fine for state names typed as string literals.
+2. **Parse every JSON file** in both packs (a package script that fails on bad JSON).
+3. **Recipes:** shaped patterns must be rectangular and trimmed; do not pad with blank rows or columns.
+4. **Render the models and UI** and look at them (see above).
+5. **Build the `.mcaddon`** and confirm it unzips with both packs at the top level.
+6. **Read the output of each tool.** A silent success is not proof; check counts and listings.
+
+## Phasing (Alpha, Beta, release, updates)
+
+When the user wants to test interest before committing to the whole design:
+
+- **Alpha:** one small, polished vertical slice that proves the idea and is fun alone. Include an in-game guide with feedback links and a test command to hand out items. Gate: no lost saves, works on realms and multiplayer, enough feedback to prioritize.
+- **Beta:** most systems, tuned for balance and performance at scale. Gate: large setups stay smooth, no game-breaking bugs.
+- **Release (1.0):** the complete core loop plus polish and onboarding.
+- **Updates:** one theme each (for example security, endgame tech, new dimensions, community picks), ordered by player votes.
+- Keep every tuning number in one config file so balance can change without touching logic. Put real links (store page, community server, survey) behind clearly named placeholders and tell the user to replace them.
+
+## Documentation to leave behind
+
+- A README with: feature table per phase, install steps, a short "build a working example" walk-through, repo layout, developer commands (type-check, rebuild assets, package), and a known-limitations list (UI override conflicts, text-only substitutes for unsupported features, placeholders to replace).
+- Plans for non-technical readers belong in a shareable doc, with a diagram when the structure is a chain or a roadmap.
+
+## Honest reporting template
+
+End with: what was built, what was checked and how, what was not checked (anything that needs the game), conflicts and risks, and the few things only the user can do. Do not claim success for in-game behavior that was never run.
