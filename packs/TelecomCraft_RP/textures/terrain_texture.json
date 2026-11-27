@@ -1,0 +1,68 @@
+{
+  "resource_pack_name": "telecom_craft",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "tc_coal_generator": {
+      "textures": "textures/blocks/tc/tc_coal_generator"
+    },
+    "tc_coal_generator_lit": {
+      "textures": "textures/blocks/tc/tc_coal_generator_lit"
+    },
+    "tc_solar_panel": {
+      "textures": "textures/blocks/tc/tc_solar_panel"
+    },
+    "tc_battery_bank_0": {
+      "textures": "textures/blocks/tc/tc_battery_bank_0"
+    },
+    "tc_battery_bank_1": {
+      "textures": "textures/blocks/tc/tc_battery_bank_1"
+    },
+    "tc_battery_bank_2": {
+      "textures": "textures/blocks/tc/tc_battery_bank_2"
+    },
+    "tc_battery_bank_3": {
+      "textures": "textures/blocks/tc/tc_battery_bank_3"
+    },
+    "tc_battery_bank_4": {
+      "textures": "textures/blocks/tc/tc_battery_bank_4"
+    },
+    "tc_power_cable": {
+      "textures": "textures/blocks/tc/tc_power_cable"
+    },
+    "tc_copper_line": {
+      "textures": "textures/blocks/tc/tc_copper_line"
+    },
+    "tc_modem_off": {
+      "textures": "textures/blocks/tc/tc_modem_off"
+    },
+    "tc_modem_on": {
+      "textures": "textures/blocks/tc/tc_modem_on"
+    },
+    "tc_server_rack_0": {
+      "textures": "textures/blocks/tc/tc_server_rack_0"
+    },
+    "tc_server_rack_1": {
+      "textures": "textures/blocks/tc/tc_server_rack_1"
+    },
+    "tc_server_rack_2": {
+      "textures": "textures/blocks/tc/tc_server_rack_2"
+    },
+    "tc_server_rack_3": {
+      "textures": "textures/blocks/tc/tc_server_rack_3"
+    },
+    "tc_mast_base": {
+      "textures": "textures/blocks/tc/tc_mast_base"
+    },
+    "tc_mast_segment": {
+      "textures": "textures/blocks/tc/tc_mast_segment"
+    },
+    "tc_mast_antenna": {
+      "textures": "textures/blocks/tc/tc_mast_antenna"
+    },
+    "tc_mast_antenna_on": {
+      "textures": "textures/blocks/tc/tc_mast_antenna_on"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "ui_defs": [
+    "ui/tc_brick.json",
+    "ui/server_form.json"
+  ]
+}

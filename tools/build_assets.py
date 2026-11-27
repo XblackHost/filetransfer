@@ -1,0 +1,1115 @@
+#!/usr/bin/env python3
+"""Builds every generated asset for Telecom Craft (Alpha 0.1 "First Signal").
+
+Run from the repository root:  python3 tools/build_assets.py
+
+Writes into packs/TelecomCraft_RP and packs/TelecomCraft_BP:
+  * block models (geometry + texture atlases, including state variants)
+  * the 3D brick phone attachable, item icons and pack icons
+  * brick phone UI art (body frame, keys, LCD icons)
+  * sounds (ringtones, SMS, key clicks, call tones, rack alarm)
+  * block / item / recipe JSON, terrain + item texture tables
+"""
+from __future__ import annotations
+
+import math
+import os
+import struct
+import wave
+
+from PIL import Image
+
+from pixlib import CLEAR, Canvas, Model, mix, rgb, save_png, shade, text_width, write_json
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RP = os.path.join(ROOT, "packs", "TelecomCraft_RP")
+BP = os.path.join(ROOT, "packs", "TelecomCraft_BP")
+
+# ---------------------------------------------------------------------------
+# Palette
+# ---------------------------------------------------------------------------
+STEEL = rgb("6f757e")
+STEEL_L = rgb("a3aab4")
+STEEL_D = rgb("474c54")
+DARK = rgb("2a2d32")
+DARKER = rgb("1a1c20")
+COPPER = rgb("c4703f")
+COPPER_L = rgb("e8a06a")
+COPPER_D = rgb("8a4526")
+RUBBER = rgb("202226")
+RED = rgb("c83a2f")
+YELLOW = rgb("e8b923")
+CONCRETE = rgb("a19e96")
+GALV = rgb("b9c0c6")
+GALV_D = rgb("7f878f")
+LED_G = rgb("54f25f")
+LED_A = rgb("ffb52e")
+LED_R = rgb("ff3d33")
+LED_OFF = rgb("26332c")
+SOLAR = rgb("1c3473")
+SOLAR_L = rgb("3d68c7")
+PLASTIC = rgb("2b2e35")
+LCD = rgb("9fbf6a")
+LCD_INK = rgb("22301a")
+
+
+def steel_panel(base=STEEL, rivets=True, var=0.05):
+    def paint(c: Canvas, face: str):
+        c.noise(base, var)
+        c.bevel(0, 0, c.w, c.h, shade(base, 0.25), shade(base, -0.35))
+        if rivets and c.w >= 6 and c.h >= 6:
+            for (x, y) in ((1, 1), (c.w - 3, 1), (1, c.h - 3), (c.w - 3, c.h - 3)):
+                c.rivet(x, y, shade(base, 0.1))
+    return paint
+
+
+def solid(base, var=0.04, edge=-0.25):
+    def paint(c: Canvas, face: str):
+        c.noise(base, var)
+        if c.w > 2 and c.h > 2 and edge:
+            c.frame(0, 0, c.w, c.h, shade(base, edge))
+    return paint
+
+
+def vents(base=STEEL, slit=DARKER):
+    def paint(c: Canvas, face: str):
+        steel_panel(base)(c, face)
+        for y in range(3, c.h - 3, 2):
+            c.hline(3, y, c.w - 6, slit)
+            c.hline(3, y + 1, c.w - 6, shade(base, 0.15))
+    return paint
+
+
+# ---------------------------------------------------------------------------
+# Block models
+# ---------------------------------------------------------------------------
+
+def model_coal_generator(lit: bool) -> Model:
+    m = Model("geometry.tc_coal_generator")
+
+    def front(c: Canvas, face):
+        steel_panel(STEEL)(c, face)
+        # firebox door
+        c.rect(3, 5, 10, 6, DARKER)
+        c.frame(3, 5, 10, 6, STEEL_D)
+        for x in range(4, 12):
+            for y in range(6, 10):
+                if lit:
+                    t = (y - 6) / 3
+                    col = mix(rgb("ffe36b"), rgb("e3471c"), t)
+                    col = shade(col, c.rng.uniform(-0.12, 0.08))
+                else:
+                    col = shade(rgb("2b1a14"), c.rng.uniform(-0.1, 0.1))
+                c.px(x, y, col)
+        for x in range(5, 12, 2):  # grate bars
+            c.vline(x, 6, 4, STEEL_D)
+        c.hline(4, 10, 8, STEEL_D)
+        # pressure gauge
+        c.rect(6, 1, 4, 3, rgb("e9e6dc"))
+        c.frame(6, 1, 4, 3, STEEL_D)
+        c.px(8, 2, RED)
+        c.px(9, 1, RED if lit else STEEL_D)
+
+    def side(c: Canvas, face):
+        vents(STEEL)(c, face)
+        c.rect(c.w // 2 - 2, c.h - 4, 4, 2, COPPER)  # power terminal
+
+    def back(c: Canvas, face):
+        steel_panel(STEEL)(c, face)
+        c.rect(5, 3, 6, 6, STEEL_D)
+        c.rect(6, 4, 4, 4, COPPER)
+        c.rect(7, 5, 2, 2, COPPER_L)
+
+    m.add((0, 0, 0), (16, 12, 16), {"north": front, "south": back, "east": side, "west": side,
+                                    "up": steel_panel(STEEL_D), "down": solid(DARKER)})
+    m.add((0, 12, 0), (16, 1, 16), {f: solid(STEEL_D, 0.03, 0) for f in ("north", "south", "east", "west", "up")})
+
+    def coil(c: Canvas, face):
+        c.noise(COPPER, 0.08)
+        if face in ("up",):
+            c.circle(c.w / 2, c.h / 2, c.w / 2 - 0.5, COPPER_D, filled=False)
+            c.px(c.w // 2, c.h // 2, STEEL_D)
+        else:
+            for y in range(0, c.h, 2):
+                c.hline(0, y, c.w, COPPER_D)
+            c.vline(0, 0, c.h, COPPER_L)
+    m.add((2, 13, 2), (5, 3, 5), {f: coil for f in ("north", "south", "east", "west", "up")})
+
+    def chimney(c: Canvas, face):
+        if face == "up":
+            c.fill(DARK)
+            c.rect(1, 1, c.w - 2, c.h - 2, rgb("0e0d0c"))
+            if lit:
+                c.px(c.w // 2, c.h // 2, rgb("ff8a2a"))
+        else:
+            c.noise(DARK, 0.06)
+            c.hline(0, 0, c.w, STEEL)
+    m.add((10, 13, 10), (4, 3, 4), {f: chimney for f in ("north", "south", "east", "west", "up")})
+    return m
+
+
+def model_solar_panel() -> Model:
+    m = Model("geometry.tc_solar_panel")
+    m.add((1, 0, 1), (14, 2, 14), {f: steel_panel(STEEL_D, rivets=True) for f in ("north", "south", "east", "west", "up")} | {"down": solid(DARKER)})
+    m.add((6, 2, 6), (4, 4, 4), {f: solid(STEEL, 0.05) for f in ("north", "south", "east", "west")})
+
+    def cells(c: Canvas, face):
+        c.fill(GALV)
+        c.frame(0, 0, c.w, c.h, GALV_D)
+        for gy in range(4):
+            for gx in range(4):
+                x0, y0 = 1 + gx * 3 + (gx > 1), 1 + gy * 3 + (gy > 1)
+                for j in range(3):
+                    for i in range(3):
+                        col = shade(SOLAR, c.rng.uniform(-0.08, 0.08))
+                        if i + j == 0:
+                            col = SOLAR_L
+                        c.px(x0 + i, y0 + j, col)
+        # specular sweep
+        for k in range(0, 14):
+            c.px(2 + k, 13 - k, shade(SOLAR_L, 0.35)) if c.get(2 + k, 13 - k)[2] > 80 else None
+
+    def frame_side(c: Canvas, face):
+        c.noise(GALV, 0.04)
+        c.hline(0, c.h - 1, c.w, GALV_D)
+
+    def back(c: Canvas, face):
+        c.noise(STEEL_D, 0.05)
+        for x in range(2, c.w - 1, 4):
+            c.vline(x, 0, c.h, DARK)
+
+    m.add((0, 5, 0), (16, 2, 16), {"up": cells, "north": frame_side, "south": frame_side,
+                                   "east": frame_side, "west": frame_side, "down": back},
+          rotation=(-22.5, 0, 0), pivot=(8, 6, 8))
+    return m
+
+
+def model_battery_bank(level: int) -> Model:
+    m = Model("geometry.tc_battery_bank")
+
+    def front(c: Canvas, face):
+        steel_panel(rgb("39424d"))(c, face)
+        # hazard stripe
+        for x in range(1, c.w - 1):
+            c.px(x, c.h - 3, YELLOW if (x // 2) % 2 == 0 else DARKER)
+            c.px(x, c.h - 2, YELLOW if ((x + 1) // 2) % 2 == 0 else DARKER)
+        # level meter
+        c.rect(4, 1, 6, 11, DARKER)
+        for i in range(5):
+            y = 10 - i * 2
+            on = i < level
+            col = (LED_R if i == 0 else LED_A if i == 1 else LED_G) if on else LED_OFF
+            c.hline(5, y, 4, col)
+        # bolt icon
+        for (x, y) in ((11, 3), (12, 3), (11, 4), (10, 5), (11, 5), (12, 5), (11, 6), (11, 7)):
+            c.px(x, y, YELLOW)
+
+    m.add((1, 0, 1), (14, 15, 14), {"north": front, "south": vents(rgb("39424d")), "east": vents(rgb("39424d")),
+                                    "west": vents(rgb("39424d")), "up": steel_panel(rgb("39424d")), "down": solid(DARKER)})
+
+    def term(col):
+        def p(c: Canvas, face):
+            c.noise(col, 0.06)
+            if face == "up":
+                c.px(1, 1, shade(col, 0.4))
+        return p
+    m.add((3, 15, 5), (3, 1, 3), {f: term(RED) for f in ("north", "south", "east", "west", "up")})
+    m.add((10, 15, 5), (3, 1, 3), {f: term(rgb("1d1d1f")) for f in ("north", "south", "east", "west", "up")})
+    m.add((4, 15, 10), (8, 1, 2), {f: term(COPPER) for f in ("north", "south", "east", "west", "up")})
+    return m
+
+
+def cable_painter(body, stripe, conductor, along: str, end: bool = False):
+    """along = axis the arm runs on ('x','y','z'); end = paint the cut end."""
+    def paint(c: Canvas, face):
+        if end:
+            c.noise(body, 0.05)
+            c.rect(c.w // 2 - 1, c.h // 2 - 1, 2, 2, conductor) if c.w >= 4 else c.px(c.w // 2, c.h // 2, conductor)
+            return
+        c.noise(body, 0.06)
+        horizontal = c.w >= c.h
+        if stripe is not None:
+            if horizontal:
+                c.hline(0, c.h // 2, c.w, stripe)
+            else:
+                c.vline(c.w // 2, 0, c.h, stripe)
+    return paint
+
+
+def model_cable(kind: str) -> Model:
+    if kind == "power":
+        m = Model("geometry.tc_power_cable")
+        lo, s, body, stripe, cond = 6, 4, RUBBER, RED, COPPER
+    else:
+        m = Model("geometry.tc_copper_line")
+        lo, s, body, stripe, cond = 7, 2, COPPER, None, COPPER_L
+    hi = lo + s
+    arm = lo  # arm length
+
+    def core(c: Canvas, face):
+        if kind == "power":
+            c.noise(STEEL, 0.05)
+            c.frame(0, 0, c.w, c.h, STEEL_D)
+        else:
+            c.noise(rgb("e9e2d0"), 0.04)  # ceramic insulator knot
+
+    m.add((lo, lo, lo), (s, s, s), {f: core for f in ("north", "south", "east", "west", "up", "down")}, bone="core")
+
+    def twisted(c: Canvas, face):
+        for j in range(c.h):
+            for i in range(c.w):
+                c.px(i, j, COPPER_D if (i + j) % 3 == 0 else (COPPER_L if (i + j) % 3 == 1 else COPPER))
+
+    side = twisted if kind == "line" else None
+
+    def arm_faces(axis: str, end_face: str):
+        faces = {}
+        for f in ("north", "south", "east", "west", "up", "down"):
+            if f == end_face:
+                faces[f] = cable_painter(body, stripe, cond, axis, end=True)
+            elif (axis == "z" and f in ("north", "south")) or (axis == "x" and f in ("east", "west")) or (axis == "y" and f in ("up", "down")):
+                continue  # internal face touching the core / neighbour
+            else:
+                faces[f] = side or cable_painter(body, stripe, cond, axis)
+        return faces
+
+    m.bone("north"); m.bone("south"); m.bone("east"); m.bone("west"); m.bone("up"); m.bone("down")
+    m.add((lo, lo, 0), (s, s, arm), arm_faces("z", "north"), bone="north")
+    m.add((lo, lo, hi), (s, s, 16 - hi), arm_faces("z", "south"), bone="south")
+    m.add((0, lo, lo), (arm, s, s), arm_faces("x", "west"), bone="west")
+    m.add((hi, lo, lo), (16 - hi, s, s), arm_faces("x", "east"), bone="east")
+    m.add((lo, 0, lo), (s, arm, s), arm_faces("y", "down"), bone="down")
+    m.add((lo, hi, lo), (s, 16 - hi, s), arm_faces("y", "up"), bone="up")
+    return m
+
+
+def model_modem(online: bool) -> Model:
+    m = Model("geometry.tc_modem")
+    shell = rgb("d9d5c8")
+
+    def front(c: Canvas, face):
+        c.noise(shell, 0.03)
+        c.hline(0, c.h - 1, c.w, shade(shell, -0.3))
+        leds = [LED_G, LED_G, LED_A, LED_G] if online else [LED_OFF] * 4
+        for i, col in enumerate(leds):
+            c.px(2 + i * 2, 1, col)
+
+    def top(c: Canvas, face):
+        c.noise(shell, 0.03)
+        for y in range(2, c.h - 2, 2):
+            c.hline(2, y, c.w - 4, shade(shell, -0.25))
+        c.hline(0, 0, c.w, rgb("3266b8"))
+
+    def back(c: Canvas, face):
+        c.noise(shell, 0.03)
+        c.rect(1, 1, 2, 1, COPPER)  # line port
+        c.rect(c.w - 3, 1, 2, 1, RUBBER)  # power port
+
+    m.add((3, 0, 4), (10, 3, 8), {"north": front, "south": back, "east": solid(shell, 0.03, -0.15),
+                                  "west": solid(shell, 0.03, -0.15), "up": top, "down": solid(DARK)})
+    rod = {f: solid(RUBBER, 0.05, 0) for f in ("north", "south", "east", "west", "up")}
+    m.add((4, 3, 10), (1, 4, 1), rod)
+    m.add((11, 3, 10), (1, 4, 1), rod)
+    return m
+
+
+def model_server_rack(status: int) -> Model:
+    """status 0 off, 1 ok, 2 hot, 3 overheated"""
+    m = Model("geometry.tc_server_rack")
+    case = rgb("25282e")
+    led = [LED_OFF, LED_G, LED_A, LED_R][status]
+
+    def front(c: Canvas, face):
+        c.noise(case, 0.04)
+        c.bevel(0, 0, c.w, c.h, shade(case, 0.2), shade(case, -0.4))
+        for u in range(5):
+            y = 1 + u * 3
+            c.rect(1, y, c.w - 2, 2, rgb("3a3f48"))
+            c.hline(1, y, c.w - 2, rgb("4a505b"))
+            for b in range(3):
+                c.rect(2 + b * 3, y, 2, 2, rgb("15171b"))
+            c.px(c.w - 3, y, led)
+            c.px(c.w - 4, y + 1, led if (u + status) % 2 == 0 else shade(led, -0.5))
+        c.hline(1, c.h - 1, c.w - 2, DARKER)
+
+    def side(c: Canvas, face):
+        c.noise(case, 0.04)
+        c.bevel(0, 0, c.w, c.h, shade(case, 0.15), shade(case, -0.4))
+        for x in range(3, c.w - 3, 2):
+            c.vline(x, 3, c.h - 6, DARKER)
+
+    def top(c: Canvas, face):
+        c.noise(case, 0.04)
+        c.circle(c.w / 2, c.h / 2, 5, rgb("101114"))
+        for a in range(4):
+            ang = a * math.pi / 2 + 0.6
+            for r in range(1, 5):
+                c.px(int(c.w / 2 + math.cos(ang) * r), int(c.h / 2 + math.sin(ang) * r), STEEL)
+        c.circle(c.w / 2, c.h / 2, 5.5, STEEL_D, filled=False)
+
+    m.add((1, 0, 1), (14, 16, 14), {"north": front, "south": side, "east": side, "west": side,
+                                    "up": top, "down": solid(DARKER)})
+    return m
+
+
+def brace(color=GALV, dark=GALV_D):
+    """Clean zig-zag lattice: a horizontal strut every 8px, one diagonal per bay."""
+    def paint(c: Canvas, face):
+        c.fill(CLEAR)
+        step = 8
+        for k, y0 in enumerate(range(0, c.h, step)):
+            seg = min(step, c.h - y0)
+            c.hline(0, y0, c.w, color)
+            if k % 2 == 0:
+                c.line(0, y0 + 1, c.w - 1, y0 + seg - 1, dark)
+            else:
+                c.line(c.w - 1, y0 + 1, 0, y0 + seg - 1, dark)
+    return paint
+
+
+def legs(m: Model, y: float, h: float):
+    leg = {f: solid(GALV, 0.05, -0.2) for f in ("north", "south", "east", "west", "up", "down")}
+    for (x, z) in ((3, 3), (11, 3), (3, 11), (11, 11)):
+        m.add((x, y, z), (2, h, 2), dict(leg))
+
+
+def braces(m: Model, y: float, h: float):
+    p = brace()
+    m.add((5, y, 4), (6, h, 0), {"north": p, "south": p})
+    m.add((5, y, 12), (6, h, 0), {"north": p, "south": p})
+    m.add((4, y, 5), (0, h, 6), {"east": p, "west": p})
+    m.add((12, y, 5), (0, h, 6), {"east": p, "west": p})
+
+
+def model_mast_base() -> Model:
+    m = Model("geometry.tc_mast_base")
+
+    def plinth_front(c: Canvas, face):
+        c.noise(CONCRETE, 0.06)
+        c.bevel(0, 0, c.w, c.h, shade(CONCRETE, 0.15), shade(CONCRETE, -0.3))
+        if face == "north":
+            c.rect(5, 0, 6, 3, rgb("1d3f86"))
+            c.vline(8, 0, 3, YELLOW)  # roman numeral I = Tier I
+
+    def top(c: Canvas, face):
+        c.noise(CONCRETE, 0.06)
+        for (x, y) in ((2, 2), (12, 2), (2, 12), (12, 12)):
+            c.rivet(x, y, STEEL_L)
+    m.add((0, 0, 0), (16, 3, 16), {"north": plinth_front, "south": plinth_front, "east": plinth_front,
+                                   "west": plinth_front, "up": top, "down": solid(CONCRETE)})
+    legs(m, 3, 13)
+    braces(m, 3, 13)
+    # junction box where cables enter
+    def jbox(c: Canvas, face):
+        c.noise(rgb("d0c9a8"), 0.04)
+        c.frame(0, 0, c.w, c.h, rgb("8d8669"))
+        if face == "north":
+            c.px(1, 1, LED_G)
+    m.add((6, 3, 6), (4, 4, 4), {f: jbox for f in ("north", "south", "east", "west", "up")})
+    return m
+
+
+def model_mast_segment() -> Model:
+    m = Model("geometry.tc_mast_segment")
+    legs(m, 0, 16)
+    braces(m, 0, 16)
+
+    def rung(c: Canvas, face):
+        c.noise(STEEL_D, 0.05)
+    # climbing ladder rungs on the south side
+    for y in (2, 6, 10, 14):
+        m.add((6, y, 12.5), (4, 0.5, 0.5), {f: rung for f in ("north", "south", "up", "down")})
+    return m
+
+
+def model_mast_antenna(online: bool) -> Model:
+    m = Model("geometry.tc_mast_antenna")
+    legs(m, 0, 6)
+    braces(m, 0, 6)
+
+    def grate(c: Canvas, face):
+        c.fill(CLEAR)
+        for y in range(c.h):
+            for x in range(c.w):
+                if x in (0, c.w - 1) or y in (0, c.h - 1) or (x % 2 == 0 and y % 2 == 0):
+                    c.px(x, y, GALV_D if (x + y) % 3 else GALV)
+    m.add((2, 6, 2), (12, 1, 12), {"up": grate, "down": grate, "north": solid(GALV_D, 0.03, 0),
+                                   "south": solid(GALV_D, 0.03, 0), "east": solid(GALV_D, 0.03, 0), "west": solid(GALV_D, 0.03, 0)})
+    rail = {f: solid(GALV, 0.04, 0) for f in ("north", "south", "east", "west", "up")}
+    for (x, z) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        m.add((x, 7, z), (1, 2, 1), dict(rail))
+    m.add((7, 7, 7), (2, 7, 2), {f: solid(GALV, 0.05, -0.2) for f in ("north", "south", "east", "west")})
+
+    def panel(c: Canvas, face):
+        c.noise(rgb("eceae4"), 0.03)
+        c.frame(0, 0, c.w, c.h, rgb("a9a59a"))
+    for o, s in (((6.5, 8, 5.5), (3, 5, 1)), ((6.5, 8, 9.5), (3, 5, 1)), ((9.5, 8, 6.5), (1, 5, 3)), ((5.5, 8, 6.5), (1, 5, 3))):
+        m.add(o, s, {f: panel for f in ("north", "south", "east", "west", "up", "down")})
+    arm = {f: solid(STEEL_D, 0.04, 0) for f in ("north", "south", "east", "west", "up", "down")}
+    m.add((2, 13, 7.5), (12, 1, 1), dict(arm))
+    m.add((2, 11, 7.5), (1, 5, 1), dict(arm))
+    m.add((13, 11, 7.5), (1, 5, 1), dict(arm))
+
+    def lamp(c: Canvas, face):
+        base = rgb("ff3127") if online else rgb("5a1714")
+        c.noise(base, 0.05)
+        if online:
+            c.px(0, 0, rgb("ffd0c8"))
+    m.add((6.5, 14, 6.5), (3, 2, 3), {f: lamp for f in ("north", "south", "east", "west", "up")})
+    return m
+
+
+# ---------------------------------------------------------------------------
+# Brick phone (held 3D model)
+# ---------------------------------------------------------------------------
+
+def model_brick_phone() -> Model:
+    m = Model("geometry.tc_brick_phone", ppu=4, block_space=False)
+    m.bone("root", parent=None)
+    m.bones["root"]["parent"] = None
+    m.bone("rightItem", parent="root", binding="q.item_slot_to_bone_name(c.item_slot)")
+    m.bone("phone_body", parent="rightItem")
+
+    def front(c: Canvas, face):
+        c.noise(PLASTIC, 0.05)
+        c.bevel(0, 0, c.w, c.h, shade(PLASTIC, 0.25), shade(PLASTIC, -0.45))
+        c.rect(6, 2, 4, 1, DARKER)  # earpiece
+        # LCD
+        c.rect(2, 5, 12, 11, DARKER)
+        c.rect(3, 6, 10, 9, LCD)
+        for x in range(3, 13):
+            c.px(x, 6, shade(LCD, 0.15))
+        c.rect(4, 7, 2, 1, LCD_INK)  # signal
+        c.rect(4, 8, 1, 1, LCD_INK)
+        c.rect(10, 7, 2, 1, LCD_INK)  # battery
+        c.text(5, 10, "12", LCD_INK)
+        c.hline(4, 14, 8, shade(LCD, -0.25))
+        # brand
+        c.hline(5, 17, 6, shade(PLASTIC, 0.3))
+        # softkeys
+        c.rect(2, 19, 3, 2, rgb("3fae4b"))
+        c.rect(11, 19, 3, 2, rgb("d33b33"))
+        c.rect(6, 19, 4, 2, rgb("8d939c"))
+        # keypad
+        for row in range(4):
+            for col in range(3):
+                x, y = 2 + col * 4, 23 + row * 4
+                c.rect(x, y, 3, 3, rgb("aab0b8"))
+                c.px(x, y, rgb("dfe3e8"))
+                c.px(x + 2, y + 2, rgb("6c727a"))
+                c.px(x + 1, y + 1, rgb("3a3d42"))
+        c.hline(4, 38, 8, DARKER)  # mic
+
+    def back(c: Canvas, face):
+        c.noise(PLASTIC, 0.05)
+        c.rect(2, 12, 12, 24, shade(PLASTIC, -0.15))
+        c.frame(2, 12, 12, 24, shade(PLASTIC, -0.45))
+        for y in range(16, 32, 3):
+            c.hline(4, y, 8, shade(PLASTIC, 0.12))
+        c.text(4, 4, "TC", shade(PLASTIC, 0.35))
+
+    def side(c: Canvas, face):
+        c.noise(shade(PLASTIC, -0.1), 0.05)
+        c.vline(0, 0, c.h, shade(PLASTIC, 0.2))
+        c.rect(2, 8, c.w - 4, 6, rgb("5a5f68"))  # volume rocker
+
+    def top(c: Canvas, face):
+        c.noise(PLASTIC, 0.05)
+
+    m.add((-2, 0, -1), (4, 10, 2), {"north": front, "south": back, "east": side, "west": side,
+                                    "up": top, "down": top}, bone="phone_body")
+
+    def ant(c: Canvas, face):
+        c.noise(RUBBER, 0.07)
+        for y in range(0, c.h, 3):
+            c.hline(0, y, c.w, shade(RUBBER, 0.2))
+    m.add((0.5, 10, -0.5), (1, 3.5, 1), {f: ant for f in ("north", "south", "east", "west")}, bone="phone_body")
+    m.add((0.25, 13.5, -0.75), (1.5, 1, 1.5), {f: solid(RUBBER, 0.05, 0) for f in ("north", "south", "east", "west", "up", "down")}, bone="phone_body")
+    return m
+
+
+# ---------------------------------------------------------------------------
+# Item icons (16x16)
+# ---------------------------------------------------------------------------
+
+def icon(draw) -> Image.Image:
+    img = Image.new("RGBA", (16, 16), CLEAR)
+    draw(Canvas(img, 0, 0, 16, 16, seed=3))
+    return img
+
+
+def ic_brick_phone(c: Canvas):
+    c.rect(10, 0, 2, 4, RUBBER)
+    c.px(10, 0, shade(RUBBER, 0.3))
+    c.rect(4, 3, 8, 13, PLASTIC)
+    c.vline(4, 3, 13, shade(PLASTIC, 0.3))
+    c.vline(11, 3, 13, shade(PLASTIC, -0.4))
+    c.hline(4, 15, 8, shade(PLASTIC, -0.4))
+    c.rect(5, 5, 6, 4, LCD)
+    c.hline(5, 5, 6, shade(LCD, 0.2))
+    c.px(6, 7, LCD_INK); c.px(7, 7, LCD_INK); c.px(9, 6, LCD_INK)
+    c.px(5, 10, rgb("3fae4b")); c.px(10, 10, rgb("d33b33"))
+    for y in (11, 13):
+        for x in (5, 7, 9):
+            c.rect(x, y, 2, 1, rgb("aab0b8"))
+
+
+def ic_line_tester(c: Canvas):
+    for i in range(6):
+        c.px(9 + i, 6 - i, COPPER_L if i > 3 else STEEL_L)
+    c.rect(4, 6, 6, 8, RED)
+    c.rect(4, 6, 6, 1, shade(RED, 0.3))
+    c.rect(5, 7, 4, 3, LCD)
+    c.px(6, 8, LCD_INK); c.px(7, 8, LCD_INK)
+    c.rect(5, 11, 4, 2, RUBBER)
+    c.px(3, 14, RUBBER); c.px(2, 15, RUBBER); c.px(4, 13, RUBBER)
+
+
+def ic_cpu(c: Canvas):
+    for i in range(4, 12, 2):
+        c.px(i, 2, YELLOW); c.px(i, 13, YELLOW); c.px(2, i, YELLOW); c.px(13, i, YELLOW)
+    c.rect(3, 3, 10, 10, rgb("2d3036"))
+    c.frame(3, 3, 10, 10, rgb("4b5058"))
+    c.rect(5, 5, 6, 6, rgb("a0201b"))
+    c.rect(6, 6, 4, 4, rgb("ff4b3e"))
+    c.px(6, 6, rgb("ffc2b8"))
+
+
+def ic_ram(c: Canvas):
+    c.rect(1, 5, 14, 6, rgb("1f7a3c"))
+    c.hline(1, 5, 14, rgb("2fa556"))
+    for x in (2, 6, 10):
+        c.rect(x, 6, 3, 3, rgb("16181c"))
+    for x in range(2, 14, 2):
+        c.px(x, 10, YELLOW)
+    c.px(8, 10, rgb("1f7a3c"))
+
+
+def ic_fan(c: Canvas):
+    c.rect(1, 1, 14, 14, rgb("2d3036"))
+    c.frame(1, 1, 14, 14, rgb("50565f"))
+    for (x, y) in ((2, 2), (12, 2), (2, 12), (12, 12)):
+        c.px(x, y, STEEL_L)
+    c.circle(8, 8, 5.5, rgb("15171b"))
+    for a in range(5):
+        ang = a * 2 * math.pi / 5
+        for r in (2, 3, 4):
+            c.px(int(8 + math.cos(ang + r * 0.25) * r), int(8 + math.sin(ang + r * 0.25) * r), rgb("8fd3ff"))
+    c.rect(7, 7, 2, 2, STEEL_L)
+
+
+def ic_manual(c: Canvas):
+    c.rect(3, 1, 11, 14, rgb("1d3f86"))
+    c.vline(3, 1, 14, rgb("142c5e"))
+    c.rect(4, 14, 10, 1, rgb("e9e4d6"))
+    c.hline(4, 1, 10, rgb("2b58b6"))
+    # tower emblem
+    c.vline(8, 4, 8, COPPER_L)
+    c.line(6, 11, 8, 5, COPPER)
+    c.line(10, 11, 8, 5, COPPER)
+    c.px(7, 3, YELLOW); c.px(9, 3, YELLOW); c.px(6, 2, YELLOW); c.px(10, 2, YELLOW)
+
+
+# ---------------------------------------------------------------------------
+# Brick phone UI art (drawn at 2x for a 150x220 UI panel)
+# ---------------------------------------------------------------------------
+UI_S = 2  # canvas pixels per UI unit
+UI_W, UI_H = 150, 220
+
+# Layout (UI units) shared with ui/tc_brick.json
+LCD_BOX = (24, 34, 102, 72)
+GREEN_KEY = (22, 120, 30, 16)
+NAV_KEY = (58, 120, 34, 16)
+RED_KEY = (98, 120, 30, 16)
+DIGIT_COLS = (24, 60, 96)
+DIGIT_ROWS = (141, 160, 179, 198)
+DIGIT_SIZE = (30, 16)
+DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
+LETTERS = ["", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ", "", "+", ""]
+
+
+def rounded_rect(c: Canvas, x, y, w, h, r, col, s=UI_S):
+    X, Y, W, H, R = x * s, y * s, w * s, h * s, r * s
+    for j in range(H):
+        for i in range(W):
+            dx = min(i, W - 1 - i)
+            dy = min(j, H - 1 - j)
+            if dx < R and dy < R:
+                if math.hypot(R - dx - 0.5, R - dy - 0.5) > R:
+                    continue
+            c.px(X + i, Y + j, col(i, j, W, H) if callable(col) else col)
+
+
+def ui_frame() -> Image.Image:
+    img = Image.new("RGBA", (UI_W * UI_S, UI_H * UI_S), CLEAR)
+    c = Canvas(img, 0, 0, img.width, img.height, seed=11)
+    # antenna
+    rounded_rect(c, 113, 0, 11, 30, 4, lambda i, j, W, H: shade(RUBBER, 0.25 if i < 4 else (-0.2 if i > W - 5 else 0)) if (j // 6) % 2 == 0 else shade(RUBBER, 0.12 if i < 4 else -0.25))
+
+    # body with soft vertical lighting
+    def body(i, j, W, H):
+        t = i / W
+        base = shade(PLASTIC, 0.18) if t < 0.06 else shade(PLASTIC, -0.3) if t > 0.94 else PLASTIC
+        n = ((i * 7 + j * 13) % 17) / 17 - 0.5
+        return shade(base, n * 0.04)
+    rounded_rect(c, 8, 16, 134, 204, 12, body)
+    # earpiece slits
+    for k in range(4):
+        rounded_rect(c, 60, 21 + k * 2, 30, 1, 0, DARKER)
+    # LCD bezel + window
+    rounded_rect(c, 19, 29, 112, 84, 6, rgb("141619"))
+    rounded_rect(c, 22, 32, 106, 78, 4, rgb("0c0d0f"))
+    lx, ly, lw, lh = LCD_BOX
+
+    def lcd(i, j, W, H):
+        base = LCD
+        if j < 3 * UI_S:
+            base = shade(LCD, 0.12)
+        if (i % 2 == 1) or (j % 2 == 1):
+            base = shade(base, -0.035)
+        return base
+    rounded_rect(c, lx, ly, lw, lh, 2, lcd)
+    # brand
+    brand = "TELECRAFT"
+    bw = text_width(brand, 2)
+    c.text((UI_W * UI_S - bw) // 2, 113 * UI_S, brand, shade(PLASTIC, 0.45), scale=2)
+
+    def key(x, y, w, h, top, label=None, sub=None, glyph=None):
+        rounded_rect(c, x, y + 1, w, h, 5, shade(top, -0.55))  # drop shadow
+        rounded_rect(c, x, y, w, h, 5, lambda i, j, W, H: shade(top, 0.22) if j < 3 else (shade(top, -0.2) if j > H - 4 else top))
+        if label:
+            sc = 3
+            tw = text_width(label, sc)
+            c.text(x * UI_S + (w * UI_S - tw) // 2 - (4 if sub else 0), y * UI_S + (h * UI_S - 5 * sc) // 2, label, rgb("1c1e22"), scale=sc)
+            if sub:
+                c.text(x * UI_S + (w * UI_S + tw) // 2 + 1, y * UI_S + (h * UI_S - 5) // 2 + 4, sub, rgb("4b5058"), scale=1)
+        if glyph:
+            glyph(x * UI_S, y * UI_S, w * UI_S, h * UI_S)
+
+    def handset(color):
+        def g(X, Y, W, H):
+            cx, cy = X + W // 2, Y + H // 2
+            for i in range(-7, 8):
+                c.px(cx + i, cy - 2 + abs(i) // 3, color)
+                c.px(cx + i, cy - 1 + abs(i) // 3, color)
+            c.rect(cx - 8, cy, 4, 3, color)
+            c.rect(cx + 5, cy, 4, 3, color)
+        return g
+
+    key(*GREEN_KEY, rgb("3aa447"), glyph=handset(rgb("e9ffe9")))
+    key(*RED_KEY, rgb("cf3a31"), glyph=handset(rgb("ffe9e7")))
+
+    def nav(X, Y, W, H):
+        cx = X + W // 2
+        for k in range(4):
+            c.hline(cx - k, Y + 6 + k, 2 * k + 1, rgb("2c2f35"))
+            c.hline(cx - k, Y + H - 7 - k, 2 * k + 1, rgb("2c2f35"))
+    key(*NAV_KEY, rgb("9aa1ab"), glyph=nav)
+    for idx, d in enumerate(DIGITS):
+        col, row = idx % 3, idx // 3
+        key(DIGIT_COLS[col], DIGIT_ROWS[row], DIGIT_SIZE[0], DIGIT_SIZE[1], rgb("c9ced5"), label=d, sub=LETTERS[idx] or None)
+    return img
+
+
+def ui_overlay(w, h, col, radius=5) -> Image.Image:
+    img = Image.new("RGBA", (w * UI_S, h * UI_S), CLEAR)
+    rounded_rect(Canvas(img, 0, 0, img.width, img.height), 0, 0, w, h, radius, col)
+    return img
+
+
+def ui_signal(bars: int) -> Image.Image:
+    img = Image.new("RGBA", (14 * UI_S, 8 * UI_S), CLEAR)
+    c = Canvas(img, 0, 0, img.width, img.height)
+    s = UI_S
+    # antenna glyph
+    c.rect(1 * s, 0, 3 * s, s, LCD_INK)
+    c.rect(2 * s, 0, s, 8 * s, LCD_INK)
+    for b in range(5):
+        hgt = 2 + b + (1 if b > 2 else 0)
+        x = (5 + b * 2) * s
+        col = LCD_INK if b < bars else shade(LCD, -0.18)
+        c.rect(x, (8 - hgt) * s, s + 1, hgt * s, col)
+    return img
+
+
+def ui_battery(level: int) -> Image.Image:
+    img = Image.new("RGBA", (12 * UI_S, 7 * UI_S), CLEAR)
+    c = Canvas(img, 0, 0, img.width, img.height)
+    s = UI_S
+    c.frame(0, 0, 11 * s, 7 * s, LCD_INK)
+    c.frame(1, 1, 11 * s - 2, 7 * s - 2, LCD_INK)
+    c.rect(11 * s, 2 * s, s, 3 * s, LCD_INK)
+    for k in range(4):
+        col = LCD_INK if k < level else shade(LCD, -0.18)
+        c.rect(int((1.4 + k * 2.4) * s), int(1.5 * s), int(1.8 * s), 4 * s, col)
+    return img
+
+
+def ui_solid(col, size=4) -> Image.Image:
+    return Image.new("RGBA", (size, size), col)
+
+
+# ---------------------------------------------------------------------------
+# Pack icon
+# ---------------------------------------------------------------------------
+
+def pack_icon() -> Image.Image:
+    img = Image.new("RGBA", (64, 64), CLEAR)
+    c = Canvas(img, 0, 0, 64, 64, seed=5)
+    for y in range(64):
+        c.hline(0, y, 64, mix(rgb("12224f"), rgb("2f6fd1"), y / 63))
+    # signal arcs
+    for r, a in ((10, 255), (17, 200), (24, 140)):
+        for t in range(-55, 56):
+            ang = math.radians(t - 90)
+            c.px(32 + int(math.cos(ang) * r), int(18 + math.sin(ang) * r), (255, 220, 120, a))
+    # tower
+    for y in range(18, 60):
+        half = int(2 + (y - 18) * 0.28)
+        c.px(32 - half, y, GALV)
+        c.px(32 + half, y, GALV)
+        if (y - 18) % 7 == 0:
+            c.hline(32 - half, y, half * 2 + 1, GALV)
+    for k in range(18, 60, 7):
+        half0 = int(2 + (k - 18) * 0.28)
+        half1 = int(2 + (k + 7 - 18) * 0.28)
+        c.line(32 - half0, k, 32 + half1, min(59, k + 7), GALV_D)
+        c.line(32 + half0, k, 32 - half1, min(59, k + 7), GALV_D)
+    c.rect(30, 14, 5, 4, rgb("ff3127"))
+    c.px(31, 14, rgb("ffd0c8"))
+    c.rect(4, 58, 56, 6, rgb("3a4046"))
+    return img.resize((256, 256), Image.NEAREST)
+
+
+# ---------------------------------------------------------------------------
+# Sounds
+# ---------------------------------------------------------------------------
+SR = 22050
+NOTE = {"C5": 523.25, "D5": 587.33, "E5": 659.25, "F5": 698.46, "G5": 783.99, "A5": 880.0, "B5": 987.77,
+        "C6": 1046.5, "D6": 1174.66, "E6": 1318.51, "G4": 392.0, "A4": 440.0, "R": 0}
+
+
+def square(freq, dur, vol=0.35, duty=0.5):
+    n = int(SR * dur)
+    out = []
+    for i in range(n):
+        if freq <= 0:
+            out.append(0.0)
+            continue
+        phase = (i * freq / SR) % 1.0
+        v = vol if phase < duty else -vol
+        env = min(1.0, i / 80, (n - i) / 200)
+        out.append(v * env)
+    return out
+
+
+def tone(freqs, dur, vol=0.3):
+    n = int(SR * dur)
+    out = []
+    for i in range(n):
+        v = sum(math.sin(2 * math.pi * f * i / SR) for f in freqs) / len(freqs)
+        env = min(1.0, i / 100, (n - i) / 300)
+        out.append(v * vol * env)
+    return out
+
+
+def write_wav(path, samples):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, s)) * 32000)) for s in samples))
+
+
+def melody(seq, unit=0.11, duty=0.5, vol=0.33):
+    out = []
+    for note, beats in seq:
+        out += square(NOTE[note], unit * beats * 0.92, vol, duty)
+        out += [0.0] * int(SR * unit * beats * 0.08)
+    return out
+
+
+def build_sounds():
+    d = os.path.join(RP, "sounds", "tc")
+    # An original two-bar ringtone (not based on any existing tune)
+    classic = [("E6", 1), ("D6", 1), ("C6", 2), ("G5", 1), ("A5", 1), ("C6", 2),
+               ("E6", 1), ("G5", 1), ("A5", 1), ("C6", 1), ("D6", 2), ("R", 2)]
+    write_wav(os.path.join(d, "ring_classic.wav"), melody(classic))
+    retro = [("C6", 1), ("E6", 1), ("C6", 1), ("E6", 1), ("C6", 1), ("E6", 1), ("R", 2)] * 2
+    write_wav(os.path.join(d, "ring_retro.wav"), melody(retro, unit=0.07, duty=0.25))
+    beep = ([("A5", 2), ("R", 1)] * 3) + [("R", 4)]
+    write_wav(os.path.join(d, "ring_beep.wav"), melody(beep, unit=0.1))
+    write_wav(os.path.join(d, "sms.wav"), melody([("E6", 1), ("R", 1), ("E6", 1)], unit=0.08))
+    write_wav(os.path.join(d, "key.wav"), square(1400, 0.035, 0.25))
+    write_wav(os.path.join(d, "connect.wav"), melody([("C6", 1), ("G5", 1), ("C6", 2)], unit=0.06, duty=0.3))
+    write_wav(os.path.join(d, "hangup.wav"), melody([("G5", 2), ("C5", 3)], unit=0.07, duty=0.3))
+    write_wav(os.path.join(d, "ringback.wav"), tone([440, 480], 1.0, 0.18) + [0.0] * int(SR * 0.4))
+    write_wav(os.path.join(d, "no_service.wav"), melody([("E6", 2), ("C6", 2), ("G5", 3)], unit=0.09, duty=0.5))
+    write_wav(os.path.join(d, "alarm.wav"), melody([("A5", 1), ("E5", 1)] * 3, unit=0.09, duty=0.5))
+    defs = {}
+    for key, fname, vol in (("ring.classic", "ring_classic", 0.9), ("ring.retro", "ring_retro", 0.9),
+                            ("ring.beep", "ring_beep", 0.9), ("sms", "sms", 0.8), ("key", "key", 0.5),
+                            ("connect", "connect", 0.8), ("hangup", "hangup", 0.8), ("ringback", "ringback", 0.6),
+                            ("no_service", "no_service", 0.8), ("alarm", "alarm", 0.8)):
+        defs["tc." + key] = {"category": "player", "sounds": [{"name": "sounds/tc/" + fname, "volume": vol}]}
+    write_json(os.path.join(RP, "sounds", "sound_definitions.json"),
+               {"format_version": "1.14.0", "sound_definitions": defs})
+
+
+# ---------------------------------------------------------------------------
+# Behavior pack JSON
+# ---------------------------------------------------------------------------
+BLOCK_FMT = "1.21.90"
+ITEM_FMT = "1.21.90"
+
+ROTATE_PERMS = [
+    {"condition": "q.block_state('minecraft:cardinal_direction') == 'north'", "components": {"minecraft:transformation": {"rotation": [0, 0, 0]}}},
+    {"condition": "q.block_state('minecraft:cardinal_direction') == 'west'", "components": {"minecraft:transformation": {"rotation": [0, 90, 0]}}},
+    {"condition": "q.block_state('minecraft:cardinal_direction') == 'south'", "components": {"minecraft:transformation": {"rotation": [0, 180, 0]}}},
+    {"condition": "q.block_state('minecraft:cardinal_direction') == 'east'", "components": {"minecraft:transformation": {"rotation": [0, -90, 0]}}},
+]
+ROTATE_TRAIT = {"minecraft:placement_direction": {"enabled_states": ["minecraft:cardinal_direction"], "y_rotation_offset": 180}}
+
+
+def box(x, y, z, w, h, d):
+    return {"origin": [x - 8, y, z - 8], "size": [w, h, d]}
+
+
+def block_json(ident, geo, texture, *, kind, hardness=2.0, collision=None, selection=None, rotate=False,
+               states=None, perms=None, light=0, render="opaque", menu=True, loot=None, extra=None, interact=False):
+    comps = {
+        "minecraft:display_name": f"tile.tc.{ident}.name",
+        "minecraft:geometry": geo if isinstance(geo, dict) else {"identifier": geo},
+        "minecraft:material_instances": {"*": {"texture": texture, "render_method": render}},
+        "minecraft:destructible_by_mining": {"seconds_to_destroy": hardness},
+        "minecraft:destructible_by_explosion": {"explosion_resistance": 6},
+        "minecraft:map_color": "#6f757e",
+        "tc:node": {"kind": kind},
+    }
+    if interact:
+        comps["tc:machine"] = {"kind": kind}
+    if collision is not None:
+        comps["minecraft:collision_box"] = collision
+    if selection is not None:
+        comps["minecraft:selection_box"] = selection
+    if light:
+        comps["minecraft:light_emission"] = light
+    if collision is not None or render != "opaque":
+        comps["minecraft:light_dampening"] = 0
+    if loot:
+        comps["minecraft:loot"] = loot
+    if extra:
+        comps.update(extra)
+    desc = {"identifier": f"tc:{ident}", "menu_category": {"category": "items" if menu else "none"}}
+    if states:
+        desc["states"] = states
+    if rotate:
+        desc["traits"] = ROTATE_TRAIT
+    data = {"format_version": BLOCK_FMT, "minecraft:block": {"description": desc, "components": comps}}
+    p = list(ROTATE_PERMS if rotate else []) + list(perms or [])
+    if p:
+        data["minecraft:block"]["permutations"] = p
+    write_json(os.path.join(BP, "blocks", f"{ident}.json"), data)
+
+
+def mat(tex, render="opaque"):
+    return {"minecraft:material_instances": {"*": {"texture": tex, "render_method": render}}}
+
+
+def build_bp_blocks():
+    full = box(0, 0, 0, 16, 16, 16)
+    block_json("coal_generator", "geometry.tc_coal_generator", "tc_coal_generator", kind="coal_generator",
+               hardness=3, rotate=True, interact=True, states={"tc:lit": [False, True]},
+               perms=[{"condition": "q.block_state('tc:lit')", "components": {**mat("tc_coal_generator_lit"), "minecraft:light_emission": 13}}])
+    block_json("solar_panel", "geometry.tc_solar_panel", "tc_solar_panel", kind="solar_panel", hardness=1.5,
+               collision=box(0, 0, 0, 16, 8, 16), selection=box(0, 0, 0, 16, 9, 16), interact=True)
+    block_json("battery_bank", "geometry.tc_battery_bank", "tc_battery_bank_0", kind="battery_bank", hardness=3,
+               rotate=True, interact=True, states={"tc:level": [0, 1, 2, 3, 4]},
+               perms=[{"condition": f"q.block_state('tc:level') == {i}", "components": mat(f"tc_battery_bank_{i}")} for i in range(1, 5)])
+    sides = ["north", "south", "east", "west", "up", "down"]
+    cable_states = {f"tc:{s}": [False, True] for s in sides}
+    for ident, kind, sel in (("power_cable", "power_cable", box(5, 5, 5, 6, 6, 6)), ("copper_line", "copper_line", box(5, 5, 5, 6, 6, 6))):
+        geo = {"identifier": f"geometry.tc_{ident}",
+               "bone_visibility": {"core": True, **{s: f"q.block_state('tc:{s}')" for s in sides}}}
+        block_json(ident, geo, f"tc_{ident}", kind=kind, hardness=0.4, collision=False, selection=sel,
+                   states=cable_states, render="opaque")
+    block_json("modem", "geometry.tc_modem", "tc_modem_off", kind="modem", hardness=1, rotate=True, interact=True,
+               collision=box(3, 0, 4, 10, 3, 8), selection=box(3, 0, 4, 10, 7, 8),
+               states={"tc:online": [False, True]},
+               perms=[{"condition": "q.block_state('tc:online')", "components": {**mat("tc_modem_on"), "minecraft:light_emission": 3}}])
+    block_json("server_rack", "geometry.tc_server_rack", "tc_server_rack_0", kind="server_rack", hardness=3,
+               rotate=True, interact=True, states={"tc:status": [0, 1, 2, 3]},
+               perms=[{"condition": f"q.block_state('tc:status') == {i}", "components": {**mat(f"tc_server_rack_{i}"), "minecraft:light_emission": 4}} for i in range(1, 4)])
+    block_json("mast_base", "geometry.tc_mast_base", "tc_mast_base", kind="mast_base", hardness=4, rotate=True,
+               interact=True, render="alpha_test")
+    block_json("mast_segment", "geometry.tc_mast_segment", "tc_mast_segment", kind="mast_part", hardness=3,
+               collision=box(3, 0, 3, 10, 16, 10), selection=box(3, 0, 3, 10, 16, 10), render="alpha_test",
+               menu=False, loot="loot_tables/tc/empty.json")
+    block_json("mast_antenna", "geometry.tc_mast_antenna", "tc_mast_antenna", kind="mast_part", hardness=3,
+               collision=box(2, 0, 2, 12, 16, 12), selection=box(2, 0, 2, 12, 16, 12), render="alpha_test",
+               menu=False, loot="loot_tables/tc/empty.json", states={"tc:online": [False, True]},
+               perms=[{"condition": "q.block_state('tc:online')", "components": {**mat("tc_mast_antenna_on", "alpha_test"), "minecraft:light_emission": 10}}])
+    write_json(os.path.join(BP, "loot_tables", "tc", "empty.json"), {"pools": []})
+
+
+def item_json(ident, icon_name, stack=64, equipped=False, extra=None, category="items"):
+    comps = {
+        "minecraft:icon": icon_name,
+        "minecraft:display_name": {"value": f"item.tc.{ident}.name"},
+        "minecraft:max_stack_size": stack,
+    }
+    if equipped:
+        comps["minecraft:hand_equipped"] = True
+    if extra:
+        comps.update(extra)
+    write_json(os.path.join(BP, "items", f"{ident}.json"), {
+        "format_version": ITEM_FMT,
+        "minecraft:item": {"description": {"identifier": f"tc:{ident}", "menu_category": {"category": category}}, "components": comps},
+    })
+
+
+def build_bp_items():
+    item_json("brick_phone", "tc_brick_phone", 1, True, category="equipment")
+    item_json("line_tester", "tc_line_tester", 1, True, category="equipment")
+    item_json("redstone_cpu", "tc_redstone_cpu", 16)
+    item_json("ram_stick", "tc_ram_stick", 16)
+    item_json("cooling_fan", "tc_cooling_fan", 16)
+    item_json("telecom_manual", "tc_telecom_manual", 1)
+
+
+def shaped(name, pattern, key, result, count=1, unlock=("minecraft:copper_ingot",)):
+    write_json(os.path.join(BP, "recipes", f"{name}.json"), {
+        "format_version": "1.20.10",
+        "minecraft:recipe_shaped": {
+            "description": {"identifier": f"tc:{name}"},
+            "tags": ["crafting_table"],
+            "pattern": pattern,
+            "key": {k: {"item": v} for k, v in key.items()},
+            "unlock": [{"item": u} for u in unlock],
+            "result": {"item": result, "count": count},
+        },
+    })
+
+
+def build_bp_recipes():
+    shaped("brick_phone", ["  C", "IGI", "IRI"], {"C": "minecraft:copper_ingot", "I": "minecraft:iron_ingot", "G": "minecraft:glass_pane", "R": "minecraft:redstone"}, "tc:brick_phone")
+    shaped("coal_generator", ["ICI", "IFI", "IRI"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "F": "minecraft:furnace", "R": "minecraft:redstone"}, "tc:coal_generator", unlock=("minecraft:furnace", "minecraft:copper_ingot"))
+    shaped("solar_panel", ["GGG", "LDL", "ICI"], {"G": "minecraft:glass", "L": "minecraft:lapis_lazuli", "D": "minecraft:daylight_detector", "I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot"}, "tc:solar_panel", unlock=("minecraft:daylight_detector",))
+    shaped("battery_bank", ["CRC", "IBI", "IRI"], {"C": "minecraft:copper_ingot", "R": "minecraft:redstone", "I": "minecraft:iron_ingot", "B": "minecraft:redstone_block"}, "tc:battery_bank", unlock=("minecraft:redstone_block",))
+    shaped("power_cable", ["KKK", "CCC", "KKK"], {"K": "minecraft:dried_kelp", "C": "minecraft:copper_ingot"}, "tc:power_cable", 8)
+    shaped("copper_line", ["SSS", "CCC", "SSS"], {"S": "minecraft:string", "C": "minecraft:copper_ingot"}, "tc:copper_line", 16)
+    shaped("modem", ["RLR", "IQI"], {"R": "minecraft:redstone", "L": "tc:copper_line", "I": "minecraft:iron_ingot", "Q": "minecraft:quartz"}, "tc:modem", unlock=("tc:copper_line",))
+    shaped("server_rack", ["IBI", "IRI", "IBI"], {"I": "minecraft:iron_ingot", "B": "minecraft:iron_bars", "R": "minecraft:redstone"}, "tc:server_rack", unlock=("minecraft:iron_ingot",))
+    shaped("redstone_cpu", ["GQG", "QRQ", "GQG"], {"G": "minecraft:gold_nugget", "Q": "minecraft:quartz", "R": "minecraft:redstone_block"}, "tc:redstone_cpu", unlock=("minecraft:quartz",))
+    shaped("ram_stick", ["RRR", "GKG"], {"R": "minecraft:redstone", "G": "minecraft:gold_nugget", "K": "minecraft:green_dye"}, "tc:ram_stick", 2, unlock=("minecraft:redstone",))
+    shaped("cooling_fan", ["INI", "NRN", "INI"], {"I": "minecraft:iron_ingot", "N": "minecraft:iron_nugget", "R": "minecraft:redstone"}, "tc:cooling_fan", unlock=("minecraft:iron_nugget",))
+    shaped("mast_base", ["CLC", "IRI", "BBB"], {"C": "minecraft:copper_ingot", "L": "minecraft:lightning_rod", "I": "minecraft:iron_ingot", "R": "minecraft:redstone_block", "B": "minecraft:iron_block"}, "tc:mast_base", unlock=("minecraft:lightning_rod",))
+    shaped("line_tester", ["C", "T", "S"], {"C": "minecraft:copper_ingot", "T": "minecraft:redstone_torch", "S": "minecraft:stick"}, "tc:line_tester")
+    shaped("telecom_manual", ["C", "B"], {"C": "minecraft:copper_ingot", "B": "minecraft:book"}, "tc:telecom_manual", unlock=("minecraft:book", "minecraft:copper_ingot"))
+
+
+# ---------------------------------------------------------------------------
+# Resource pack JSON
+# ---------------------------------------------------------------------------
+
+def build_rp():
+    terrain = {}
+    models = {
+        "coal_generator": [("tc_coal_generator", model_coal_generator(False)), ("tc_coal_generator_lit", model_coal_generator(True))],
+        "solar_panel": [("tc_solar_panel", model_solar_panel())],
+        "battery_bank": [(f"tc_battery_bank_{i}", model_battery_bank(i)) for i in range(5)],
+        "power_cable": [("tc_power_cable", model_cable("power"))],
+        "copper_line": [("tc_copper_line", model_cable("line"))],
+        "modem": [("tc_modem_off", model_modem(False)), ("tc_modem_on", model_modem(True))],
+        "server_rack": [(f"tc_server_rack_{i}", model_server_rack(i)) for i in range(4)],
+        "mast_base": [("tc_mast_base", model_mast_base())],
+        "mast_segment": [("tc_mast_segment", model_mast_segment())],
+        "mast_antenna": [("tc_mast_antenna", model_mast_antenna(False)), ("tc_mast_antenna_on", model_mast_antenna(True))],
+    }
+    for name, variants in models.items():
+        geo_written = False
+        for tex_name, model in variants:
+            geo, img = model.build(atlas_w=64)
+            if not geo_written:
+                write_json(os.path.join(RP, "models", "blocks", f"{name}.geo.json"), geo)
+                geo_written = True
+            path = f"textures/blocks/tc/{tex_name}"
+            save_png(img, os.path.join(RP, path + ".png"))
+            terrain[tex_name] = {"textures": path}
+    sounds = {"coal_generator": "metal", "solar_panel": "glass", "battery_bank": "metal", "power_cable": "cloth",
+              "copper_line": "copper", "modem": "stone", "server_rack": "metal", "mast_base": "stone",
+              "mast_segment": "metal", "mast_antenna": "metal"}
+    write_json(os.path.join(RP, "blocks.json"), {"format_version": [1, 1, 0], **{f"tc:{k}": {"sound": v} for k, v in sounds.items()}})
+    write_json(os.path.join(RP, "textures", "terrain_texture.json"), {
+        "resource_pack_name": "telecom_craft", "texture_name": "atlas.terrain", "padding": 8, "num_mip_levels": 4,
+        "texture_data": terrain})
+
+    # items
+    icons = {"brick_phone": ic_brick_phone, "line_tester": ic_line_tester, "redstone_cpu": ic_cpu,
+             "ram_stick": ic_ram, "cooling_fan": ic_fan, "telecom_manual": ic_manual}
+    item_tex = {}
+    for name, fn in icons.items():
+        path = f"textures/items/tc/{name}"
+        save_png(icon(fn), os.path.join(RP, path + ".png"))
+        item_tex[f"tc_{name}"] = {"textures": path}
+    write_json(os.path.join(RP, "textures", "item_texture.json"), {
+        "resource_pack_name": "telecom_craft", "texture_name": "atlas.items", "texture_data": item_tex})
+
+    # brick phone attachable
+    geo, img = model_brick_phone().build(atlas_w=64)
+    write_json(os.path.join(RP, "models", "entity", "tc_brick_phone.geo.json"), geo)
+    save_png(img, os.path.join(RP, "textures", "models", "tc", "brick_phone.png"))
+    write_json(os.path.join(RP, "attachables", "brick_phone.json"), {
+        "format_version": "1.10.0",
+        "minecraft:attachable": {
+            "description": {
+                "identifier": "tc:brick_phone",
+                "materials": {"default": "entity_alphatest", "enchanted": "entity_alphatest_glint"},
+                "textures": {"default": "textures/models/tc/brick_phone", "enchanted": "textures/misc/enchanted_item_glint"},
+                "geometry": {"default": "geometry.tc_brick_phone"},
+                "animations": {"first_person": "animation.tc_brick_phone.first_person_hold",
+                               "third_person": "animation.tc_brick_phone.third_person_hold"},
+                "scripts": {"animate": [{"first_person": "c.is_first_person"}, {"third_person": "!c.is_first_person"}]},
+                "render_controllers": ["controller.render.tc_brick_phone"],
+            }
+        }})
+    write_json(os.path.join(RP, "animations", "tc_brick_phone.animation.json"), {
+        "format_version": "1.10.0",
+        "animations": {
+            "animation.tc_brick_phone.first_person_hold": {"loop": True, "bones": {"phone_body": {
+                "position": [0.5, 3.0, -4.0], "rotation": [126.5, -56.3, 84.7], "scale": [0.85, 0.85, 0.85]}}},
+            "animation.tc_brick_phone.third_person_hold": {"loop": True, "bones": {"phone_body": {
+                "position": [0.0, -2.5, -3.0], "rotation": [-35.0, 180.0, 0.0], "scale": [0.72, 0.72, 0.72]}}},
+        }})
+    write_json(os.path.join(RP, "render_controllers", "tc_brick_phone.render_controllers.json"), {
+        "format_version": "1.10.0",
+        "render_controllers": {"controller.render.tc_brick_phone": {
+            "geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"]}}})
+
+    # UI art
+    ui = os.path.join(RP, "textures", "ui", "tc_brick")
+    save_png(ui_frame(), os.path.join(ui, "frame.png"))
+    save_png(ui_overlay(30, 16, (255, 255, 255, 70)), os.path.join(ui, "key_hover.png"))
+    save_png(ui_overlay(30, 16, (0, 0, 0, 90)), os.path.join(ui, "key_pressed.png"))
+    save_png(ui_overlay(30, 16, (0, 0, 0, 0)), os.path.join(ui, "key_idle.png"))
+    save_png(ui_solid((34, 48, 26, 235)), os.path.join(ui, "row_hover.png"))
+    save_png(ui_solid((34, 48, 26, 40)), os.path.join(ui, "row_idle.png"))
+    save_png(ui_solid((34, 48, 26, 255)), os.path.join(ui, "lcd_ink.png"))
+    save_png(ui_solid((0, 0, 0, 0)), os.path.join(ui, "empty.png"))
+    for b in range(6):
+        save_png(ui_signal(b), os.path.join(ui, f"signal_{b}.png"))
+    for b in range(5):
+        save_png(ui_battery(b), os.path.join(ui, f"battery_{b}.png"))
+
+    save_png(pack_icon(), os.path.join(RP, "pack_icon.png"))
+    save_png(pack_icon(), os.path.join(BP, "pack_icon.png"))
+
+
+if __name__ == "__main__":
+    build_rp()
+    build_sounds()
+    build_bp_blocks()
+    build_bp_items()
+    build_bp_recipes()
+    print("assets built")

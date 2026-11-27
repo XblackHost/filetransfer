@@ -1,0 +1,138 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "tc:server_rack",
+      "menu_category": {
+        "category": "items"
+      },
+      "states": {
+        "tc:status": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "traits": {
+        "minecraft:placement_direction": {
+          "enabled_states": [
+            "minecraft:cardinal_direction"
+          ],
+          "y_rotation_offset": 180
+        }
+      }
+    },
+    "components": {
+      "minecraft:display_name": "tile.tc.server_rack.name",
+      "minecraft:geometry": {
+        "identifier": "geometry.tc_server_rack"
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "tc_server_rack_0",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 3
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:map_color": "#6f757e",
+      "tc:node": {
+        "kind": "server_rack"
+      },
+      "tc:machine": {
+        "kind": "server_rack"
+      }
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'north'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'west'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'south'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'east'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              -90,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('tc:status') == 1",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "tc_server_rack_1",
+              "render_method": "opaque"
+            }
+          },
+          "minecraft:light_emission": 4
+        }
+      },
+      {
+        "condition": "q.block_state('tc:status') == 2",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "tc_server_rack_2",
+              "render_method": "opaque"
+            }
+          },
+          "minecraft:light_emission": 4
+        }
+      },
+      {
+        "condition": "q.block_state('tc:status') == 3",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "tc_server_rack_3",
+              "render_method": "opaque"
+            }
+          },
+          "minecraft:light_emission": 4
+        }
+      }
+    ]
+  }
+}

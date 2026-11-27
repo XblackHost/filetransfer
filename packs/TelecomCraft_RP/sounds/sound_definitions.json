@@ -1,0 +1,95 @@
+{
+  "format_version": "1.14.0",
+  "sound_definitions": {
+    "tc.ring.classic": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/ring_classic",
+          "volume": 0.9
+        }
+      ]
+    },
+    "tc.ring.retro": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/ring_retro",
+          "volume": 0.9
+        }
+      ]
+    },
+    "tc.ring.beep": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/ring_beep",
+          "volume": 0.9
+        }
+      ]
+    },
+    "tc.sms": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/sms",
+          "volume": 0.8
+        }
+      ]
+    },
+    "tc.key": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/key",
+          "volume": 0.5
+        }
+      ]
+    },
+    "tc.connect": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/connect",
+          "volume": 0.8
+        }
+      ]
+    },
+    "tc.hangup": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/hangup",
+          "volume": 0.8
+        }
+      ]
+    },
+    "tc.ringback": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/ringback",
+          "volume": 0.6
+        }
+      ]
+    },
+    "tc.no_service": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/no_service",
+          "volume": 0.8
+        }
+      ]
+    },
+    "tc.alarm": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/alarm",
+          "volume": 0.8
+        }
+      ]
+    }
+  }
+}

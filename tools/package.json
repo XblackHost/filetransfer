@@ -1,0 +1,13 @@
+{
+  "name": "telecom-craft-tools",
+  "private": true,
+  "description": "Dev tooling: type-checks the behavior pack scripts against the stable Script API.",
+  "scripts": {
+    "check": "tsc -p jsconfig.json"
+  },
+  "devDependencies": {
+    "@minecraft/server": "2.11.0",
+    "@minecraft/server-ui": "2.3.0",
+    "typescript": "^5.6.0"
+  }
+}

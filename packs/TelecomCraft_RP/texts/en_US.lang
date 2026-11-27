@@ -1,0 +1,17 @@
+## Telecom Craft — Alpha 0.1 "First Signal"
+tile.tc.coal_generator.name=Coal Generator
+tile.tc.solar_panel.name=Solar Panel
+tile.tc.battery_bank.name=Battery Bank
+tile.tc.power_cable.name=Power Cable
+tile.tc.copper_line.name=Copper Telephone Line
+tile.tc.modem.name=Modem
+tile.tc.server_rack.name=Server Rack
+tile.tc.mast_base.name=Tier I Mast (2G)
+tile.tc.mast_segment.name=Mast Section
+tile.tc.mast_antenna.name=Mast Antenna
+item.tc.brick_phone.name=Brick Phone
+item.tc.line_tester.name=Line Tester
+item.tc.redstone_cpu.name=Redstone Core CPU
+item.tc.ram_stick.name=RAM Stick (1 GB)
+item.tc.cooling_fan.name=Cooling Fan
+item.tc.telecom_manual.name=Telecom Manual

@@ -1,0 +1,61 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "tc:solar_panel",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:display_name": "tile.tc.solar_panel.name",
+      "minecraft:geometry": {
+        "identifier": "geometry.tc_solar_panel"
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "tc_solar_panel",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 1.5
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:map_color": "#6f757e",
+      "tc:node": {
+        "kind": "solar_panel"
+      },
+      "tc:machine": {
+        "kind": "solar_panel"
+      },
+      "minecraft:collision_box": {
+        "origin": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          8,
+          16
+        ]
+      },
+      "minecraft:selection_box": {
+        "origin": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          9,
+          16
+        ]
+      },
+      "minecraft:light_dampening": 0
+    }
+  }
+}

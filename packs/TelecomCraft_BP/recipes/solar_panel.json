@@ -1,0 +1,42 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:solar_panel"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "GGG",
+      "LDL",
+      "ICI"
+    ],
+    "key": {
+      "G": {
+        "item": "minecraft:glass"
+      },
+      "L": {
+        "item": "minecraft:lapis_lazuli"
+      },
+      "D": {
+        "item": "minecraft:daylight_detector"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "C": {
+        "item": "minecraft:copper_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:daylight_detector"
+      }
+    ],
+    "result": {
+      "item": "tc:solar_panel",
+      "count": 1
+    }
+  }
+}

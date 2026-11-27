@@ -1,0 +1,24 @@
+{
+  "resource_pack_name": "telecom_craft",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "tc_brick_phone": {
+      "textures": "textures/items/tc/brick_phone"
+    },
+    "tc_line_tester": {
+      "textures": "textures/items/tc/line_tester"
+    },
+    "tc_redstone_cpu": {
+      "textures": "textures/items/tc/redstone_cpu"
+    },
+    "tc_ram_stick": {
+      "textures": "textures/items/tc/ram_stick"
+    },
+    "tc_cooling_fan": {
+      "textures": "textures/items/tc/cooling_fan"
+    },
+    "tc_telecom_manual": {
+      "textures": "textures/items/tc/telecom_manual"
+    }
+  }
+}

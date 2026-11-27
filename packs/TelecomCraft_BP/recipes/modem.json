@@ -1,0 +1,38 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:modem"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "RLR",
+      "IQI"
+    ],
+    "key": {
+      "R": {
+        "item": "minecraft:redstone"
+      },
+      "L": {
+        "item": "tc:copper_line"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "Q": {
+        "item": "minecraft:quartz"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:copper_line"
+      }
+    ],
+    "result": {
+      "item": "tc:modem",
+      "count": 1
+    }
+  }
+}

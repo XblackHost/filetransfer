@@ -1,0 +1,64 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Telecom Craft [BP] §7Alpha 0.1",
+    "description": "Telecom Craft Alpha 0.1 \"First Signal\" — power, copper lines, Tier I masts and Brick Phones.",
+    "uuid": "d4cceb2e-0f08-40fc-9cb9-46fa4e575f8a",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "3455abda-818e-4856-a9d9-8d57f03f93f4",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "0a60a557-7983-49d2-9f71-7eb77e84e303",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "d1fc6616-1675-41bb-bc98-6766f84868f3",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.3.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "Telecom Craft"
+    ],
+    "product_type": "addon"
+  }
+}

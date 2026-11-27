@@ -1,0 +1,37 @@
+{
+  "format_version": [
+    1,
+    1,
+    0
+  ],
+  "tc:coal_generator": {
+    "sound": "metal"
+  },
+  "tc:solar_panel": {
+    "sound": "glass"
+  },
+  "tc:battery_bank": {
+    "sound": "metal"
+  },
+  "tc:power_cable": {
+    "sound": "cloth"
+  },
+  "tc:copper_line": {
+    "sound": "copper"
+  },
+  "tc:modem": {
+    "sound": "stone"
+  },
+  "tc:server_rack": {
+    "sound": "metal"
+  },
+  "tc:mast_base": {
+    "sound": "stone"
+  },
+  "tc:mast_segment": {
+    "sound": "metal"
+  },
+  "tc:mast_antenna": {
+    "sound": "metal"
+  }
+}

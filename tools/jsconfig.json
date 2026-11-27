@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "module": "ES2020",
+    "target": "ES2020",
+    "moduleResolution": "node",
+    "lib": [
+      "ES2020"
+    ],
+    "strict": false,
+    "skipLibCheck": true,
+    "typeRoots": [],
+    "baseUrl": ".",
+    "paths": {
+      "@minecraft/server": [
+        "node_modules/@minecraft/server"
+      ],
+      "@minecraft/server-ui": [
+        "node_modules/@minecraft/server-ui"
+      ],
+      "@minecraft/common": [
+        "node_modules/@minecraft/common"
+      ],
+      "@minecraft/vanilla-data": [
+        "node_modules/@minecraft/vanilla-data"
+      ]
+    }
+  },
+  "include": [
+    "../packs/TelecomCraft_BP/scripts/**/*.js",
+    "globals.d.ts"
+  ]
+}

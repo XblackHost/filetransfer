@@ -1,0 +1,45 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Telecom Craft [RP] §7Alpha 0.1",
+    "description": "Models, textures, Brick Phone UI and sounds for Telecom Craft.",
+    "uuid": "d1fc6616-1675-41bb-bc98-6766f84868f3",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "332ad60d-f715-4792-82d4-f9b367e5f1aa",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "d4cceb2e-0f08-40fc-9cb9-46fa4e575f8a",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "Telecom Craft"
+    ],
+    "product_type": "addon"
+  }
+}
