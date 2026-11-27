@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { world, system } from "@minecraft/server";
 
 // World data is kept as one JSON document split across several dynamic

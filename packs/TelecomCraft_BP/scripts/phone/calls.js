@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { world, system } from "@minecraft/server";
 import { PHONE, SIGNAL } from "../config.js";
 import { getPlayerJSON, setPlayerJSON } from "../lib/store.js";

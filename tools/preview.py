@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: HumanlyInfinite
 """Renders generated Bedrock geometry + textures to PNG previews (isometric).
 
 Usage: python3 tools/preview.py OUT.png geo.json:texture.png [geo.json:texture.png ...]

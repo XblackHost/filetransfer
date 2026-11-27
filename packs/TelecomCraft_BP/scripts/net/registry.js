@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { db, markDirty } from "../lib/store.js";
 import { POWER } from "../config.js";
 

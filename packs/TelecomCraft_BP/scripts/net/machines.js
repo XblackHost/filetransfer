@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { world, system, ItemStack, EquipmentSlot, GameMode } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { POWER, RACK, MAST } from "../config.js";

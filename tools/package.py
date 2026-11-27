@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: HumanlyInfinite
 """Rebuilds generated assets and zips both packs into dist/*.mcaddon."""
 import json
 import os

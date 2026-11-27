@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { world, EquipmentSlot } from "@minecraft/server";
 import { MAST, PHONE, SIGNAL, NETWORK_NAME } from "../config.js";
 import { live } from "../net/sim.js";

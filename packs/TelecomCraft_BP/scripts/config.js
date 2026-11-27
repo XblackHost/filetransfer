@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 // Telecom Craft — tuning values for Alpha 0.1 "First Signal".
 // Energy is measured in Telecom Energy (TE). Rates are TE per tick (TE/t);
 // the network is solved once per second, so 1 TE/t = 20 TE per solve.

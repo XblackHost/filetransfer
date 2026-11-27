@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { system } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { NETWORK_NAME, PHONE, MAST, VERSION } from "../config.js";

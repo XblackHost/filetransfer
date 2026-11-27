@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 // Telecom Craft — Alpha 0.1 "First Signal"
 // Entry point: wires events, block components and the once-a-second network solve.
 

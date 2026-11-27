@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { SIDES, blockAt } from "../lib/util.js";
 import { ID, POWER_BLOCKS, DATA_BLOCKS } from "./defs.js";
 

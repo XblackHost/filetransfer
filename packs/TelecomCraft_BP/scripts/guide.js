@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { ActionFormData } from "@minecraft/server-ui";
 import { VERSION, FEEDBACK_LINKS, POWER, MAST, RACK } from "./config.js";
 

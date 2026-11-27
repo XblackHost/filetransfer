@@ -7,6 +7,8 @@ Targets **Minecraft Bedrock 1.26.60+** and uses only stable Script API modules
 (`@minecraft/server` 2.11.0, `@minecraft/server-ui` 2.3.0). Players don't need any
 experimental toggles.
 
+Author: **HumanlyInfinite**
+
 ## What's in the Alpha
 
 | Area | Content |

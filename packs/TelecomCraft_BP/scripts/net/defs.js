@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 // Block identifiers and how they connect.
 
 export const ID = {

@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { system } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { barsOf } from "./signal.js";

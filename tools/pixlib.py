@@ -1,3 +1,4 @@
+# Author: HumanlyInfinite
 """Small pixel-art + Bedrock geometry toolkit used by build_assets.py.
 
 Models are described as cubes in block space (0..16 on every axis). Each cube

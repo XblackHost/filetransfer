@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { world } from "@minecraft/server";
 
 /** Directions with their offsets and block-state names. */

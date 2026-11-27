@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Author: HumanlyInfinite
 """Builds every generated asset for Telecom Craft (Alpha 0.1 "First Signal").
 
 Run from the repository root:  python3 tools/build_assets.py

@@ -1,3 +1,4 @@
+// Author: HumanlyInfinite
 import { world } from "@minecraft/server";
 import { POWER, RACK, MAST } from "../config.js";
 import { SIDES, posKey, parseKey, blockAt, dimension } from "../lib/util.js";
