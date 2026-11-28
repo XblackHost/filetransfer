@@ -90,6 +90,50 @@
           "volume": 0.8
         }
       ]
+    },
+    "tc.generator": {
+      "category": "block",
+      "min_distance": 3,
+      "max_distance": 24,
+      "sounds": [
+        {
+          "name": "sounds/tc/generator_loop",
+          "volume": 1.0
+        }
+      ]
+    },
+    "tc.rack_hum": {
+      "category": "block",
+      "min_distance": 2,
+      "max_distance": 16,
+      "sounds": [
+        {
+          "name": "sounds/tc/rack_hum",
+          "volume": 0.8
+        }
+      ]
+    },
+    "tc.mast_ping": {
+      "category": "block",
+      "min_distance": 8,
+      "max_distance": 40,
+      "sounds": [
+        {
+          "name": "sounds/tc/mast_ping",
+          "volume": 0.9
+        }
+      ]
+    },
+    "tc.mast_fault": {
+      "category": "block",
+      "min_distance": 6,
+      "max_distance": 24,
+      "sounds": [
+        {
+          "name": "sounds/tc/mast_fault",
+          "volume": 0.9
+        }
+      ]
     }
   }
 }

@@ -10,6 +10,11 @@
         "tc:lit": [
           false,
           true
+        ],
+        "tc:lamp": [
+          0,
+          1,
+          2
         ]
       },
       "traits": {
@@ -24,12 +29,17 @@
     "components": {
       "minecraft:display_name": "tile.tc.coal_generator.name",
       "minecraft:geometry": {
-        "identifier": "geometry.tc_coal_generator"
+        "identifier": "geometry.tc_coal_generator",
+        "bone_visibility": {
+          "lamp_red": "q.block_state('tc:lamp') == 0",
+          "lamp_yellow": "q.block_state('tc:lamp') == 1",
+          "lamp_green": "q.block_state('tc:lamp') == 2"
+        }
       },
       "minecraft:material_instances": {
         "*": {
           "texture": "tc_coal_generator",
-          "render_method": "opaque"
+          "render_method": "alpha_test"
         }
       },
       "minecraft:destructible_by_mining": {
@@ -44,7 +54,8 @@
       },
       "tc:machine": {
         "kind": "coal_generator"
-      }
+      },
+      "minecraft:light_dampening": 0
     },
     "permutations": [
       {
@@ -96,12 +107,30 @@
         }
       },
       {
+        "condition": "q.block_state('tc:lamp') == 0",
+        "components": {
+          "minecraft:light_emission": 2
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 1",
+        "components": {
+          "minecraft:light_emission": 3
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 2",
+        "components": {
+          "minecraft:light_emission": 5
+        }
+      },
+      {
         "condition": "q.block_state('tc:lit')",
         "components": {
           "minecraft:material_instances": {
             "*": {
               "texture": "tc_coal_generator_lit",
-              "render_method": "opaque"
+              "render_method": "alpha_test"
             }
           },
           "minecraft:light_emission": 13

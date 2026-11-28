@@ -5,10 +5,13 @@ import { barsOf } from "./signal.js";
 import { getProfile, batteryIcon } from "./profile.js";
 
 // The Brick Phone UI (RP ui/tc_brick.json) is picked by the form title.
-// Title format: "TCB:s<bars>b<battery>|<screen title>"  (TCK: = keypad layout)
-// Button 0 is the red END key, button 1 the green CALL key. In the keypad
-// layout buttons 2-13 are the digit keys; otherwise they are LCD menu rows.
+// Title format: "TCB:s<bars>b<battery>|<screen title>"  (TCK: = dial layout)
+// Buttons: 0 = red END key, 1 = green CALL key, 2-13 = the 12 keypad keys
+// (live on every screen), 14+ = LCD menu rows. Fixed buttons carry the
+// HIDE marker so the LCD list skips them. The marker must be plain letters:
+// "#" starts a variable name inside UI expressions and breaks them.
 
+const HIDE = "tckey:";
 export const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
 function title(layout, player, text) {
@@ -32,25 +35,33 @@ export async function showForm(player, form) {
 
 /**
  * @param {import("@minecraft/server").Player} player
- * @param {{layout?: "B"|"K", title: string, body?: string, green?: string, red?: string, items?: string[]}} s
+ * @param {{layout?: "B"|"K", title: string, body?: string, green?: string, red?: string, items?: string[], digits?: boolean}} s
+ *   digits: return keypad presses to the caller (otherwise they are ignored outside the dial screen)
  * @returns {Promise<{type:"close"}|{type:"red"}|{type:"green"}|{type:"key", key:string}|{type:"item", index:number}>}
  */
 export async function screen(player, s) {
   const layout = s.layout ?? "B";
-  const form = new ActionFormData().title(title(layout, player, s.title)).body(s.body ?? "");
-  form.button("##" + (s.red ?? "Back"));
-  form.button("##" + (s.green ?? "Select"));
-  if (layout === "K") {
-    for (const k of KEYS) form.button("##" + k);
-  } else {
-    for (const it of s.items ?? []) form.button(it.replace(/§./g, ""));
+  for (let round = 0; round < 60; round++) {
+    const form = new ActionFormData().title(title(layout, player, s.title)).body(s.body ?? "");
+    form.button(HIDE + (s.red ?? "Back"));
+    form.button(HIDE + (s.green ?? "Select"));
+    for (const k of KEYS) form.button(HIDE + k);
+    if (layout !== "K") {
+      for (const it of s.items ?? []) form.button(it.replace(/§./g, ""));
+    }
+    const res = await showForm(player, form);
+    if (!res || res.canceled || res.selection === undefined) return { type: "close" };
+    if (res.selection === 0) return { type: "red" };
+    if (res.selection === 1) return { type: "green" };
+    if (res.selection < 14) {
+      const key = KEYS[res.selection - 2];
+      if (layout === "K" || s.digits) return { type: "key", key };
+      keyTone(player, key); // keys do nothing on this screen: show it again
+      continue;
+    }
+    return { type: "item", index: res.selection - 14 };
   }
-  const res = await showForm(player, form);
-  if (!res || res.canceled || res.selection === undefined) return { type: "close" };
-  if (res.selection === 0) return { type: "red" };
-  if (res.selection === 1) return { type: "green" };
-  if (layout === "K") return { type: "key", key: KEYS[res.selection - 2] };
-  return { type: "item", index: res.selection - 2 };
+  return { type: "close" };
 }
 
 export function keyTone(player, key) {

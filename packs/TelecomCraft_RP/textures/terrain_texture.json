@@ -34,23 +34,11 @@
     "tc_copper_line": {
       "textures": "textures/blocks/tc/tc_copper_line"
     },
-    "tc_modem_off": {
-      "textures": "textures/blocks/tc/tc_modem_off"
+    "tc_modem": {
+      "textures": "textures/blocks/tc/tc_modem"
     },
-    "tc_modem_on": {
-      "textures": "textures/blocks/tc/tc_modem_on"
-    },
-    "tc_server_rack_0": {
-      "textures": "textures/blocks/tc/tc_server_rack_0"
-    },
-    "tc_server_rack_1": {
-      "textures": "textures/blocks/tc/tc_server_rack_1"
-    },
-    "tc_server_rack_2": {
-      "textures": "textures/blocks/tc/tc_server_rack_2"
-    },
-    "tc_server_rack_3": {
-      "textures": "textures/blocks/tc/tc_server_rack_3"
+    "tc_server_rack": {
+      "textures": "textures/blocks/tc/tc_server_rack"
     },
     "tc_mast_base": {
       "textures": "textures/blocks/tc/tc_mast_base"

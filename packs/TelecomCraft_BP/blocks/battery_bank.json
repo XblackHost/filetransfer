@@ -13,6 +13,11 @@
           2,
           3,
           4
+        ],
+        "tc:lamp": [
+          0,
+          1,
+          2
         ]
       },
       "traits": {
@@ -27,7 +32,12 @@
     "components": {
       "minecraft:display_name": "tile.tc.battery_bank.name",
       "minecraft:geometry": {
-        "identifier": "geometry.tc_battery_bank"
+        "identifier": "geometry.tc_battery_bank",
+        "bone_visibility": {
+          "lamp_red": "q.block_state('tc:lamp') == 0",
+          "lamp_yellow": "q.block_state('tc:lamp') == 1",
+          "lamp_green": "q.block_state('tc:lamp') == 2"
+        }
       },
       "minecraft:material_instances": {
         "*": {
@@ -96,6 +106,24 @@
               0
             ]
           }
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 0",
+        "components": {
+          "minecraft:light_emission": 2
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 1",
+        "components": {
+          "minecraft:light_emission": 3
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 2",
+        "components": {
+          "minecraft:light_emission": 5
         }
       },
       {

@@ -7,7 +7,7 @@ import { db, markDirty } from "../lib/store.js";
 import { ID, KIND_BLOCK, NICE_NAME } from "./defs.js";
 import { registerNode, unregisterNode, getNode } from "./registry.js";
 import { refreshAround } from "./connections.js";
-import { live, rackLoad, rackCapacity, mastComplete } from "./sim.js";
+import { live, rackLoad, rackCapacity, mastComplete, lampFor } from "./sim.js";
 import { chargePhoneFromBank } from "../phone/profile.js";
 
 let suppressMastCascade = false;
@@ -316,12 +316,44 @@ function lineSummary(dim, start) {
   return { lines: lines + 1, modems, modemsOnline, masts };
 }
 
+const LAMP_NAME = ["§cRED", "§eYELLOW", "§aGREEN"];
+
+/** Plain-language reason for the machine's status lamp. */
+function lampReason(kind, lamp, n, info, key) {
+  const st = live.mastStatus.get(key);
+  const noSource = !info || info.members < 2 || info.generators + info.solars + info.batteries === 0;
+  if (lamp === 2) return "Everything it needs is connected and working.";
+  switch (kind) {
+    case "coal_generator":
+      if (lamp === 0) return !info || info.members < 2 ? "Not wired to anything. Connect a Power Cable." : "Out of fuel. Add coal.";
+      return n.fuel < 30 ? "Fuel is almost gone." : "The network is short on power (low voltage).";
+    case "solar_panel":
+      return lamp === 0 ? "Not wired to anything. Connect a Power Cable." : "Low sunlight (night, rain or shade).";
+    case "battery_bank":
+      return lamp === 0 ? "Not wired to anything. Connect a Power Cable." : "Low charge, or the network is short on power.";
+    case "server_rack":
+      if (lamp === 0) return n.overheated ? "Overheated! It shut down. Add fans." : "Not wired to a power source (generator, solar or battery).";
+      return n.cpu <= 0 || n.ram <= 0 ? "Needs at least 1 CPU and 1 RAM stick." : live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "Running hot at half capacity. Add fans.";
+    case "modem":
+      if (lamp === 0) return noSource ? "Not wired to a power source." : "No Server Rack touching it.";
+      return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "The Server Rack next to it is offline.";
+    case "mast_base":
+      if (lamp === 0) return noSource ? "Not wired to a power source." : "No copper line to a modem.";
+      return !st?.complete ? "The mast is incomplete. Use the base to raise it." : !st?.powered ? "Low voltage: the network is short on power." : "The modem is offline (check the rack).";
+  }
+  return "";
+}
+
 export function statusLines(dim, loc, typeId) {
   const key = posKey(dim.id, loc);
   const node = getNode(key);
   const info = live.netInfo.get(key);
   const title = NICE_NAME[typeId] ?? "Telecom Craft";
   const lines = [];
+  const lamp = node ? lampFor(dim, key, node) : undefined;
+  if (lamp !== undefined) {
+    lines.push(`§fStatus light: ${LAMP_NAME[lamp]}`, `§7${lampReason(node.k, lamp, node, info, key)}`, "");
+  }
   switch (typeId) {
     case ID.coalGenerator: {
       const burning = node && node.fuel > 0 && info && (info.demand > info.solar || info.stored < info.capacity);

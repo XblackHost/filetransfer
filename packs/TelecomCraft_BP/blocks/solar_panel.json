@@ -5,12 +5,24 @@
       "identifier": "tc:solar_panel",
       "menu_category": {
         "category": "items"
+      },
+      "states": {
+        "tc:lamp": [
+          0,
+          1,
+          2
+        ]
       }
     },
     "components": {
       "minecraft:display_name": "tile.tc.solar_panel.name",
       "minecraft:geometry": {
-        "identifier": "geometry.tc_solar_panel"
+        "identifier": "geometry.tc_solar_panel",
+        "bone_visibility": {
+          "lamp_red": "q.block_state('tc:lamp') == 0",
+          "lamp_yellow": "q.block_state('tc:lamp') == 1",
+          "lamp_green": "q.block_state('tc:lamp') == 2"
+        }
       },
       "minecraft:material_instances": {
         "*": {
@@ -56,6 +68,26 @@
         ]
       },
       "minecraft:light_dampening": 0
-    }
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('tc:lamp') == 0",
+        "components": {
+          "minecraft:light_emission": 2
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 1",
+        "components": {
+          "minecraft:light_emission": 3
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 2",
+        "components": {
+          "minecraft:light_emission": 5
+        }
+      }
+    ]
   }
 }

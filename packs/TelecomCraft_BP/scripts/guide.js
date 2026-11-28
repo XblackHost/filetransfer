@@ -31,6 +31,16 @@ export const GUIDE_PAGES = [
       `CPUs make heat. At ${RACK.throttleAt}% the rack slows down, at ${RACK.shutdownAt}% it shuts down until it cools to ${RACK.restartBelow}%. One fan per CPU keeps it cool.`,
   },
   {
+    title: "Status lights",
+    text:
+      "Every machine has a small lamp:\n\n" +
+      "RED: not wired to what it needs (no power source, no rack, no copper line), or it cannot run (out of fuel, overheated).\n\n" +
+      "YELLOW: connected, but low voltage, running hot, or not fully set up.\n\n" +
+      "GREEN: everything is connected and working.\n\n" +
+      "Use a Line Tester on a machine to read exactly what its light means.\n\n" +
+      "You can also hear it: running generators chug, racks hum, and a mast on air pings. A mast that has power but no data link buzzes.",
+  },
+  {
     title: "Mast & lines",
     text:
       "Place a Tier I Mast. It raises itself if there are 4 clear blocks above it.\n\n" +
@@ -52,9 +62,8 @@ export const GUIDE_PAGES = [
     text:
       `This is Telecom Craft ${VERSION} "First Signal".\n\n` +
       "Tell us what you think and what to build next:\n" +
-      `CurseForge: ${FEEDBACK_LINKS.curseforge}\n` +
-      `Discord: ${FEEDBACK_LINKS.discord}\n` +
-      `Survey: ${FEEDBACK_LINKS.survey}\n\n` +
+      `Email: ${FEEDBACK_LINKS.email}\n` +
+      `Discord: ${FEEDBACK_LINKS.discord}\n\n` +
       "Coming in the Beta: 3G and 4G towers, smartphones, Craftnet, Wi-Fi and real cooling.",
   },
 ];

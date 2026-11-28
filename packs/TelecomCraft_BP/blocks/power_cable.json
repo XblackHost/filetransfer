@@ -63,7 +63,18 @@
       "tc:node": {
         "kind": "power_cable"
       },
-      "minecraft:collision_box": false,
+      "minecraft:collision_box": {
+        "origin": [
+          -3,
+          5,
+          -3
+        ],
+        "size": [
+          6,
+          6,
+          6
+        ]
+      },
       "minecraft:selection_box": {
         "origin": [
           -3,
@@ -77,6 +88,211 @@
         ]
       },
       "minecraft:light_dampening": 0
-    }
+    },
+    "permutations": [
+      {
+        "condition": "!(q.block_state('tc:east') || q.block_state('tc:west')) && !(q.block_state('tc:up') || q.block_state('tc:down')) && (q.block_state('tc:north') || q.block_state('tc:south'))",
+        "components": {
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              5,
+              -8
+            ],
+            "size": [
+              6,
+              6,
+              16
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              5,
+              -8
+            ],
+            "size": [
+              6,
+              6,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "condition": "!(q.block_state('tc:east') || q.block_state('tc:west')) && (q.block_state('tc:up') || q.block_state('tc:down')) && !(q.block_state('tc:north') || q.block_state('tc:south'))",
+        "components": {
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              0,
+              -3
+            ],
+            "size": [
+              6,
+              16,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              0,
+              -3
+            ],
+            "size": [
+              6,
+              16,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "!(q.block_state('tc:east') || q.block_state('tc:west')) && (q.block_state('tc:up') || q.block_state('tc:down')) && (q.block_state('tc:north') || q.block_state('tc:south'))",
+        "components": {
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              0,
+              -8
+            ],
+            "size": [
+              6,
+              16,
+              16
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              0,
+              -8
+            ],
+            "size": [
+              6,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "condition": "(q.block_state('tc:east') || q.block_state('tc:west')) && !(q.block_state('tc:up') || q.block_state('tc:down')) && !(q.block_state('tc:north') || q.block_state('tc:south'))",
+        "components": {
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              5,
+              -3
+            ],
+            "size": [
+              16,
+              6,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              5,
+              -3
+            ],
+            "size": [
+              16,
+              6,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "(q.block_state('tc:east') || q.block_state('tc:west')) && !(q.block_state('tc:up') || q.block_state('tc:down')) && (q.block_state('tc:north') || q.block_state('tc:south'))",
+        "components": {
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              5,
+              -8
+            ],
+            "size": [
+              16,
+              6,
+              16
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              5,
+              -8
+            ],
+            "size": [
+              16,
+              6,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "condition": "(q.block_state('tc:east') || q.block_state('tc:west')) && (q.block_state('tc:up') || q.block_state('tc:down')) && !(q.block_state('tc:north') || q.block_state('tc:south'))",
+        "components": {
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              0,
+              -3
+            ],
+            "size": [
+              16,
+              16,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              0,
+              -3
+            ],
+            "size": [
+              16,
+              16,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "(q.block_state('tc:east') || q.block_state('tc:west')) && (q.block_state('tc:up') || q.block_state('tc:down')) && (q.block_state('tc:north') || q.block_state('tc:south'))",
+        "components": {
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              0,
+              -8
+            ],
+            "size": [
+              16,
+              16,
+              16
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              0,
+              -8
+            ],
+            "size": [
+              16,
+              16,
+              16
+            ]
+          }
+        }
+      }
+    ]
   }
 }

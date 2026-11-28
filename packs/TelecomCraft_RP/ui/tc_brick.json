@@ -52,18 +52,7 @@
         "softkeys@tc_brick.softkeys": {}
       },
       {
-        "digit_keys@tc_brick.digit_keys": {
-          "bindings": [
-            {
-              "binding_name": "#title_text"
-            },
-            {
-              "binding_type": "view",
-              "source_property_name": "(('%.4s' * #title_text) = 'TCK:')",
-              "target_property_name": "#visible"
-            }
-          ]
-        }
+        "digit_keys@tc_brick.digit_keys": {}
       }
     ]
   },
@@ -93,7 +82,8 @@
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "alpha": 0.7,
-          "layer": 20
+          "layer": 20,
+          "keep_ratio": false
         }
       },
       {
@@ -526,7 +516,8 @@
   "scroll_box": {
     "type": "image",
     "texture": "textures/ui/tc_brick/lcd_ink",
-    "alpha": 0.6
+    "alpha": 0.6,
+    "keep_ratio": false
   },
   "menu_content": {
     "type": "stack_panel",
@@ -594,7 +585,7 @@
                 ],
                 "offset": [
                   0,
-                  -18
+                  0
                 ],
                 "orientation": "vertical",
                 "anchor_from": "top_left",
@@ -650,98 +641,96 @@
     ],
     "controls": [
       {
-        "row_wrap": {
-          "type": "panel",
+        "row_button@common.button": {
           "size": [
             94,
             9
           ],
+          "$pressed_button_name": "button.form_button_click",
+          "default_control": "default",
+          "hover_control": "hover",
+          "pressed_control": "pressed",
           "controls": [
             {
-              "row_button@common.button": {
-                "size": [
-                  94,
-                  9
-                ],
-                "$pressed_button_name": "button.form_button_click",
-                "default_control": "default",
-                "hover_control": "hover",
-                "pressed_control": "pressed",
+              "default": {
+                "type": "panel",
                 "controls": [
                   {
-                    "default": {
-                      "type": "panel",
-                      "controls": [
-                        {
-                          "bg": {
-                            "type": "image",
-                            "texture": "textures/ui/tc_brick/empty",
-                            "layer": 1
-                          }
-                        },
-                        {
-                          "lbl@tc_brick.row_label": {
-                            "color": [
-                              0.13,
-                              0.19,
-                              0.1
-                            ]
-                          }
-                        }
-                      ]
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_brick/empty",
+                      "layer": 1,
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "keep_ratio": false
                     }
                   },
                   {
-                    "hover": {
-                      "type": "panel",
-                      "controls": [
-                        {
-                          "bg": {
-                            "type": "image",
-                            "texture": "textures/ui/tc_brick/row_hover",
-                            "layer": 1
-                          }
-                        },
-                        {
-                          "lbl@tc_brick.row_label": {
-                            "color": [
-                              0.66,
-                              0.79,
-                              0.45
-                            ]
-                          }
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "pressed": {
-                      "type": "panel",
-                      "controls": [
-                        {
-                          "bg": {
-                            "type": "image",
-                            "texture": "textures/ui/tc_brick/row_hover",
-                            "layer": 1
-                          }
-                        },
-                        {
-                          "lbl@tc_brick.row_label": {
-                            "color": [
-                              1.0,
-                              1.0,
-                              0.85
-                            ]
-                          }
-                        }
+                    "lbl@tc_brick.row_label": {
+                      "color": [
+                        0.13,
+                        0.19,
+                        0.1
                       ]
                     }
                   }
-                ],
-                "bindings": [
+                ]
+              }
+            },
+            {
+              "hover": {
+                "type": "panel",
+                "controls": [
                   {
-                    "binding_type": "collection_details",
-                    "binding_collection_name": "form_buttons"
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_brick/row_hover",
+                      "layer": 1,
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "lbl@tc_brick.row_label": {
+                      "color": [
+                        0.66,
+                        0.79,
+                        0.45
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "pressed": {
+                "type": "panel",
+                "controls": [
+                  {
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_brick/row_hover",
+                      "layer": 1,
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "lbl@tc_brick.row_label": {
+                      "color": [
+                        1.0,
+                        1.0,
+                        0.85
+                      ]
+                    }
                   }
                 ]
               }
@@ -749,17 +738,23 @@
           ],
           "bindings": [
             {
-              "binding_name": "#form_button_text",
-              "binding_type": "collection",
+              "binding_type": "collection_details",
               "binding_collection_name": "form_buttons"
-            },
-            {
-              "binding_type": "view",
-              "source_property_name": "((#form_button_text - '##') = #form_button_text)",
-              "target_property_name": "#visible"
             }
           ]
         }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#form_button_text",
+        "binding_type": "collection",
+        "binding_collection_name": "form_buttons"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "((#form_button_text - 'tckey:') = #form_button_text)",
+        "target_property_name": "#visible"
       }
     ]
   },
@@ -823,7 +818,7 @@
       },
       {
         "binding_type": "view",
-        "source_property_name": "(#form_button_text - '##')",
+        "source_property_name": "(#form_button_text - 'tckey:')",
         "target_property_name": "#text"
       }
     ]
@@ -851,7 +846,8 @@
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "alpha": 0.35,
-          "layer": 20
+          "layer": 20,
+          "keep_ratio": false
         }
       },
       {

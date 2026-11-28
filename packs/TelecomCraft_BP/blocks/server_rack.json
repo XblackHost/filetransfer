@@ -7,11 +7,10 @@
         "category": "items"
       },
       "states": {
-        "tc:status": [
+        "tc:lamp": [
           0,
           1,
-          2,
-          3
+          2
         ]
       },
       "traits": {
@@ -26,11 +25,16 @@
     "components": {
       "minecraft:display_name": "tile.tc.server_rack.name",
       "minecraft:geometry": {
-        "identifier": "geometry.tc_server_rack"
+        "identifier": "geometry.tc_server_rack",
+        "bone_visibility": {
+          "lamp_red": "q.block_state('tc:lamp') == 0",
+          "lamp_yellow": "q.block_state('tc:lamp') == 1",
+          "lamp_green": "q.block_state('tc:lamp') == 2"
+        }
       },
       "minecraft:material_instances": {
         "*": {
-          "texture": "tc_server_rack_0",
+          "texture": "tc_server_rack",
           "render_method": "opaque"
         }
       },
@@ -98,39 +102,21 @@
         }
       },
       {
-        "condition": "q.block_state('tc:status') == 1",
+        "condition": "q.block_state('tc:lamp') == 0",
         "components": {
-          "minecraft:material_instances": {
-            "*": {
-              "texture": "tc_server_rack_1",
-              "render_method": "opaque"
-            }
-          },
-          "minecraft:light_emission": 4
+          "minecraft:light_emission": 2
         }
       },
       {
-        "condition": "q.block_state('tc:status') == 2",
+        "condition": "q.block_state('tc:lamp') == 1",
         "components": {
-          "minecraft:material_instances": {
-            "*": {
-              "texture": "tc_server_rack_2",
-              "render_method": "opaque"
-            }
-          },
-          "minecraft:light_emission": 4
+          "minecraft:light_emission": 3
         }
       },
       {
-        "condition": "q.block_state('tc:status') == 3",
+        "condition": "q.block_state('tc:lamp') == 2",
         "components": {
-          "minecraft:material_instances": {
-            "*": {
-              "texture": "tc_server_rack_3",
-              "render_method": "opaque"
-            }
-          },
-          "minecraft:light_emission": 4
+          "minecraft:light_emission": 5
         }
       }
     ]

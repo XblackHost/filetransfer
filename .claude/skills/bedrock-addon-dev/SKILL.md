@@ -64,6 +64,22 @@ To give a script form a custom look, override `server_form.json` and branch on t
 - Register every UI file in `ui/_ui_defs.json`.
 - This replaces a shared vanilla screen, so it conflicts with any other add-on that overrides the same file. Say so in the README.
 
+### JSON UI pitfalls that cost real debugging time
+
+- **Never put `#` inside a string literal in a binding expression** (for example a `'##'` marker): `#` starts a variable name, the expression fails silently, and rules like "hide this row" simply never run. Use plain letters for markers (`'tckey:'`).
+- **Images keep their texture's aspect ratio by default.** A 4x4 solid-colour texture stretched to `[96, 1]` shows as a single dot, and a hover background shows as a small square. Set `"keep_ratio": false` on every solid-fill or stretched image.
+- **Hidden controls in a `stack_panel` still reserve space** when the hiding binding sits on an inner child. Put the `#visible` binding on the root of the factory-made row so the hidden row collapses, and then no offset hacks are needed.
+- **Hover text must contrast with the hover background.** If the background fails to draw, light hover text becomes invisible. Check both together.
+- If keys are drawn into the background image, make them real buttons on every screen. Players press them anywhere, and a decorative key that does nothing reads as a bug.
+- Show script errors to the player in alpha builds (a chat line from the catch block). Silent failures look like "the UI closed on me".
+- Overriding a vanilla form screen affects other add-ons' forms. Keep the vanilla branch identical to vanilla and tell the user about the conflict risk.
+
+## Machine feedback and feel (what players expect)
+
+- Every machine needs a visible state. A three-colour lamp (red = not connected or cannot run, yellow = connected but low voltage, running hot or incomplete, green = working) is cheap: put three small cubes in separate bones and drive `bone_visibility` from one block state (`tc:lamp`). Add a tool or UI that explains the exact reason for the colour.
+- Make working machines audible and visible: a 2 second seamless loop clip played every 2 seconds only when a player is within about 30 blocks (generator chug, rack hum), a periodic ping for a transmitter, a different buzz for a fault, and particles (smoke, sparks). Generate loop clips with integer cycles per second and cross-fade the seam.
+- Placed cables and wires must collide. Use `minecraft:collision_box` permutations that stretch the core box to full length along each connected axis, instead of `collision_box: false`.
+
 ## Asset pipeline: generate, preview, iterate
 
 Write the assets as code so they can be tuned and rebuilt:

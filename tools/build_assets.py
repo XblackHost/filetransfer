@@ -85,58 +85,128 @@ def vents(base=STEEL, slit=DARKER):
 # Block models
 # ---------------------------------------------------------------------------
 
+LAMP_COLORS = {"red": rgb("ff3d33"), "yellow": rgb("ffc42e"), "green": rgb("54f25f")}
+
+
+def lamp_painter(col):
+    def paint(c: Canvas, face):
+        c.fill(col)
+        c.frame(0, 0, c.w, c.h, shade(col, -0.35))
+        c.px(0, 0, shade(col, 0.6))
+    return paint
+
+
+def add_lamps(m: Model, x, y, z, w=2, h=2, d=1):
+    """Status lamp: three overlapping cubes in separate bones. The block's
+    tc:lamp state shows exactly one of them (0 red, 1 yellow, 2 green)."""
+    bezel = {f: solid(DARKER, 0.03, 0) for f in ("north", "south", "east", "west", "up", "down")}
+    m.add((x - 0.5, y - 0.5, z + 0.5), (w + 1, h + 1, d - 0.5), bezel)
+    for name, col in LAMP_COLORS.items():
+        faces = {f: lamp_painter(col) for f in ("north", "east", "west", "up", "down")}
+        m.add((x, y, z), (w, h, d), faces, bone=f"lamp_{name}")
+
+
+LAMP_BONES = {
+    "lamp_red": "q.block_state('tc:lamp') == 0",
+    "lamp_yellow": "q.block_state('tc:lamp') == 1",
+    "lamp_green": "q.block_state('tc:lamp') == 2",
+}
+
+def wheel_painter(spoke=STEEL_L):
+    """A flywheel seen from the side: rim, four spokes, copper hub."""
+    def paint(c: Canvas, face):
+        c.fill(CLEAR)
+        cx = cy = c.w / 2
+        c.circle(cx, cy, c.w / 2 - 0.2, shade(STEEL_D, -0.1))
+        c.circle(cx, cy, c.w / 2 - 1.1, DARKER)
+        for off in range(-int(cx) + 1, int(cx)):
+            c.px(int(cx) + off, int(cy), spoke)
+            c.px(int(cx) + off, int(cy) - 1, shade(spoke, -0.25))
+            c.px(int(cx), int(cy) + off, spoke)
+            c.px(int(cx) - 1, int(cy) + off, shade(spoke, -0.25))
+        c.circle(cx, cy, c.w / 2 - 0.2, STEEL, filled=False)
+        c.rect(int(cx) - 1, int(cy) - 1, 2, 2, COPPER_L)
+    return paint
+
+
 def model_coal_generator(lit: bool) -> Model:
+    """Steam-age generator: base slab, riveted boiler, side flywheels, coal
+    hopper, copper pipework, firebox and a tall central smokestack."""
     m = Model("geometry.tc_coal_generator")
+    ALL = ("north", "south", "east", "west", "up", "down")
+
+    # base slab
+    m.add((0, 0, 0), (16, 2, 16), {f: steel_panel(STEEL_D) for f in ALL})
 
     def front(c: Canvas, face):
         steel_panel(STEEL)(c, face)
         # firebox door
-        c.rect(3, 5, 10, 6, DARKER)
-        c.frame(3, 5, 10, 6, STEEL_D)
+        c.rect(3, 2, 10, 5, DARKER)
+        c.frame(3, 2, 10, 5, STEEL_D)
         for x in range(4, 12):
-            for y in range(6, 10):
+            for y in range(3, 6):
                 if lit:
-                    t = (y - 6) / 3
-                    col = mix(rgb("ffe36b"), rgb("e3471c"), t)
+                    col = mix(rgb("ffe36b"), rgb("e3471c"), (y - 3) / 2)
                     col = shade(col, c.rng.uniform(-0.12, 0.08))
                 else:
                     col = shade(rgb("2b1a14"), c.rng.uniform(-0.1, 0.1))
                 c.px(x, y, col)
         for x in range(5, 12, 2):  # grate bars
-            c.vline(x, 6, 4, STEEL_D)
-        c.hline(4, 10, 8, STEEL_D)
-        # pressure gauge
-        c.rect(6, 1, 4, 3, rgb("e9e6dc"))
-        c.frame(6, 1, 4, 3, STEEL_D)
-        c.px(8, 2, RED)
-        c.px(9, 1, RED if lit else STEEL_D)
+            c.vline(x, 3, 3, STEEL_D)
+        c.hline(4, 6, 8, STEEL_D)
+        # gauge
+        c.rect(1, 0, 3, 2, rgb("e9e6dc"))
+        c.px(2, 1, RED)
 
     def side(c: Canvas, face):
-        vents(STEEL)(c, face)
-        c.rect(c.w // 2 - 2, c.h - 4, 4, 2, COPPER)  # power terminal
+        steel_panel(STEEL)(c, face)
+        c.hline(0, 3, c.w, COPPER_D)  # copper bands
+        c.hline(0, 6, c.w, COPPER_D)
 
     def back(c: Canvas, face):
         steel_panel(STEEL)(c, face)
-        c.rect(5, 3, 6, 6, STEEL_D)
-        c.rect(6, 4, 4, 4, COPPER)
-        c.rect(7, 5, 2, 2, COPPER_L)
+        c.rect(4, 2, 8, 5, STEEL_D)
+        c.rect(5, 3, 6, 3, COPPER)
+        c.rect(7, 4, 2, 1, COPPER_L)
 
-    m.add((0, 0, 0), (16, 12, 16), {"north": front, "south": back, "east": side, "west": side,
-                                    "up": steel_panel(STEEL_D), "down": solid(DARKER)})
-    m.add((0, 12, 0), (16, 1, 16), {f: solid(STEEL_D, 0.03, 0) for f in ("north", "south", "east", "west", "up")})
+    # boiler body (x 1..15 leaves room for flywheels)
+    m.add((1, 2, 1), (14, 8, 14), {"north": front, "south": back, "east": side, "west": side,
+                                   "up": steel_panel(STEEL_D), "down": solid(DARKER)})
 
+    # flywheels on both sides
+    m.add((0, 3, 4), (1, 8, 8), {"east": wheel_painter(), "west": wheel_painter(), "north": solid(STEEL_D, 0.03, 0),
+                                 "south": solid(STEEL_D, 0.03, 0), "up": solid(STEEL_D, 0.03, 0), "down": solid(STEEL_D, 0.03, 0)})
+    m.add((15, 3, 4), (1, 8, 8), {"east": wheel_painter(), "west": wheel_painter(), "north": solid(STEEL_D, 0.03, 0),
+                                  "south": solid(STEEL_D, 0.03, 0), "up": solid(STEEL_D, 0.03, 0), "down": solid(STEEL_D, 0.03, 0)})
+
+    # coal hopper (front-left): funnel + heaped coal
+    def coal_top(c: Canvas, face):
+        c.noise(rgb("17161a"), 0.35)
+        for _ in range(c.w * c.h // 6):
+            c.px(c.rng.randrange(c.w), c.rng.randrange(c.h), rgb("4a4a52"))
+
+    m.add((2, 10, 2), (6, 2, 6), {f: steel_panel(STEEL_D, rivets=False) for f in ("north", "south", "east", "west", "down")} | {"up": solid(STEEL_D)})
+    m.add((3, 12, 3), (4, 2, 4), {f: steel_panel(STEEL, rivets=False) for f in ("north", "south", "east", "west")} | {"up": coal_top})
+
+    # copper steam pipe from the boiler to the coil
+    pipe = {f: (lambda c, face: (c.noise(COPPER, 0.08), c.hline(0, 0, c.w, COPPER_L))) for f in ALL}
+    m.add((9, 10, 3), (1.5, 1.5, 5), dict(pipe))
+    m.add((9, 10, 3), (1.5, 4, 1.5), dict(pipe))
+
+    # copper generator coil on top-front-right
     def coil(c: Canvas, face):
         c.noise(COPPER, 0.08)
-        if face in ("up",):
+        if face == "up":
             c.circle(c.w / 2, c.h / 2, c.w / 2 - 0.5, COPPER_D, filled=False)
             c.px(c.w // 2, c.h // 2, STEEL_D)
         else:
             for y in range(0, c.h, 2):
                 c.hline(0, y, c.w, COPPER_D)
             c.vline(0, 0, c.h, COPPER_L)
-    m.add((2, 13, 2), (5, 3, 5), {f: coil for f in ("north", "south", "east", "west", "up")})
+    m.add((9, 10, 9), (5, 3, 5), {f: coil for f in ("north", "south", "east", "west", "up")})
 
-    def chimney(c: Canvas, face):
+    # central smokestack (centred so rotation never moves it)
+    def stack(c: Canvas, face):
         if face == "up":
             c.fill(DARK)
             c.rect(1, 1, c.w - 2, c.h - 2, rgb("0e0d0c"))
@@ -145,7 +215,10 @@ def model_coal_generator(lit: bool) -> Model:
         else:
             c.noise(DARK, 0.06)
             c.hline(0, 0, c.w, STEEL)
-    m.add((10, 13, 10), (4, 3, 4), {f: chimney for f in ("north", "south", "east", "west", "up")})
+            c.hline(0, c.h - 1, c.w, shade(DARK, -0.4))
+    m.add((6.5, 10, 6.5), (3, 5, 3), {f: stack for f in ("north", "south", "east", "west", "up")})
+    m.add((6, 15, 6), (4, 1, 4), {f: stack for f in ("north", "south", "east", "west", "up")})
+    add_lamps(m, 11.5, 7.5, -0.5, 2, 2, 1.5)
     return m
 
 
@@ -153,6 +226,7 @@ def model_solar_panel() -> Model:
     m = Model("geometry.tc_solar_panel")
     m.add((1, 0, 1), (14, 2, 14), {f: steel_panel(STEEL_D, rivets=True) for f in ("north", "south", "east", "west", "up")} | {"down": solid(DARKER)})
     m.add((6, 2, 6), (4, 4, 4), {f: solid(STEEL, 0.05) for f in ("north", "south", "east", "west")})
+    add_lamps(m, 7, 0, 0, 2, 2, 1.5)  # front edge of the base, in view
 
     def cells(c: Canvas, face):
         c.fill(GALV)
@@ -214,6 +288,7 @@ def model_battery_bank(level: int) -> Model:
             if face == "up":
                 c.px(1, 1, shade(col, 0.4))
         return p
+    add_lamps(m, 11, 11.5, 0, 2, 2, 1.5)
     m.add((3, 15, 5), (3, 1, 3), {f: term(RED) for f in ("north", "south", "east", "west", "up")})
     m.add((10, 15, 5), (3, 1, 3), {f: term(rgb("1d1d1f")) for f in ("north", "south", "east", "west", "up")})
     m.add((4, 15, 10), (8, 1, 2), {f: term(COPPER) for f in ("north", "south", "east", "west", "up")})
@@ -284,14 +359,14 @@ def model_cable(kind: str) -> Model:
     return m
 
 
-def model_modem(online: bool) -> Model:
+def model_modem() -> Model:
     m = Model("geometry.tc_modem")
     shell = rgb("d9d5c8")
 
     def front(c: Canvas, face):
         c.noise(shell, 0.03)
         c.hline(0, c.h - 1, c.w, shade(shell, -0.3))
-        leds = [LED_G, LED_G, LED_A, LED_G] if online else [LED_OFF] * 4
+        leds = [LED_G, LED_G, LED_A, LED_G]
         for i, col in enumerate(leds):
             c.px(2 + i * 2, 1, col)
 
@@ -308,17 +383,18 @@ def model_modem(online: bool) -> Model:
 
     m.add((3, 0, 4), (10, 3, 8), {"north": front, "south": back, "east": solid(shell, 0.03, -0.15),
                                   "west": solid(shell, 0.03, -0.15), "up": top, "down": solid(DARK)})
+    add_lamps(m, 10, 1, 2.5, 3, 1, 1.5)
     rod = {f: solid(RUBBER, 0.05, 0) for f in ("north", "south", "east", "west", "up")}
     m.add((4, 3, 10), (1, 4, 1), rod)
     m.add((11, 3, 10), (1, 4, 1), rod)
     return m
 
 
-def model_server_rack(status: int) -> Model:
-    """status 0 off, 1 ok, 2 hot, 3 overheated"""
+def model_server_rack() -> Model:
+    """Status lamp (tc:lamp) shows power / heat; the drive LEDs are decoration."""
     m = Model("geometry.tc_server_rack")
     case = rgb("25282e")
-    led = [LED_OFF, LED_G, LED_A, LED_R][status]
+    led = LED_G
 
     def front(c: Canvas, face):
         c.noise(case, 0.04)
@@ -330,7 +406,7 @@ def model_server_rack(status: int) -> Model:
             for b in range(3):
                 c.rect(2 + b * 3, y, 2, 2, rgb("15171b"))
             c.px(c.w - 3, y, led)
-            c.px(c.w - 4, y + 1, led if (u + status) % 2 == 0 else shade(led, -0.5))
+            c.px(c.w - 4, y + 1, led if u % 2 == 0 else shade(led, -0.5))
         c.hline(1, c.h - 1, c.w - 2, DARKER)
 
     def side(c: Canvas, face):
@@ -350,6 +426,7 @@ def model_server_rack(status: int) -> Model:
 
     m.add((1, 0, 1), (14, 16, 14), {"north": front, "south": side, "east": side, "west": side,
                                     "up": top, "down": solid(DARKER)})
+    add_lamps(m, 10, 13, -0.5, 3, 2, 1.5)
     return m
 
 
@@ -404,9 +481,9 @@ def model_mast_base() -> Model:
     def jbox(c: Canvas, face):
         c.noise(rgb("d0c9a8"), 0.04)
         c.frame(0, 0, c.w, c.h, rgb("8d8669"))
-        if face == "north":
-            c.px(1, 1, LED_G)
+        c.px(1, 1, LED_OFF)
     m.add((6, 3, 6), (4, 4, 4), {f: jbox for f in ("north", "south", "east", "west", "up")})
+    add_lamps(m, 7, 4.5, 4.5, 2, 2, 1.5)
     return m
 
 
@@ -831,6 +908,86 @@ def melody(seq, unit=0.11, duty=0.5, vol=0.33):
     return out
 
 
+def lowpass(samples, k):
+    """One-pole low-pass (k near 1 = darker)."""
+    out, y = [], 0.0
+    for x in samples:
+        y = k * y + (1 - k) * x
+        out.append(y)
+    return out
+
+
+def loop_fade(samples, n=600):
+    """Cross-fade the tail into the head so a 2 second clip loops without a click."""
+    out = list(samples)
+    for i in range(n):
+        t = i / n
+        out[i] = samples[i] * t + samples[len(samples) - n + i] * (1 - t)
+    return out[: len(out) - n]  # the cut tail is what the head now blends in
+
+
+def gen_engine(seconds=2.0):
+    """Old steam-engine generator: slow piston chug, rumble, rattling valves."""
+    import random
+    rng = random.Random(41)
+    n = int(SR * seconds)
+    chugs_per_sec = 4  # integer so the clip loops
+    n += 600  # extra tail consumed by loop_fade
+    noise = [rng.uniform(-1, 1) for _ in range(n)]
+    low = lowpass(noise, 0.97)
+    out = []
+    for i in range(n):
+        t = i / SR
+        phase = (t * chugs_per_sec) % 1.0
+        env = math.exp(-phase * 7.0)  # sharp thump, long decay
+        thump = math.sin(2 * math.pi * (46 + 30 * env) * t) * env
+        rumble = math.sin(2 * math.pi * 31 * t) * 0.25 + low[i] * 1.6
+        valve = 0.0
+        if 0.52 < phase < 0.60:
+            valve = noise[i] * 0.22 * (1 - abs(phase - 0.56) / 0.04)
+        out.append((thump * 0.75 + rumble * 0.35 + valve) * 0.62)
+    return loop_fade(out)
+
+
+def rack_hum(seconds=2.0):
+    """Mains hum plus fan whoosh and a little disk chatter."""
+    import random
+    rng = random.Random(7)
+    n = int(SR * seconds) + 600  # extra tail consumed by loop_fade
+    noise = [rng.uniform(-1, 1) for _ in range(n)]
+    fan = lowpass(noise, 0.86)
+    out = []
+    for i in range(n):
+        t = i / SR
+        hum = math.sin(2 * math.pi * 60 * t) * 0.5 + math.sin(2 * math.pi * 120 * t) * 0.3 + math.sin(2 * math.pi * 180 * t) * 0.12
+        flutter = 0.85 + 0.15 * math.sin(2 * math.pi * 2 * t)
+        out.append((hum * 0.55 + fan[i] * 1.1 * flutter) * 0.55)
+    # a few quiet disk ticks
+    for k in range(7):
+        pos = int(n * (0.07 + k * 0.137)) % (n - 400)
+        for j in range(160):
+            out[pos + j] += math.sin(j * 0.7) * math.exp(-j / 28) * 0.22
+    return loop_fade(out)
+
+
+def mast_ping():
+    """Short relay clunk then a rising two-tone chirp: 'transmitting'."""
+    out = []
+    for i in range(int(SR * 0.06)):
+        out.append(math.sin(i * 0.5) * math.exp(-i / 160) * 0.5)
+    out += [0.0] * int(SR * 0.05)
+    out += square(NOTE["G5"], 0.07, 0.22, 0.3) + square(NOTE["C6"], 0.09, 0.22, 0.3)
+    return out
+
+
+def mast_fault():
+    """Low double buzz: powered but not connected."""
+    out = []
+    for _ in range(2):
+        out += square(196, 0.16, 0.26, 0.5) + [0.0] * int(SR * 0.08)
+    return out
+
+
 def build_sounds():
     d = os.path.join(RP, "sounds", "tc")
     # An original two-bar ringtone (not based on any existing tune)
@@ -848,12 +1005,20 @@ def build_sounds():
     write_wav(os.path.join(d, "ringback.wav"), tone([440, 480], 1.0, 0.18) + [0.0] * int(SR * 0.4))
     write_wav(os.path.join(d, "no_service.wav"), melody([("E6", 2), ("C6", 2), ("G5", 3)], unit=0.09, duty=0.5))
     write_wav(os.path.join(d, "alarm.wav"), melody([("A5", 1), ("E5", 1)] * 3, unit=0.09, duty=0.5))
+    write_wav(os.path.join(d, "generator_loop.wav"), gen_engine())
+    write_wav(os.path.join(d, "rack_hum.wav"), rack_hum())
+    write_wav(os.path.join(d, "mast_ping.wav"), mast_ping())
+    write_wav(os.path.join(d, "mast_fault.wav"), mast_fault())
     defs = {}
     for key, fname, vol in (("ring.classic", "ring_classic", 0.9), ("ring.retro", "ring_retro", 0.9),
                             ("ring.beep", "ring_beep", 0.9), ("sms", "sms", 0.8), ("key", "key", 0.5),
                             ("connect", "connect", 0.8), ("hangup", "hangup", 0.8), ("ringback", "ringback", 0.6),
                             ("no_service", "no_service", 0.8), ("alarm", "alarm", 0.8)):
         defs["tc." + key] = {"category": "player", "sounds": [{"name": "sounds/tc/" + fname, "volume": vol}]}
+    for key, fname, vol, lo, hi in (("generator", "generator_loop", 1.0, 3, 24), ("rack_hum", "rack_hum", 0.8, 2, 16),
+                                    ("mast_ping", "mast_ping", 0.9, 8, 40), ("mast_fault", "mast_fault", 0.9, 6, 24)):
+        defs["tc." + key] = {"category": "block", "min_distance": lo, "max_distance": hi,
+                             "sounds": [{"name": "sounds/tc/" + fname, "volume": vol}]}
     write_json(os.path.join(RP, "sounds", "sound_definitions.json"),
                {"format_version": "1.14.0", "sound_definitions": defs})
 
@@ -877,8 +1042,21 @@ def box(x, y, z, w, h, d):
     return {"origin": [x - 8, y, z - 8], "size": [w, h, d]}
 
 
+LAMP_LIGHT = {0: 2, 1: 3, 2: 5}
+
+
+def lamp_geo(identifier):
+    return {"identifier": identifier, "bone_visibility": dict(LAMP_BONES)}
+
+
 def block_json(ident, geo, texture, *, kind, hardness=2.0, collision=None, selection=None, rotate=False,
-               states=None, perms=None, light=0, render="opaque", menu=True, loot=None, extra=None, interact=False):
+               states=None, perms=None, light=0, render="opaque", menu=True, loot=None, extra=None, interact=False,
+               lamp=False):
+    if lamp:
+        geo = lamp_geo(geo)
+        states = {**(states or {}), "tc:lamp": [0, 1, 2]}
+        perms = [{"condition": f"q.block_state('tc:lamp') == {k}", "components": {"minecraft:light_emission": v}}
+                 for k, v in LAMP_LIGHT.items()] + list(perms or [])
     comps = {
         "minecraft:display_name": f"tile.tc.{ident}.name",
         "minecraft:geometry": geo if isinstance(geo, dict) else {"identifier": geo},
@@ -918,32 +1096,51 @@ def mat(tex, render="opaque"):
     return {"minecraft:material_instances": {"*": {"texture": tex, "render_method": render}}}
 
 
+def cable_collision_perms():
+    """One collision box per cable: the core, stretched to the full block along
+    every axis the cable connects on, so players can no longer walk through it."""
+    perms = []
+    for x in (0, 1):
+        for y in (0, 1):
+            for z in (0, 1):
+                if not (x or y or z):
+                    continue
+                cond = " && ".join([
+                    ("(q.block_state('tc:east') || q.block_state('tc:west'))" if x else "!(q.block_state('tc:east') || q.block_state('tc:west'))"),
+                    ("(q.block_state('tc:up') || q.block_state('tc:down'))" if y else "!(q.block_state('tc:up') || q.block_state('tc:down'))"),
+                    ("(q.block_state('tc:north') || q.block_state('tc:south'))" if z else "!(q.block_state('tc:north') || q.block_state('tc:south'))"),
+                ])
+                size = (16 if x else 6, 16 if y else 6, 16 if z else 6)
+                origin = (0 if x else 5, 0 if y else 5, 0 if z else 5)
+                bx = box(origin[0], origin[1], origin[2], *size)
+                perms.append({"condition": cond, "components": {"minecraft:collision_box": bx, "minecraft:selection_box": bx}})
+    return perms
+
+
 def build_bp_blocks():
     full = box(0, 0, 0, 16, 16, 16)
     block_json("coal_generator", "geometry.tc_coal_generator", "tc_coal_generator", kind="coal_generator",
-               hardness=3, rotate=True, interact=True, states={"tc:lit": [False, True]},
-               perms=[{"condition": "q.block_state('tc:lit')", "components": {**mat("tc_coal_generator_lit"), "minecraft:light_emission": 13}}])
-    block_json("solar_panel", "geometry.tc_solar_panel", "tc_solar_panel", kind="solar_panel", hardness=1.5,
+               hardness=3, rotate=True, interact=True, lamp=True, render="alpha_test", states={"tc:lit": [False, True]},
+               perms=[{"condition": "q.block_state('tc:lit')", "components": {**mat("tc_coal_generator_lit", "alpha_test"), "minecraft:light_emission": 13}}])
+    block_json("solar_panel", "geometry.tc_solar_panel", "tc_solar_panel", kind="solar_panel", hardness=1.5, lamp=True,
                collision=box(0, 0, 0, 16, 8, 16), selection=box(0, 0, 0, 16, 9, 16), interact=True)
     block_json("battery_bank", "geometry.tc_battery_bank", "tc_battery_bank_0", kind="battery_bank", hardness=3,
-               rotate=True, interact=True, states={"tc:level": [0, 1, 2, 3, 4]},
+               rotate=True, interact=True, lamp=True, states={"tc:level": [0, 1, 2, 3, 4]},
                perms=[{"condition": f"q.block_state('tc:level') == {i}", "components": mat(f"tc_battery_bank_{i}")} for i in range(1, 5)])
     sides = ["north", "south", "east", "west", "up", "down"]
     cable_states = {f"tc:{s}": [False, True] for s in sides}
-    for ident, kind, sel in (("power_cable", "power_cable", box(5, 5, 5, 6, 6, 6)), ("copper_line", "copper_line", box(5, 5, 5, 6, 6, 6))):
+    for ident, kind in (("power_cable", "power_cable"), ("copper_line", "copper_line")):
         geo = {"identifier": f"geometry.tc_{ident}",
                "bone_visibility": {"core": True, **{s: f"q.block_state('tc:{s}')" for s in sides}}}
-        block_json(ident, geo, f"tc_{ident}", kind=kind, hardness=0.4, collision=False, selection=sel,
-                   states=cable_states, render="opaque")
-    block_json("modem", "geometry.tc_modem", "tc_modem_off", kind="modem", hardness=1, rotate=True, interact=True,
-               collision=box(3, 0, 4, 10, 3, 8), selection=box(3, 0, 4, 10, 7, 8),
-               states={"tc:online": [False, True]},
-               perms=[{"condition": "q.block_state('tc:online')", "components": {**mat("tc_modem_on"), "minecraft:light_emission": 3}}])
-    block_json("server_rack", "geometry.tc_server_rack", "tc_server_rack_0", kind="server_rack", hardness=3,
-               rotate=True, interact=True, states={"tc:status": [0, 1, 2, 3]},
-               perms=[{"condition": f"q.block_state('tc:status') == {i}", "components": {**mat(f"tc_server_rack_{i}"), "minecraft:light_emission": 4}} for i in range(1, 4)])
+        core = box(5, 5, 5, 6, 6, 6)
+        block_json(ident, geo, f"tc_{ident}", kind=kind, hardness=0.4, collision=core, selection=core,
+                   states=cable_states, perms=cable_collision_perms(), render="opaque")
+    block_json("modem", "geometry.tc_modem", "tc_modem", kind="modem", hardness=1, rotate=True, interact=True, lamp=True,
+               collision=box(3, 0, 4, 10, 3, 8), selection=box(3, 0, 4, 10, 7, 8))
+    block_json("server_rack", "geometry.tc_server_rack", "tc_server_rack", kind="server_rack", hardness=3,
+               rotate=True, interact=True, lamp=True)
     block_json("mast_base", "geometry.tc_mast_base", "tc_mast_base", kind="mast_base", hardness=4, rotate=True,
-               interact=True, render="alpha_test")
+               interact=True, lamp=True, render="alpha_test")
     block_json("mast_segment", "geometry.tc_mast_segment", "tc_mast_segment", kind="mast_part", hardness=3,
                collision=box(3, 0, 3, 10, 16, 10), selection=box(3, 0, 3, 10, 16, 10), render="alpha_test",
                menu=False, loot="loot_tables/tc/empty.json")
@@ -1015,6 +1212,9 @@ def build_bp_recipes():
 # ---------------------------------------------------------------------------
 
 def build_rp():
+    import shutil
+    # start clean so textures of removed variants don't linger in the pack
+    shutil.rmtree(os.path.join(RP, "textures", "blocks", "tc"), ignore_errors=True)
     terrain = {}
     models = {
         "coal_generator": [("tc_coal_generator", model_coal_generator(False)), ("tc_coal_generator_lit", model_coal_generator(True))],
@@ -1022,8 +1222,8 @@ def build_rp():
         "battery_bank": [(f"tc_battery_bank_{i}", model_battery_bank(i)) for i in range(5)],
         "power_cable": [("tc_power_cable", model_cable("power"))],
         "copper_line": [("tc_copper_line", model_cable("line"))],
-        "modem": [("tc_modem_off", model_modem(False)), ("tc_modem_on", model_modem(True))],
-        "server_rack": [(f"tc_server_rack_{i}", model_server_rack(i)) for i in range(4)],
+        "modem": [("tc_modem", model_modem())],
+        "server_rack": [("tc_server_rack", model_server_rack())],
         "mast_base": [("tc_mast_base", model_mast_base())],
         "mast_segment": [("tc_mast_segment", model_mast_segment())],
         "mast_antenna": [("tc_mast_antenna", model_mast_antenna(False)), ("tc_mast_antenna_on", model_mast_antenna(True))],

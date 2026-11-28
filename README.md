@@ -19,6 +19,7 @@ Author: **HumanlyInfinite**
 | Tower | Tier I Mast (2G): raises itself (base + 3 lattice sections + antenna), 48-block range, red aviation light when on air |
 | Phone | Brick Phone with its own retro LCD + keypad UI: calls, texts (160 chars, held until the other phone has signal), contacts, call log, ringtones, signal bars, battery |
 | Guide | Telecom Manual item + Guide app on the phone, with feedback links |
+| Feedback | Status lamp on every machine (red / yellow / green), running machines are audible (generator chug, rack hum, mast ping/fault buzz), generator smoke, solid cables |
 
 ## Install
 
@@ -38,6 +39,14 @@ For a quick test, run `/scriptevent tc:kit` to get one of everything.
 6. When the mast's red light comes on, Brick Phones within 48 blocks have signal.
 
 Use the **Line Tester** on any Telecom Craft block to see what is missing.
+
+### Status lights
+
+| Lamp | Meaning |
+| --- | --- |
+| Red | Not wired to what it needs (no power source, no rack, no copper line), out of fuel, or overheated |
+| Yellow | Connected but low voltage, running hot, or not fully set up |
+| Green | Everything connected and working |
 
 ## Repository layout
 
@@ -74,6 +83,6 @@ python3 tools/package.py                   # build the .mcaddon
   with `TCB:` or `TCK:` get the phone skin, and every other form keeps the normal look. Another
   add-on that also replaces the long form (for example, a different phone add-on) will conflict.
   The pack higher in the list wins.
-- Before publishing, set the real CurseForge, Discord and survey links in `scripts/config.js`.
+- Feedback contact details (Discord and email) live in `scripts/config.js`.
 - Calls are text-based: Bedrock has no voice API, so what you say travels as text and gets
   garbled on weak 2G signal.

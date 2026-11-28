@@ -7,9 +7,10 @@
         "category": "items"
       },
       "states": {
-        "tc:online": [
-          false,
-          true
+        "tc:lamp": [
+          0,
+          1,
+          2
         ]
       },
       "traits": {
@@ -24,11 +25,16 @@
     "components": {
       "minecraft:display_name": "tile.tc.modem.name",
       "minecraft:geometry": {
-        "identifier": "geometry.tc_modem"
+        "identifier": "geometry.tc_modem",
+        "bone_visibility": {
+          "lamp_red": "q.block_state('tc:lamp') == 0",
+          "lamp_yellow": "q.block_state('tc:lamp') == 1",
+          "lamp_green": "q.block_state('tc:lamp') == 2"
+        }
       },
       "minecraft:material_instances": {
         "*": {
-          "texture": "tc_modem_off",
+          "texture": "tc_modem",
           "render_method": "opaque"
         }
       },
@@ -121,15 +127,21 @@
         }
       },
       {
-        "condition": "q.block_state('tc:online')",
+        "condition": "q.block_state('tc:lamp') == 0",
         "components": {
-          "minecraft:material_instances": {
-            "*": {
-              "texture": "tc_modem_on",
-              "render_method": "opaque"
-            }
-          },
+          "minecraft:light_emission": 2
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 1",
+        "components": {
           "minecraft:light_emission": 3
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 2",
+        "components": {
+          "minecraft:light_emission": 5
         }
       }
     ]

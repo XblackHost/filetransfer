@@ -6,11 +6,10 @@
 export const VERSION = "Alpha 0.1";
 export const NETWORK_NAME = "TeleCraft";
 
-// Shown in the in-game guide. Replace with your real links before publishing.
+// Shown on the Feedback page of the in-game guide.
 export const FEEDBACK_LINKS = {
-  curseforge: "curseforge.com/minecraft-bedrock/addons/telecom-craft",
-  discord: "discord.gg/your-invite",
-  survey: "forms.gle/your-survey",
+  email: "xblackgamerz24@gmail.com",
+  discord: "discord.gg/6SEd6kNSdG",
 };
 
 export const POWER = {

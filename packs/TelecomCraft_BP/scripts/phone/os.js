@@ -30,6 +30,7 @@ export async function openPhone(player) {
     }
   } catch (e) {
     console.warn(`[Telecom Craft] phone error: ${e}`);
+    try { player.sendMessage(`§c[Brick Phone] Something went wrong: ${String(e).slice(0, 120)}`); } catch {}
   } finally {
     open.delete(player.id);
   }
@@ -76,11 +77,14 @@ async function home(player) {
   const r = await screen(player, {
     title: bars > 0 ? NETWORK_NAME : "No service",
     body: lines.join("\n"),
-    green: "Dial", red: "Exit",
+    green: "Dial", red: "Exit", digits: true,
     items: [`Messages${unread ? ` (${unread})` : ""}`, "Contacts", `Call log${missed ? ` (${missed})` : ""}`, "Settings", "Guide"],
   });
   switch (r.type) {
     case "green": return () => dialer(player, "", "call");
+    case "key":
+      keyTone(player, r.key);
+      return () => dialer(player, r.key === "*" || r.key === "#" ? "" : r.key, "call");
     case "item":
       return [() => messages(player), () => contacts(player), () => calls(player), () => settings(player), () => guide(player)][r.index] ?? (() => home(player));
     default: return null;
