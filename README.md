@@ -1,4 +1,4 @@
-# Telecom Craft — Alpha 0.1 "First Signal"
+# Telecom Craft — Alpha 0.1.1 "First Signal"
 
 A Minecraft Bedrock add-on about building a real phone network: make power, build a server
 rack, run copper telephone line to a mast, and call your friends on a Brick Phone.
@@ -24,7 +24,7 @@ Author: **HumanlyInfinite**
 ## Install
 
 1. Run `python3 tools/package.py` (or grab the built `.mcaddon`).
-2. Open `dist/TelecomCraft_Alpha_0.1.0.mcaddon` — Minecraft imports both packs.
+2. Open `dist/TelecomCraft_Alpha_<version>.mcaddon` — Minecraft imports both packs.
 3. Turn on both packs for the world.
 
 For a quick test, run `/scriptevent tc:kit` to get one of everything.

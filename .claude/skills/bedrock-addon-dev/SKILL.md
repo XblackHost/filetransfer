@@ -67,6 +67,8 @@ To give a script form a custom look, override `server_form.json` and branch on t
 ### JSON UI pitfalls that cost real debugging time
 
 - **Never put `#` inside a string literal in a binding expression** (for example a `'##'` marker): `#` starts a variable name, the expression fails silently, and rules like "hide this row" simply never run. Use plain letters for markers (`'tckey:'`).
+- **`collection_name` and `collection_index` are only valid on `stack_panel` (or `grid`) controls, and `collection_index` only on the direct children of one.** Putting `collection_name` on a plain `panel` makes the engine log "Unknown property [collection_name]/[collection_index]" and the buttons are never wired up (clicks do nothing). For fixed positions, use a horizontal `stack_panel` per row with fixed-size spacer panels between the buttons, and stack the rows in a vertical `stack_panel`.
+- Read the content log after every UI change. Its "Unknown property" lines point at the exact control that is broken.
 - **Images keep their texture's aspect ratio by default.** A 4x4 solid-colour texture stretched to `[96, 1]` shows as a single dot, and a hover background shows as a small square. Set `"keep_ratio": false` on every solid-fill or stretched image.
 - **Hidden controls in a `stack_panel` still reserve space** when the hiding binding sits on an inner child. Put the `#visible` binding on the root of the factory-made row so the hidden row collapses, and then no offset hacks are needed.
 - **Hover text must contrast with the hover background.** If the background fails to draw, light hover text becomes invisible. Check both together.
@@ -89,6 +91,12 @@ Write the assets as code so they can be tuned and rebuilt:
 - Write a tiny renderer that draws the geometry from two angles into a contact sheet. Read the PNG, look for stray faces, z-fighting, noisy lattices and unreadable details, and fix before shipping. Thin lattices need a deliberate pattern (one diagonal per bay), not random lines.
 - Ringtones and UI sounds can be generated with square/sine waves into `.wav`, defined in `sounds/sound_definitions.json`. Compose original melodies rather than reproducing existing tunes.
 - Generate the block, item, recipe, lang, `terrain_texture.json`, `item_texture.json` and `blocks.json` files from the same script so names and texture keys cannot drift apart.
+
+## Releasing updates so players upgrade in place
+
+- Keep every UUID (pack headers and modules) unchanged between releases and **raise `header.version` and each module `version`** (for example 0.1.0 to 0.1.1). Minecraft then replaces the installed copy when the `.mcaddon` is opened instead of adding a second one.
+- Update the `version` in each pack's dependency on the other pack to the new number, and put the version in the package file name and in any in-game version text.
+- Bump the version for every fix the player will install, even a one-line one.
 
 ## Verification checklist (run before reporting done)
 

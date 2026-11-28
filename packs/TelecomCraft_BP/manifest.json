@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Telecom Craft [BP] §7Alpha 0.1",
+    "name": "Telecom Craft [BP] §7Alpha 0.1.1",
     "description": "Telecom Craft Alpha 0.1 \"First Signal\" — power, copper lines, Tier I masts and Brick Phones.",
     "uuid": "d4cceb2e-0f08-40fc-9cb9-46fa4e575f8a",
     "version": [
       0,
       1,
-      0
+      1
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         0,
         1,
-        0
+        1
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         0,
         1,
-        0
+        1
       ],
       "entry": "scripts/main.js"
     }
@@ -43,7 +43,7 @@
       "version": [
         0,
         1,
-        0
+        1
       ]
     },
     {
