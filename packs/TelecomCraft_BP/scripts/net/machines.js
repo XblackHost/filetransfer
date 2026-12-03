@@ -1,14 +1,14 @@
 // Author: HumanlyInfinite
 import { world, system, ItemStack, EquipmentSlot, GameMode } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { POWER, RACK, MAST, COOLING } from "../config.js";
+import { POWER, RACK, MAST, COOLING, GREEN, WIRED, DOCK } from "../config.js";
 import { SIDES, posKey, parseKey, blockAt, bar, fmtTE, fmtDuration } from "../lib/util.js";
 import { db, markDirty } from "../lib/store.js";
-import { ID, KIND_BLOCK, NICE_NAME, TOWER_BY_KIND, TOWER_BY_BLOCK, isTowerKind } from "./defs.js";
+import { ID, KIND_BLOCK, NICE_NAME, TOWER_BY_KIND, TOWER_BY_BLOCK, STRUCT_BY_KIND, STRUCT_BY_BLOCK, isTowerKind, isStructKind, RACK_PARTS, RACK_PART_BY_ITEM } from "./defs.js";
 import { registerNode, unregisterNode, getNode } from "./registry.js";
 import { refreshAround } from "./connections.js";
-import { live, rackLoad, rackCapacity, towerComplete, tierOf, lampFor } from "./sim.js";
-import { chargePhoneFromBank } from "../phone/profile.js";
+import { live, rackLoad, rackRawLoad, rackBudget, rackCapacity, rackThroughput, towerComplete, tierOf, lampFor, fmtKbps, climateOf, hasSource } from "./sim.js";
+import { chargePhoneFromBank, deviceOfItem, batteryOf, setBattery, deviceName } from "../phone/profile.js";
 import { award } from "../achievements.js";
 
 /** Set by main.js: opens Craftnet on a Desktop PC. */
@@ -30,10 +30,11 @@ export function registerBlockComponents(registry) {
       const dim = e.dimension;
       const key = posKey(dim.id, block.location);
       if (KIND_BLOCK[kind]) registerNode(key, kind);
-      if (isTowerKind(kind)) {
+      if (isStructKind(kind)) {
         system.run(() => {
           const ok = buildMast(dim, block.location, kind);
-          if (!ok) notifyNearby(dim, block.location, `§eThis tower needs ${tierOf(kind).segments + 1} clear blocks above its base. Clear the space, then use the base to raise it.`);
+          const t = STRUCT_BY_KIND[kind];
+          if (!ok) notifyNearby(dim, block.location, `§eThe ${t.name} needs ${t.segments + 1} clear blocks above its base. Clear the space, then use the base to raise it.`);
         });
       }
       refreshAround(dim, block.location);
@@ -47,13 +48,13 @@ export function registerBlockComponents(registry) {
       if (KIND_BLOCK[kind]) {
         const state = unregisterNode(key);
         if (state && kind === "server_rack") {
-          dropItems(dim, center, [[ID.cpu, state.cpu], [ID.ram, state.ram], [ID.fan, state.fans]]);
+          dropItems(dim, center, RACK_PARTS.map((rp) => [rp.item, state[rp.field] ?? 0]));
         }
         if (state && kind === "coal_generator" && state.fuel >= 80) {
           dropItems(dim, center, [["minecraft:coal", Math.floor(state.fuel / 80)]]);
         }
       }
-      if (isTowerKind(kind) || kind === "mast_part") {
+      if (isStructKind(kind) || kind === "mast_part") {
         const typeId = e.brokenBlockPermutation.type.id;
         system.run(() => cascadeMast(dim, loc, typeId));
       }
@@ -134,9 +135,9 @@ function sound(player, id, pitch = 1, volume = 0.8) {
 // Mast structure
 // ---------------------------------------------------------------------------
 
-/** Raises the sections and antenna of a tower (any tier) above its base. */
+/** Raises the sections and top of a structure (tower, wind turbine, utility pole) above its base. */
 export function buildMast(dim, base, kind = "mast_base") {
-  const t = tierOf(kind);
+  const t = STRUCT_BY_KIND[kind] ?? tierOf(kind);
   const parts = t.segments + 1;
   for (let i = 1; i <= parts; i++) {
     const b = blockAt(dim, { x: base.x, y: base.y + i, z: base.z });
@@ -147,19 +148,25 @@ export function buildMast(dim, base, kind = "mast_base") {
   suppressMastCascade = true;
   try {
     for (let i = 1; i <= t.segments; i++) blockAt(dim, { x: base.x, y: base.y + i, z: base.z })?.setType(t.segment);
-    blockAt(dim, { x: base.x, y: base.y + parts, z: base.z })?.setType(t.antenna);
+    const top = blockAt(dim, { x: base.x, y: base.y + parts, z: base.z });
+    top?.setType(t.antenna);
+    // the rotor / crossarm faces the same way as the base
+    try {
+      const dir = blockAt(dim, base)?.permutation.getState(/** @type {any} */ ("minecraft:cardinal_direction"));
+      if (top && dir) top.setPermutation(top.permutation.withState(/** @type {any} */ ("minecraft:cardinal_direction"), dir));
+    } catch {}
   } finally {
     suppressMastCascade = false;
   }
   const node = getNode(posKey(dim.id, base));
   if (node) { node.built = true; markDirty(); }
-  try { dim.playSound("random.anvil_use", { x: base.x + 0.5, y: base.y + 2, z: base.z + 0.5 }, { volume: 0.6, pitch: 1.2 + t.tier * 0.1 }); } catch {}
+  try { dim.playSound(t.tier ? "random.anvil_use" : "dig.wood", { x: base.x + 0.5, y: base.y + 2, z: base.z + 0.5 }, { volume: 0.6, pitch: 1.2 + t.tier * 0.1 }); } catch {}
   return true;
 }
 
 /** Finds the base below any tower block. */
 export function towerBaseOf(dim, loc, typeId) {
-  const t = TOWER_BY_BLOCK[typeId];
+  const t = STRUCT_BY_BLOCK[typeId];
   if (!t) return undefined;
   if (typeId === t.base) return loc;
   for (let d = 1; d <= t.segments + 1; d++) {
@@ -175,7 +182,7 @@ export function towerBaseOf(dim, loc, typeId) {
 /** When any piece of a tower breaks, the whole tower comes down and the base drops once. */
 function cascadeMast(dim, loc, brokenType) {
   if (suppressMastCascade) return;
-  const t = TOWER_BY_BLOCK[brokenType];
+  const t = STRUCT_BY_BLOCK[brokenType];
   if (!t) return;
   let base;
   if (brokenType === t.base) {
@@ -240,14 +247,45 @@ function handleInteract(player, dim, loc, typeId, key, held) {
       }
       break;
     }
-    case "battery_bank":
-      if (heldId === ID.brickPhone) return chargePhoneFromBank(player, node);
+    case "battery_bank": {
+      const dev = deviceOfItem(heldId);
+      if (dev) return chargePhoneFromBank(player, node, dev);
       break;
+    }
+    case "charging_dock": {
+      const dev = deviceOfItem(heldId);
+      if (dev) {
+        if (live.powered.get(key) !== true) { player.onScreenDisplay.setActionBar("§cThe Charging Dock has no power."); return; }
+        const before = batteryOf(player, dev);
+        if (before >= 100) { player.onScreenDisplay.setActionBar(`§aYour ${deviceName(dev)} is already full.`); return; }
+        setBattery(player, dev, before + 25);
+        sound(player, "tc.connect", 1.2, 0.6);
+        player.onScreenDisplay.setActionBar(`§a${deviceName(dev)} charged to ${Math.round(batteryOf(player, dev))}%`);
+        return;
+      }
+      break;
+    }
+    case "breaker": {
+      node.closed = !node.closed;
+      node.tripped = false;
+      markDirty();
+      const b = blockAt(dim, loc);
+      try { if (b) b.setPermutation(b.permutation.withState(/** @type {any} */ ("tc:closed"), node.closed)); } catch {}
+      sound(player, "random.click", node.closed ? 1.1 : 0.7, 0.8);
+      player.onScreenDisplay.setActionBar(node.closed ? "§aBreaker ON: power flows through." : "§eBreaker OFF: the circuit is open.");
+      return;
+    }
     case "server_rack":
-      if (heldId === ID.cpu || heldId === ID.ram || heldId === ID.fan) return installPart(player, node, heldId);
+      if (RACK_PART_BY_ITEM[heldId]) return installPart(player, node, heldId);
       return openRackMenu(player, dim, loc, key);
     case "desktop_pc":
       return openPc(player, key);
+  }
+  if (isStructKind(node.k) && !isTowerKind(node.k) && !towerComplete(dim, loc, node.k)) {
+    const t = STRUCT_BY_KIND[node.k];
+    if (buildMast(dim, loc, node.k)) player.onScreenDisplay.setActionBar(`§a${t.name} raised!`);
+    else player.onScreenDisplay.setActionBar(`§eClear ${t.segments + 1} blocks of space above the base first.`);
+    return;
   }
   if (isTowerKind(node.k)) {
     const t = tierOf(node.k);
@@ -276,8 +314,9 @@ function handleInteract(player, dim, loc, typeId, key, held) {
 const KIND_BLOCK_BY_ID = Object.fromEntries(Object.entries(KIND_BLOCK).map(([k, v]) => [v, k]));
 
 function installPart(player, node, heldId) {
-  const slot = heldId === ID.cpu ? ["cpu", RACK.maxCpu, "CPU"] : heldId === ID.ram ? ["ram", RACK.maxRam, "RAM stick"] : ["fans", RACK.maxFans, "cooling fan"];
-  const [field, max, label] = slot;
+  const rp = RACK_PART_BY_ITEM[heldId];
+  const field = rp.field, max = RACK[rp.max], label = rp.label;
+  node[field] ??= 0;
   if (node[field] >= max) {
     player.onScreenDisplay.setActionBar(`§eNo free ${label} slot (${max} max).`);
     return;
@@ -295,9 +334,10 @@ async function openRackMenu(player, dim, loc, key) {
   const { title, lines } = statusLines(dim, loc, ID.serverRack);
   const form = new ActionFormData().title(title).body(lines.join("\n"));
   const actions = [];
-  if (node.cpu > 0) { form.button(`Remove CPU (${node.cpu})`); actions.push(["cpu", ID.cpu]); }
-  if (node.ram > 0) { form.button(`Remove RAM stick (${node.ram})`); actions.push(["ram", ID.ram]); }
-  if (node.fans > 0) { form.button(`Remove cooling fan (${node.fans})`); actions.push(["fans", ID.fan]); }
+  for (const rp of RACK_PARTS) {
+    const n = node[rp.field] ?? 0;
+    if (n > 0) { form.button(`Remove ${rp.label} (${n})`); actions.push([rp.field, rp.item]); }
+  }
   form.button("Close");
   const res = await form.show(player);
   if (res.canceled || res.selection === undefined || res.selection >= actions.length) return;
@@ -392,8 +432,9 @@ function lampReason(kind, lamp, n, info, key) {
     case "battery_bank":
       return lamp === 0 ? "Not wired to anything. Connect a Power Cable." : "Low charge, or the network is short on power.";
     case "server_rack":
-      if (lamp === 0) return n.overheated ? "Overheated! It shut down. Add fans." : "Not wired to a power source (generator, solar or battery).";
-      return n.cpu <= 0 || n.ram <= 0 ? "Needs at least 1 CPU and 1 RAM stick." : live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "Running hot at half capacity. Add fans.";
+      if (lamp === 0) return n.overheated ? "Overheated! It shut down. Add fans, a Chiller, an Air Conditioner or water cooling." : "Not wired to a power source (generator, solar, wind, hydro or battery).";
+      if (live.rackOverload.get(key)) return live.rackOverload.get(key);
+      return n.cpu <= 0 || n.ram <= 0 ? "Needs at least 1 CPU and 1 RAM stick." : live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "Running hot at half capacity. Add cooling.";
     case "modem":
       if (lamp === 0) return noSource ? "Not wired to a power source." : "No Server Rack touching it.";
       return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "The Server Rack next to it is offline.";
@@ -409,6 +450,36 @@ function lampReason(kind, lamp, n, info, key) {
     case "desktop_pc":
       if (lamp === 0) return noSource ? "Not wired to a power source." : "Low voltage: the network is short on power.";
       return live.pcLink.get(key)?.why || "Offline.";
+    case "wind_turbine":
+      if (!info || info.members < 2) return "Not wired to anything. Connect a Power Cable.";
+      if (!live.towerStatus.get(key)?.complete) return "Not raised yet. Use the base to raise it.";
+      return lamp === 0 ? "No wind here (the Nether has none)." : "Light wind. Build it higher, or wait for rain.";
+    case "hydro_turbine":
+      if (!info || info.members < 2) return "Not wired to anything. Connect a Power Cable.";
+      return lamp === 0 ? "No flowing water touching it. Put it in a stream or under a waterfall." : "Weak flow. Add flowing water on more sides, or water falling on top.";
+    case "utility_pole":
+      return "Not raised yet. Use the base to raise it.";
+    case "transformer":
+      if (lamp === 0) return "Not wired to anything. Connect a Power Cable.";
+      return "Not linked: put a Utility Pole within 3 blocks, and another Transformer at the far end of the pole line.";
+    case "breaker":
+      return n.tripped ? "TRIPPED: the circuit was overloaded. Add power or remove machines, then use it to reset." : "Switched OFF. Use it to turn it back on.";
+    case "router":
+    case "network_switch":
+    case "wifi_router": {
+      if (lamp === 0 && noSource) return "Not wired to a power source.";
+      const l = live.routerLink.get(key);
+      if (live.powered.get(key) !== true) return "Low voltage: the network is short on power.";
+      if (l && l.online && l.overflow) return `More devices than ports (${l.ports} ports). Add a Network Switch.`;
+      return l?.why || "No internet link.";
+    }
+    case "repeater":
+      return lamp === 0 ? "Not wired to a power source." : "Low voltage: the network is short on power.";
+    case "charging_dock":
+      return lamp === 0 ? "Not wired to a power source." : "Low voltage: the network is short on power.";
+    case "air_conditioner":
+      if (lamp === 0) return "Not wired to a power source.";
+      return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : `No Server Rack within ${COOLING.airconRadius} blocks to cool.`;
   }
   if (isTowerKind(kind)) {
     if (lamp === 0) {
@@ -455,19 +526,115 @@ export function statusLines(dim, loc, typeId) {
       break;
     }
     case ID.serverRack: {
-      const n = node ?? { cpu: 0, ram: 0, fans: 0, heat: 0, overheated: false };
+      const n = { cpu: 0, ram: 0, fans: 0, gpu: 0, storage: 0, psu: 0, nic: 0, water: 0, heat: 0, overheated: false, ...(node ?? {}) };
       const online = live.rackOnline.get(key);
       const throttled = live.rackThrottled.get(key);
       const powered = live.powered.get(key);
-      lines.push(n.overheated ? "§cOVERHEATED — shut down until it cools" : online ? (throttled ? "§6Online — running hot, half capacity" : "§aOnline") : !powered && rackLoad(n) > 0 ? "§cNo power" : n.cpu <= 0 || n.ram <= 0 ? "§eNeeds at least 1 CPU and 1 RAM stick" : "§7Offline");
+      const overload = live.rackOverload.get(key);
+      lines.push(n.overheated ? "§cOVERHEATED — shut down until it cools" : overload ? "§cWon't boot — power supply overloaded" : online ? (throttled ? "§6Online — running hot, half capacity" : "§aOnline") : !powered && rackLoad(n) > 0 ? "§cNo power" : n.cpu <= 0 || n.ram <= 0 ? "§eNeeds at least 1 CPU and 1 RAM stick" : "§7Offline");
       const heatCol = n.heat >= RACK.throttleAt ? "§c" : n.heat >= 50 ? "§e" : "§a";
-      lines.push(`§fHeat: ${heatCol}${Math.round(n.heat)}% §7[${bar(n.heat)}]`);
-      lines.push(`§fCPU §7${n.cpu}/${RACK.maxCpu}   §fRAM §7${n.ram}/${RACK.maxRam}   §fFans §7${n.fans}/${RACK.maxFans}`);
+      const climate = climateOf(dim, key);
+      lines.push(`§fHeat: ${heatCol}${Math.round(n.heat)}% §7[${bar(n.heat)}]   §fClimate: §7${COOLING.climate[climate].name}`);
+      lines.push(`§fCPU §7${n.cpu}/${RACK.maxCpu}   §fRAM §7${n.ram}/${RACK.maxRam}   §fFans §7${n.fans}/${RACK.maxFans}   §fGPU §7${n.gpu}/${RACK.maxGpu}`);
+      lines.push(`§fStorage §7${n.storage}/${RACK.maxStorage}   §fPSU §7${n.psu}/${RACK.maxPsu}   §fNet card §7${n.nic}/${RACK.maxNic}   §fWater kit §7${n.water}/${RACK.maxWater}`);
       lines.push(`§fCalls it can carry: §b${online ? rackCapacity(n, throttled) : 0}`);
-      lines.push(`§7Power draw: ${rackLoad(n)} TE/t`);
-      const net = Math.round((RACK.heatPerCpu * n.cpu - RACK.coolPerFan * n.fans - RACK.passiveCool) * 10) / 10;
-      if (n.cpu > 0) lines.push(net > 0 ? `§eHeating up by ${net}/s — add a fan.` : "§aCooling keeps up.");
-      lines.push("§8Use CPUs, RAM sticks or fans on the rack to install them.", "");
+      lines.push(`§fThroughput: §b${fmtKbps(rackThroughput(n, throttled))} §7shared by ${live.rackUsers.get(key) ?? 0} user(s)`);
+      const sites = Object.values(db.sites ?? {}).filter((x) => x.host === key).length;
+      lines.push(`§fSites hosted: §7${sites} / ${n.storage * RACK.sitesPerDrive}`);
+      if (n.gpu > 0) lines.push(`§fGPUs earn §6${n.gpu * RACK.gpuPay} cr §fevery payout while online.`);
+      lines.push(`§7Power draw: ${rackLoad(n)} TE/t (budget ${rackBudget(n)} TE/t${n.psu ? `, PSUs save ${Math.round(rackRawLoad(n) - rackLoad(n))}` : ""})`);
+      if (overload) lines.push(`§c${overload}`);
+      const cl = COOLING.climate[climate];
+      const chill = live.chilled.get(key) ?? 0;
+      const net = Math.round((RACK.heatPerCpu * n.cpu + RACK.heatPerGpu * n.gpu + cl.heat - RACK.coolPerFan * n.fans - RACK.passiveCool * cl.passive - chill) * 10) / 10;
+      if (n.cpu > 0) lines.push(net > 0 ? `§eHeating up by about ${net}/s — add fans, a Chiller, an Air Conditioner or water cooling.` : "§aCooling keeps up.");
+      if (n.water > 0) lines.push("§8The water cooling kit needs water within 2 blocks of the rack.");
+      lines.push("§8Use CPUs, RAM, fans, GPUs, drives, PSUs, network cards or water kits on the rack to install them.", "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.windTurbine:
+    case ID.windPole:
+    case ID.windHead:
+    case ID.utilityPole:
+    case ID.poleSegment:
+    case ID.poleTop: {
+      const t = STRUCT_BY_BLOCK[typeId];
+      const base = towerBaseOf(dim, loc, typeId) ?? loc;
+      const bk = posKey(dim.id, base);
+      const bn = getNode(bk);
+      const st = live.towerStatus.get(bk) ?? {};
+      lines.length = 0;
+      const bl = bn ? lampFor(dim, bk, bn) : undefined;
+      if (bl !== undefined) lines.push(`§fStatus light: ${LAMP_NAME[bl]}`, `§7${lampReason(bn.k, bl, bn, live.netInfo.get(bk), bk)}`, "");
+      lines.push(`${st.complete ? "§a[OK]" : "§c[--]"} §fStructure ${st.complete ? "complete" : "incomplete — use the base to raise it"}`);
+      if (t.kind === "wind_turbine") {
+        lines.push(`§fMaking: §a${live.greenNow.get(bk) ?? 0} TE/t §7(max ${GREEN.windMax})`);
+        lines.push(`§8Higher turbines catch more wind (+${GREEN.windPerBlock} TE/t per block above y 64). Rain adds ${Math.round((GREEN.windRain - 1) * 100)}%, storms ${Math.round((GREEN.windThunder - 1) * 100)}%. Keep the rotor clear of blocks.`);
+        lines.push("", ...powerLines(live.netInfo.get(bk)));
+      } else {
+        const p = { x: base.x, y: base.y + GREEN.poleSegments + 1, z: base.z };
+        const wires = live.wires.filter((w) => w.dim === dim.id && ((Math.floor(w.a.x) === p.x && Math.floor(w.a.z) === p.z) || (Math.floor(w.b.x) === p.x && Math.floor(w.b.z) === p.z))).length;
+        lines.push(`§fWires to other poles: §7${wires} (reach ${GREEN.poleReach} blocks)`);
+        lines.push("§8Poles carry power between Transformers. Put a Transformer within 3 blocks of the first and last pole, and wire each Transformer to its own power network.");
+      }
+      return { title: NICE_NAME[t.base] ?? title, lines };
+    }
+    case ID.hydroTurbine: {
+      lines.push(`§fMaking: §a${live.greenNow.get(key) ?? 0} TE/t §7(max ${GREEN.hydroMax})`);
+      lines.push(`§8${GREEN.hydroPerFlow} TE/t for each side touching flowing water, +${GREEN.hydroFalling} TE/t for water falling on top. Still water does nothing.`, "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.transformer: {
+      const poles = live.gridLinked.get(key);
+      lines.push(poles ? `§aLinked over ${poles} utility pole(s) — ${Math.round(GREEN.lineLoss * 100)}% line loss` : "§eNot linked to another Transformer");
+      lines.push("§8Bridges this power network onto the utility poles. Needs a pole within 3 blocks and another Transformer at the far end.", "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.breaker: {
+      lines.push(node?.closed ? "§aON — conducting" : node?.tripped ? "§cTRIPPED — overload" : "§eOFF");
+      lines.push("§8A breaker passes power like a cable. If the network runs short of power it trips, splitting the network so the side with the generators keeps running. Use it to switch it on or off.", "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.router:
+    case ID.networkSwitch:
+    case ID.wifiRouter: {
+      const l = live.routerLink.get(key);
+      const names = { fiber: "Fiber", cable: "Cable", dsl: "DSL" };
+      lines.push(l?.online ? `§aOnline — ${names[l.type] ?? l.type} ${fmtKbps(l.kbps)}` : `§c${l?.why || "Offline"}`);
+      if (typeId === ID.wifiRouter) {
+        lines.push(`§fWireless range: §7${WIRED.wifiRadius} blocks   §fDevices connected: §7${live.wifiUsers.get(key) ?? 0}`);
+        lines.push("§8Smartphones and Laptops in range use it. Run Ethernet Cable from a Router or Switch to it.");
+      } else {
+        lines.push(`§fPorts in use: §7${l?.used ?? 0} / ${l?.ports ?? (typeId === ID.router ? WIRED.routerPorts : WIRED.switchPorts)}`);
+        lines.push(typeId === ID.router
+          ? "§8Gets internet from an ONT or Modem next to it, Coax Cable to a Modem (cable), or Copper Line to a Modem (DSL). Ethernet Cable shares it with PCs, Switches and Wi-Fi Routers."
+          : "§8Adds 8 Ethernet ports. Connect it to a Router (or another Switch) with Ethernet Cable.");
+      }
+      lines.push("");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.repeater: {
+      lines.push(live.powered.get(key) ? "§aPowered — boosting the line" : "§cNo power — the line stops here");
+      lines.push("§8Place it in a Copper, Coax or Ethernet line. It resets the cable length, so the line can run as far again.", "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.chargingDock: {
+      lines.push(live.dockActive.get(key) ? "§aReady to charge" : "§cNo power");
+      lines.push(`§8Stand within ${DOCK.radius} blocks to charge every device you carry (${DOCK.chargePerSecond}%/s), or use a device on the dock for +25%.`, "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.airConditioner: {
+      const cl = COOLING.climate[climateOf(dim, key)];
+      lines.push(live.airconActive.get(key) ? "§bCooling nearby racks" : !live.powered.get(key) ? "§cNo power" : `§eNo Server Rack within ${COOLING.airconRadius} blocks`);
+      lines.push(`§7Removes ${Math.round(COOLING.airconCool * cl.aircon * 10) / 10} heat/s from every rack within ${COOLING.airconRadius} blocks (${cl.name} climate).`);
+      lines.push("§8Weaker in hot biomes, stronger in cold ones.", "");
       lines.push(...powerLines(info));
       break;
     }
@@ -500,7 +667,8 @@ export function statusLines(dim, loc, typeId) {
     }
     case ID.desktopPc: {
       const link = live.pcLink.get(key);
-      lines.push(link?.online ? `§aOnline — ${link.type === "fiber" ? "Fiber 1 Gbps" : "DSL 2 Mbps"}` : `§c${link?.why || "Offline"}`);
+      const names = { fiber: "Fiber", cable: "Cable", dsl: "DSL" };
+      lines.push(link?.online ? `§aOnline — ${names[link.type] ?? link.type} ${fmtKbps(link.kbps)}${link.via ? " via a Router" : ""}` : `§c${link?.why || "Offline"}`);
       lines.push("§8Use the PC to open Craftnet.", "");
       lines.push(...powerLines(info));
       break;
@@ -534,9 +702,21 @@ export function statusLines(dim, loc, typeId) {
     case ID.copperLine: {
       const s = lineSummary(dim, loc);
       lines.push(`§fLine length: §7${s.lines} block(s)`, `§fModems: §7${s.modems} (${s.modemsOnline} online)`, `§fMasts: §7${s.masts}`);
-      lines.push("§8Copper lines carry 56 kbps — enough for 2G calls and texts.");
+      lines.push(`§8Copper lines run up to ${MAST.maxLineRun} blocks (a powered Line Repeater resets that). They feed Tier I/II towers and DSL.`);
       break;
     }
+    case ID.fiberCable: {
+      const s = fiberSummary(dim, loc);
+      lines.push(`§fFiber run: §7${s.lines} block(s)`, `§fOLTs: §7${s.olts} (${s.oltsOnline} online)`, `§fEnds (ONTs, towers): §7${s.ends}`);
+      lines.push(`§8Fiber runs up to ${MAST.maxFiberRun} blocks at 1 Gbps.`);
+      break;
+    }
+    case ID.coaxCable:
+      lines.push(`§fCoax Cable: §7cable broadband (${fmtKbps(WIRED.speed.cable)}) from a Modem to Routers and PCs, up to ${WIRED.maxCoaxRun} blocks.`);
+      break;
+    case ID.ethernetCable:
+      lines.push(`§fEthernet Cable: §7links Routers and Switches to PCs and Wi-Fi Routers, up to ${WIRED.maxEthernetRun} blocks. Each device uses one port.`);
+      break;
   }
   if (!lines.length) lines.push("§7Nothing to report.");
   return { title, lines };

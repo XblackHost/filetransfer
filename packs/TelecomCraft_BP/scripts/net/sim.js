@@ -1,13 +1,15 @@
 // Author: HumanlyInfinite
-// The once-a-second network solve: power grids, racks and cooling, modems, fiber,
-// towers (all tiers), desktop PCs, storms, status lamps and machine ambience.
+// The once-a-second network solve: power grids (cables, wind, hydro, the pole grid and
+// breakers), racks with their parts, heat and climate, modems, fiber, home networks
+// (routers, switches, coax, Ethernet, Wi-Fi), towers (all tiers), desktop PCs, docks,
+// storms, status lamps and machine ambience.
 import { world } from "@minecraft/server";
-import { POWER, RACK, MAST, COOLING, STORM } from "../config.js";
+import { POWER, RACK, MAST, COOLING, STORM, GREEN, WIRED } from "../config.js";
 import { SIDES, posKey, parseKey, blockAt, dimension } from "../lib/util.js";
 import { db, markDirty } from "../lib/store.js";
-import { ID, KIND_BLOCK, TOWER_BY_KIND, isTowerKind } from "./defs.js";
+import { ID, KIND_BLOCK, TOWER_BY_KIND, STRUCT_BY_KIND, isTowerKind, isStructKind } from "./defs.js";
 import { unregisterNode, batteryLevel } from "./registry.js";
-import { walkLine } from "./lines.js";
+import { walkLine, repeaterOn } from "./lines.js";
 import { awardNear } from "../achievements.js";
 
 /**
@@ -42,6 +44,28 @@ export const live = {
   towerUsers: new Map(),
   /** concurrent calls the whole network can carry */
   capacity: 0,
+  /** generator key -> TE/t made this second (wind and hydro turbines) */
+  greenNow: new Map(),
+  /** rack key -> why it cannot boot (PSU overload), only while overloaded */
+  rackOverload: new Map(),
+  /** rack key -> throughput in kbps (base + network cards) */
+  rackKbps: new Map(),
+  /** rack key -> users on wired links this second (PCs, Wi-Fi routers); phones are added by the signal tick */
+  rackUsers: new Map(),
+  /** router / switch key -> { online, type, kbps, rack, ports, used, why } */
+  routerLink: new Map(),
+  /** online Wi-Fi routers: { key, dim, x, y, z, radius, type, kbps, rack } */
+  wifi: [],
+  /** wifi key -> devices using it (filled by the signal tick and laptops) */
+  wifiUsers: new Map(),
+  dockActive: new Map(),
+  airconActive: new Map(),
+  /** utility pole wires to draw: { dim, a:{x,y,z}, b:{x,y,z} } */
+  wires: [],
+  /** transformer key -> number of poles its grid crosses (only when linked to another transformer) */
+  gridLinked: new Map(),
+  /** rack key -> "hot" | "mild" | "cold" */
+  climate: new Map(),
   raining: false,
   thunder: false,
   solves: 0,
@@ -70,9 +94,107 @@ export function readWeather() {
 
 // ---------------------------------------------------------------------------
 
-export function rackLoad(n) {
+const part = (n, f) => n?.[f] ?? 0;
+
+/** Rack draw before PSU savings. */
+export function rackRawLoad(n) {
   if (!n || (n.cpu <= 0 && n.ram <= 0)) return 0;
-  return POWER.load.rackBase + POWER.load.cpu * n.cpu + POWER.load.fan * n.fans;
+  return POWER.load.rackBase + POWER.load.cpu * n.cpu + POWER.load.fan * n.fans + POWER.load.gpu * part(n, "gpu") +
+    POWER.load.nic * part(n, "nic") + POWER.load.storage * part(n, "storage") + POWER.load.water * part(n, "water");
+}
+
+/** What the rack actually draws (each PSU saves 10%). */
+export function rackLoad(n) {
+  return Math.round(rackRawLoad(n) * (1 - RACK.psuSaving * part(n, "psu")) * 10) / 10;
+}
+
+/** How much the rack's power supplies can deliver. */
+export function rackBudget(n) {
+  return RACK.psuBudget + RACK.psuPerUnit * part(n, "psu");
+}
+
+/** Throughput in kbps (base + network cards), halved while throttled. */
+export function rackThroughput(n, throttled) {
+  const mbps = RACK.baseMbps + RACK.nicMbps * part(n, "nic");
+  return (throttled ? mbps / 2 : mbps) * 1000;
+}
+
+/** Biome climate of a block: hot (desert, badlands, savanna, the Nether), cold (snowy, icy, the End) or mild. */
+export function climateAt(dim, p) {
+  if (dim.id === "minecraft:nether") return "hot";
+  if (dim.id === "minecraft:the_end") return "cold";
+  try {
+    const id = String(dim.getBiome(p)?.id ?? "").toLowerCase();
+    if (/desert|mesa|badlands|savanna/.test(id)) return "hot";
+    if (/frozen|ice|snow|cold|grove|peaks|jagged/.test(id)) return "cold";
+  } catch {}
+  return "mild";
+}
+
+const climateCache = new Map();
+export function climateOf(dim, key) {
+  let c = climateCache.get(key);
+  if (!c) {
+    c = climateAt(dim, parseKey(key));
+    climateCache.set(key, c);
+  }
+  return c;
+}
+
+function isWater(b) {
+  return !!b && (b.typeId === "minecraft:water" || b.typeId === "minecraft:flowing_water");
+}
+
+function isFlowing(b) {
+  if (!isWater(b)) return false;
+  if (b.typeId === "minecraft:flowing_water") return true;
+  try { return Number(b.permutation.getState(/** @type {any} */ ("liquid_depth")) ?? 0) > 0; } catch { return false; }
+}
+
+const waterNearCache = new Map();
+/** Is there water within `r` blocks? (cached for 10 seconds) */
+function waterNear(dim, key, r) {
+  const c = waterNearCache.get(key);
+  if (c && live.solves - c.t < 10) return c.v;
+  const p = parseKey(key);
+  let v = false;
+  for (let dx = -r; dx <= r && !v; dx++) for (let dy = -r; dy <= r && !v; dy++) for (let dz = -r; dz <= r && !v; dz++) {
+    if (isWater(blockAt(dim, { x: p.x + dx, y: p.y + dy, z: p.z + dz }))) v = true;
+  }
+  waterNearCache.set(key, { t: live.solves, v });
+  return v;
+}
+
+/** Wind turbine output (TE/t): higher is windier, rain and storms add more. */
+export function windOutput(dim, p, complete) {
+  if (!complete || dim.id === "minecraft:nether") return 0;
+  const hub = p.y + GREEN.windSegments + 1;
+  let out = GREEN.windBase + (hub - 64) * GREEN.windPerBlock;
+  out = Math.max(2, Math.min(GREEN.windMax, out));
+  if (dim.id === "minecraft:overworld") {
+    if (live.thunder) out *= GREEN.windThunder;
+    else if (live.raining) out *= GREEN.windRain;
+  }
+  // a rotor boxed in by blocks catches no wind
+  let blocked = 0;
+  for (const s of SIDES) {
+    if (s.dy !== 0) continue;
+    const b = blockAt(dim, { x: p.x + s.dx, y: hub, z: p.z + s.dz });
+    if (b && !b.isAir) blocked++;
+  }
+  if (blocked >= 3) out *= 0.25;
+  return Math.round(Math.min(GREEN.windMax, out) * 10) / 10;
+}
+
+/** Hydro turbine output (TE/t): flowing water on its sides, more for water falling on top. */
+export function hydroOutput(dim, p) {
+  let out = 0;
+  for (const s of SIDES) {
+    const b = blockAt(dim, { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz });
+    if (s.dy === 1) { if (isFlowing(b)) out += GREEN.hydroFalling; }
+    else if (s.dy === 0 && isFlowing(b)) out += GREEN.hydroPerFlow;
+  }
+  return Math.min(GREEN.hydroMax, out);
 }
 
 export function rackCapacity(n, throttled) {
@@ -86,11 +208,11 @@ export function tierOf(kind) {
 }
 
 /**
- * Is the tower above `p` fully built (all sections + antenna of its tier)?
+ * Is the structure above `p` (tower, wind turbine or utility pole) fully built?
  * @param {import("@minecraft/server").Dimension} dim
  */
 export function towerComplete(dim, p, kind = "mast_base") {
-  const t = tierOf(kind);
+  const t = STRUCT_BY_KIND[kind] ?? tierOf(kind);
   for (let i = 1; i <= t.segments; i++) {
     const b = blockAt(dim, { x: p.x, y: p.y + i, z: p.z });
     if (!b || b.typeId !== t.segment) return false;
@@ -112,6 +234,7 @@ function solarFactor(dim, p) {
     if (top && top.y > p.y) return 0; // shaded
   } catch {}
   if (live.raining) f *= POWER.solarRainFactor;
+  if (climateOf(dim, posKey(dim.id, p)) === "hot") f *= POWER.solarHotBonus;
   return f;
 }
 
@@ -133,6 +256,12 @@ function nodeLoad(n, key) {
     case "ont": return POWER.load.ont;
     case "desktop_pc": return POWER.load.pc;
     case "chiller": return POWER.load.chiller;
+    case "router": return POWER.load.router;
+    case "network_switch": return POWER.load.switch;
+    case "repeater": return POWER.load.repeater;
+    case "wifi_router": return POWER.load.wifi;
+    case "charging_dock": return POWER.load.dock;
+    case "air_conditioner": return POWER.load.aircon;
     default:
       if (isTowerKind(n.k)) return live.towerStatus.get(key)?.complete && !n.outage ? tierOf(n.k).load : 0;
       return 0;
@@ -141,14 +270,82 @@ function nodeLoad(n, key) {
 
 // ---------------------------------------------------------------------------
 
-function solvePowerNetwork(dim, startKey, visited) {
+/** Nodes that never join a power network by touching it. */
+const NO_TOUCH = new Set(["mast_part", "utility_pole"]);
+
+/**
+ * The pole grid of one dimension: complete utility poles link to poles within reach,
+ * and each Transformer links to the nearest pole within 3 blocks.
+ * @returns {{group: Map<string, number>, size: Map<number, number>, members: Map<number, string[]>}}
+ *   group: transformer key -> pole group id
+ */
+function buildPoleGrid(dim, loaded) {
+  const poles = loaded.filter((k) => db.nodes[k]?.k === "utility_pole" && live.towerStatus.get(k)?.complete);
+  const tops = poles.map((k) => { const p = parseKey(k); return { k, x: p.x, y: p.y + GREEN.poleSegments + 1, z: p.z }; });
+  const parent = tops.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let i = 0; i < tops.length; i++) {
+    for (let j = i + 1; j < tops.length; j++) {
+      const a = tops[i], b = tops[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= GREEN.poleReach) {
+        parent[find(i)] = find(j);
+        live.wires.push({ dim: dim.id, a: { x: a.x + 0.5, y: a.y + 0.8, z: a.z + 0.5 }, b: { x: b.x + 0.5, y: b.y + 0.8, z: b.z + 0.5 } });
+      }
+    }
+  }
+  const group = new Map();
+  const members = new Map();
+  const size = new Map();
+  for (let i = 0; i < tops.length; i++) size.set(find(i), (size.get(find(i)) ?? 0) + 1);
+  for (const k of loaded) {
+    if (db.nodes[k]?.k !== "transformer") continue;
+    const p = parseKey(k);
+    let best = -1, bestD = 4;
+    tops.forEach((t, i) => {
+      const d = Math.max(Math.abs(t.x - p.x), Math.abs(t.z - p.z));
+      if (d <= 3 && p.y >= t.y - GREEN.poleSegments - 2 && p.y <= t.y && d < bestD) { best = i; bestD = d; }
+    });
+    if (best < 0) continue;
+    const g = find(best);
+    group.set(k, g);
+    if (!members.has(g)) members.set(g, []);
+    /** @type {string[]} */ (members.get(g)).push(k);
+  }
+  return { group, size, members };
+}
+
+function solvePowerNetwork(dim, startKey, visited, grid) {
   const start = parseKey(startKey);
   const nodes = [startKey];
   const cables = [];
   /** @type {{x:number,y:number,z:number}[]} */
   const queue = [start];
   visited.add(startKey);
+  const sn = db.nodes[startKey];
+  if (sn && ((sn.k === "breaker" && !sn.closed) || NO_TOUCH.has(sn.k))) {
+    // an open breaker (or a pole) conducts nothing: it is a network of its own
+    live.netInfo.set(startKey, { supply: 0, demand: 0, solar: 0, coal: 0, green: 0, powered: false, stored: 0, capacity: 0,
+      generators: 0, solars: 0, batteries: 0, greens: 0, consumers: 0, cables: 0, members: 1, poles: 0 });
+    return;
+  }
+  let poleCount = 0;
+  const crossedGroups = new Set();
   let guard = 0;
+  const joinTransformers = (tk) => {
+    const g = grid.group.get(tk);
+    if (g === undefined) return;
+    const others = grid.members.get(g) ?? [];
+    if (others.length < 2 || crossedGroups.has(g)) return;
+    crossedGroups.add(g);
+    poleCount += grid.size.get(g) ?? 0;
+    for (const ok of others) {
+      if (visited.has(ok)) continue;
+      visited.add(ok);
+      nodes.push(ok);
+      queue.push(parseKey(ok));
+    }
+  };
+  if (sn?.k === "transformer") joinTransformers(startKey);
   while (queue.length && guard++ < 8000) {
     const p = /** @type {{x:number,y:number,z:number}} */ (queue.pop());
     for (const s of SIDES) {
@@ -156,10 +353,12 @@ function solvePowerNetwork(dim, startKey, visited) {
       const nk = posKey(dim.id, np);
       if (visited.has(nk)) continue;
       const node = db.nodes[nk];
-      if (node && node.k !== "mast_part") {
+      if (node && node.k === "breaker" && !node.closed) continue; // open: does not conduct
+      if (node && !NO_TOUCH.has(node.k)) {
         visited.add(nk);
         nodes.push(nk);
         queue.push(np);
+        if (node.k === "transformer") joinTransformers(nk);
         continue;
       }
       const b = blockAt(dim, np);
@@ -171,15 +370,23 @@ function solvePowerNetwork(dim, startKey, visited) {
     }
   }
 
-  const gens = [], solars = [], batteries = [], consumers = [];
+  const gens = [], solars = [], batteries = [], consumers = [], breakers = [];
   let demand = 0;
+  let green = 0, greens = 0;
   for (const k of nodes) {
     const n = db.nodes[k];
     if (!n) continue;
     if (n.k === "coal_generator") gens.push(k);
     else if (n.k === "solar_panel") solars.push(k);
     else if (n.k === "battery_bank") batteries.push(k);
-    else {
+    else if (n.k === "wind_turbine" || n.k === "hydro_turbine") {
+      const p = parseKey(k);
+      const out = n.k === "wind_turbine" ? windOutput(dim, p, !!live.towerStatus.get(k)?.complete) : hydroOutput(dim, p);
+      live.greenNow.set(k, out);
+      green += out;
+      greens++;
+    } else {
+      if (n.k === "breaker") breakers.push(k);
       const l = nodeLoad(n, k);
       consumers.push([k, l]);
       demand += l;
@@ -195,7 +402,10 @@ function solvePowerNetwork(dim, startKey, visited) {
 
   let room = 0;
   for (const k of batteries) room += POWER.batteryCapacity - db.nodes[k].stored;
-  const needFuel = demand > solar || room > 1;
+  const loss = crossedGroups.size ? 1 - GREEN.lineLoss : 1;
+  solar *= loss;
+  green *= loss;
+  const needFuel = demand > solar + green || room > 1;
   let coal = 0;
   for (const k of gens) {
     const n = db.nodes[k];
@@ -203,13 +413,13 @@ function solvePowerNetwork(dim, startKey, visited) {
     live.burning.set(k, burning);
     if (burning) {
       n.fuel = Math.max(0, n.fuel - 1);
-      coal += POWER.coalGeneratorOutput;
+      coal += POWER.coalGeneratorOutput * loss;
     }
     const b = blockAt(dim, parseKey(k));
     if (b) setState(b, "tc:lit", burning);
   }
 
-  const supply = solar + coal;
+  const supply = solar + coal + green;
   const balance = supply - demand; // TE/t
   let powered = true;
   if (balance >= 0 && batteries.length) {
@@ -244,14 +454,32 @@ function solvePowerNetwork(dim, startKey, visited) {
   }
 
   const info = {
-    supply, demand, solar, coal, powered,
+    supply, demand, solar, coal, green, powered,
     stored, capacity: batteries.length * POWER.batteryCapacity,
-    generators: gens.length, solars: solars.length, batteries: batteries.length,
-    consumers: consumers.length, cables: cables.length, members: nodes.length,
+    generators: gens.length, solars: solars.length, batteries: batteries.length, greens,
+    consumers: consumers.length, cables: cables.length, members: nodes.length, poles: poleCount,
   };
   for (const k of nodes) live.netInfo.set(k, info);
   for (const k of cables) live.netInfo.set(k, info);
   for (const [k, load] of consumers) live.powered.set(k, powered && (load > 0 || hasSource(info)));
+  if (crossedGroups.size) for (const k of nodes) if (db.nodes[k]?.k === "transformer") live.gridLinked.set(k, poleCount);
+
+  // breakers trip when the network is overloaded, cutting it in two so one side keeps power
+  if (!powered && demand > 0 && hasSource(info)) {
+    for (const k of breakers) {
+      const n = db.nodes[k];
+      if (!n.closed) continue;
+      n.closed = false;
+      n.tripped = true;
+      markDirty();
+      const b = blockAt(dim, parseKey(k));
+      if (b) {
+        setState(b, "tc:closed", false);
+        try { dim.playSound("random.click", b.center(), { volume: 1, pitch: 0.6 }); } catch {}
+        try { dim.spawnParticle("minecraft:lava_particle", b.center()); } catch {}
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -263,7 +491,7 @@ function solvePowerNetwork(dim, startKey, visited) {
 
 /** A consumer is "wired" when its power network contains at least one source. */
 export function hasSource(info) {
-  return !!info && info.members > 1 && info.generators + info.solars + info.batteries > 0;
+  return !!info && info.members > 1 && info.generators + info.solars + info.batteries + (info.greens ?? 0) > 0;
 }
 
 function kindNear(dimId, p, kind) {
@@ -304,6 +532,42 @@ export function lampFor(dim, key, n) {
     case "desktop_pc":
       if (!hasSource(info) || !on) return 0;
       return live.pcLink.get(key)?.online ? 2 : 1;
+    case "wind_turbine":
+    case "hydro_turbine": {
+      if (!info || info.members < 2) return 0;
+      const out = live.greenNow.get(key) ?? 0;
+      if (out <= 0) return 0;
+      return out < 8 ? 1 : 2;
+    }
+    case "utility_pole":
+      return live.towerStatus.get(key)?.complete ? 2 : 1;
+    case "transformer":
+      if (!info || info.members < 2) return 0;
+      return live.gridLinked.get(key) ? 2 : 1;
+    case "breaker":
+      if (!n.closed) return n.tripped ? 0 : 1;
+      return 2;
+    case "router":
+    case "network_switch": {
+      if (!hasSource(info)) return 0;
+      const l = live.routerLink.get(key);
+      if (!on || !l) return 1;
+      return l.online ? (l.overflow ? 1 : 2) : 0;
+    }
+    case "repeater":
+      if (!hasSource(info)) return 0;
+      return on ? 2 : 1;
+    case "wifi_router": {
+      if (!hasSource(info)) return 0;
+      const l = live.routerLink.get(key);
+      return !on ? 1 : l?.online ? 2 : 0;
+    }
+    case "charging_dock":
+      if (!hasSource(info)) return 0;
+      return on ? 2 : 1;
+    case "air_conditioner":
+      if (!hasSource(info)) return 0;
+      return !on || !live.airconActive.get(key) ? 1 : 2;
   }
   if (isTowerKind(n.k)) {
     const st = live.towerStatus.get(key);
@@ -345,6 +609,13 @@ function ambience(dim, key, n, p) {
       if (every(2)) dim.playSound("tc.rack_hum", loc, { volume: hot ? 1 : 0.8, pitch: hot ? 1.18 : 1 });
       if (hot) puff(dim, "minecraft:basic_smoke_particle", { x: loc.x, y: p.y + 1.05, z: loc.z });
     }
+  } else if (n.k === "air_conditioner" && live.airconActive.get(key)) {
+    if (every(2)) dim.playSound("tc.chiller", loc, { volume: 0.6, pitch: 1.2 });
+  } else if (n.k === "hydro_turbine" && (live.greenNow.get(key) ?? 0) > 0) {
+    if (every(3)) dim.playSound("tc.chiller", loc, { volume: 0.5, pitch: 0.6 });
+    puff(dim, "minecraft:water_splash_particle_manual", { x: loc.x, y: p.y + 1.05, z: loc.z });
+  } else if (n.k === "wind_turbine" && (live.greenNow.get(key) ?? 0) > 0) {
+    if (every(4)) dim.playSound("tc.chiller", { x: loc.x, y: p.y + GREEN.windSegments + 1.5, z: loc.z }, { volume: 0.5, pitch: 0.5 });
   } else if (n.k === "chiller" && live.chillerActive.get(key)) {
     if (every(2)) dim.playSound("tc.chiller", loc, { volume: 0.9 });
     if (every(3)) puff(dim, "minecraft:white_smoke_particle", { x: loc.x, y: p.y + 1.1, z: loc.z });
@@ -407,16 +678,36 @@ function strike(dim, key, n) {
 // The solve
 // ---------------------------------------------------------------------------
 
-const prev = { racks: new Set(), towers: new Set(), onts: new Set(), burning: new Set() };
+const prev = { racks: new Set(), towers: new Set(), onts: new Set(), burning: new Set(), green: new Set(), grid: new Set(), routers: new Set(), wifi: new Set() };
+
+function within(a, b, r) {
+  return Math.abs(a.x - b.x) <= r && Math.abs(a.y - b.y) <= r && Math.abs(a.z - b.z) <= r;
+}
+
+/** Old racks (from before rack parts existed) get the new part counters. */
+function normaliseRack(n) {
+  for (const f of ["gpu", "storage", "psu", "nic", "water"]) if (typeof n[f] !== "number") n[f] = 0;
+}
 
 export function solve() {
   live.netInfo.clear();
   live.powered.clear();
   live.chilled.clear();
   live.pcLink.clear();
+  live.greenNow.clear();
+  live.rackOverload.clear();
+  live.rackKbps.clear();
+  live.rackUsers.clear();
+  live.routerLink.clear();
+  live.dockActive.clear();
+  live.airconActive.clear();
+  live.gridLinked.clear();
+  live.wires = [];
+  repeaterOn.clear();
   const nextTowers = [];
+  const nextWifi = [];
   let capacity = 0;
-  const now = { racks: new Set(), towers: new Set(), onts: new Set(), burning: new Set() };
+  const now = { racks: new Set(), towers: new Set(), onts: new Set(), burning: new Set(), green: new Set(), grid: new Set(), routers: new Set(), wifi: new Set() };
 
   // group nodes by dimension
   const byDim = new Map();
@@ -441,61 +732,87 @@ export function solve() {
       }
       loaded.push(key);
     }
+    loaded.sort(); // stable order: ports are handed out first come, first served
+    const kindOf = (k) => db.nodes[k]?.k;
 
-    // tower structure first (it decides the tower's power draw)
+    // structures first (a tower's draw and a turbine's output depend on it)
     for (const key of loaded) {
       const n = db.nodes[key];
-      if (!isTowerKind(n.k)) continue;
+      if (!isStructKind(n.k)) continue;
       const complete = towerComplete(dim, parseKey(key), n.k);
       live.towerStatus.set(key, { ...(live.towerStatus.get(key) ?? {}), complete });
     }
 
+    const grid = buildPoleGrid(dim, loaded);
     const visited = new Set();
     for (const key of loaded) {
-      if (!visited.has(key) && db.nodes[key]) solvePowerNetwork(dim, key, visited);
+      if (!visited.has(key) && db.nodes[key]) solvePowerNetwork(dim, key, visited, grid);
     }
+    for (const key of loaded) if (kindOf(key) === "repeater" && live.powered.get(key) === true) repeaterOn.add(key);
 
-    // chillers: cool every rack within range
+    // chillers and air conditioners: cool every rack within range
+    const racks = loaded.filter((k) => kindOf(k) === "server_rack");
     for (const key of loaded) {
       const n = db.nodes[key];
-      if (!n || n.k !== "chiller") continue;
+      if (!n || (n.k !== "chiller" && n.k !== "air_conditioner")) continue;
       const p = parseKey(key);
       let active = false;
       if (live.powered.get(key) === true) {
-        let water = false;
-        for (const s of SIDES) {
-          const b = blockAt(dim, { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz });
-          if (b && (b.typeId === "minecraft:water" || b.typeId === "minecraft:flowing_water")) water = true;
+        let cool, r;
+        if (n.k === "chiller") {
+          let water = false;
+          for (const s of SIDES) if (isWater(blockAt(dim, { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz }))) water = true;
+          cool = COOLING.chillerCool * (water ? COOLING.waterBonus : 1);
+          r = COOLING.chillerRadius;
+        } else {
+          cool = COOLING.airconCool * COOLING.climate[climateOf(dim, key)].aircon;
+          r = COOLING.airconRadius;
         }
-        const cool = COOLING.chillerCool * (water ? COOLING.waterBonus : 1);
-        const r = COOLING.chillerRadius;
-        for (const rk of loaded) {
-          const rn = db.nodes[rk];
-          if (!rn || rn.k !== "server_rack") continue;
-          const rp = parseKey(rk);
-          if (Math.abs(rp.x - p.x) <= r && Math.abs(rp.y - p.y) <= r && Math.abs(rp.z - p.z) <= r) {
+        for (const rk of racks) {
+          if (within(parseKey(rk), p, r)) {
             live.chilled.set(rk, (live.chilled.get(rk) ?? 0) + cool);
             active = true;
           }
         }
       }
-      live.chillerActive.set(key, active);
+      (n.k === "chiller" ? live.chillerActive : live.airconActive).set(key, active);
     }
 
-    // server racks
+    // server racks: parts, power budget, heat (with climate) and heat spreading between touching racks
     let racksOnlineHere = [];
-    for (const key of loaded) {
+    for (const key of racks) {
       const n = db.nodes[key];
-      if (!n || n.k !== "server_rack") continue;
+      normaliseRack(n);
+      const climate = climateOf(dim, key);
+      live.climate.set(key, climate);
+      const cl = COOLING.climate[climate];
       const powered = live.powered.get(key) === true;
-      const working = powered && n.cpu > 0;
+      const overload = rackLoad(n) > rackBudget(n);
+      if (overload) live.rackOverload.set(key, `Needs ${rackLoad(n)} TE/t but its power supply gives ${rackBudget(n)}. Install a PSU.`);
+      const working = powered && n.cpu > 0 && !overload;
       const chill = live.chilled.get(key) ?? 0;
+      const water = n.water > 0 && waterNear(dim, key, 2) ? RACK.waterCool * n.water : 0;
       if (working) {
-        n.heat += RACK.heatPerCpu * n.cpu - (RACK.coolPerFan * n.fans + RACK.passiveCool + chill);
+        n.heat += RACK.heatPerCpu * n.cpu + RACK.heatPerGpu * n.gpu + cl.heat - (RACK.coolPerFan * n.fans + RACK.passiveCool * cl.passive + chill + water);
       } else {
-        n.heat -= RACK.unpoweredCool + chill;
+        n.heat -= RACK.unpoweredCool * cl.passive + chill + water;
       }
       n.heat = Math.max(0, Math.min(RACK.shutdownAt, n.heat));
+    }
+    // heat flows from hot racks into touching cooler racks
+    for (const key of racks) {
+      const n = db.nodes[key];
+      for (const nk of neighbours(dimId, parseKey(key))) {
+        const o = db.nodes[nk];
+        if (!o || o.k !== "server_rack" || nk < key) continue;
+        const flow = (n.heat - o.heat) * RACK.spread;
+        n.heat -= flow;
+        o.heat += flow;
+      }
+    }
+    for (const key of racks) {
+      const n = db.nodes[key];
+      const powered = live.powered.get(key) === true;
       const b = blockAt(dim, parseKey(key));
       if (n.heat >= RACK.shutdownAt && !n.overheated) {
         n.overheated = true;
@@ -504,12 +821,13 @@ export function solve() {
         }
       }
       if (n.overheated && n.heat <= RACK.restartBelow) n.overheated = false;
-      const online = powered && n.cpu > 0 && n.ram > 0 && !n.overheated;
+      const online = powered && n.cpu > 0 && n.ram > 0 && !n.overheated && !live.rackOverload.has(key);
       const throttled = online && n.heat >= RACK.throttleAt;
       live.rackOnline.set(key, online);
       live.rackThrottled.set(key, throttled);
       if (online) {
         capacity += rackCapacity(n, throttled);
+        live.rackKbps.set(key, rackThroughput(n, throttled));
         now.racks.add(key);
         racksOnlineHere.push(key);
       }
@@ -539,34 +857,125 @@ export function solve() {
       if (online) now.onts.add(key);
     }
 
-    // desktop PCs
+    // ---- home networks ------------------------------------------------------
     const MODEM = new Set(["modem"]);
+    /**
+     * Internet straight from the line: an ONT next to it (fiber), coax to a modem (cable),
+     * or a modem next to it / copper line to a modem (DSL).
+     * @returns {{online:boolean, type:string, kbps:number, rack?:string, why:string}}
+     */
+    const lineLink = (p, coax) => {
+      const near = neighbours(dimId, p);
+      const ont = near.find((k) => live.ontOnline.get(k));
+      if (ont) return { online: true, type: "fiber", kbps: WIRED.speed.fiber, rack: live.oltOnline.get(live.ontOnline.get(ont)), why: "" };
+      if (coax) {
+        const cw = walkLine(dim, p, ID.coaxCable, MODEM, WIRED.maxCoaxRun);
+        const m = cw.found.find((f) => live.modemOnline.get(f.key));
+        if (m) return { online: true, type: "cable", kbps: WIRED.speed.cable, rack: live.modemOnline.get(m.key), why: "" };
+      }
+      const modem = near.find((k) => live.modemOnline.get(k));
+      if (modem) return { online: true, type: "dsl", kbps: WIRED.speed.dsl, rack: live.modemOnline.get(modem), why: "" };
+      const walk = walkLine(dim, p, ID.copperLine, MODEM, MAST.maxLineRun);
+      const m = walk.found.find((f) => live.modemOnline.get(f.key));
+      if (m) return { online: true, type: "dsl", kbps: WIRED.speed.dsl, rack: live.modemOnline.get(m.key), why: "" };
+      let why = "No internet: connect an ONT (fiber), coax or copper line to a Modem, or Ethernet to a Router.";
+      if (walk.found.length) why = "The modem at the end of the line is offline (check its rack).";
+      else if (near.some((k) => db.nodes[k]?.k === "ont")) why = "The ONT next to it has no fiber link to an online OLT.";
+      if (walk.blocked) why = "A Line Repeater on the line has no power.";
+      return { online: false, type: "", kbps: 0, why };
+    };
+
+    // routers: internet from the line, 4 ports
     for (const key of loaded) {
-      const n = db.nodes[key];
-      if (!n || n.k !== "desktop_pc") continue;
+      if (kindOf(key) !== "router") continue;
+      const powered = live.powered.get(key) === true;
+      const l = powered ? lineLink(parseKey(key), true) : { online: false, type: "", kbps: 0, why: "No power." };
+      live.routerLink.set(key, { ...l, ports: WIRED.routerPorts, used: 0, upstream: undefined });
+      if (l.online) now.routers.add(key);
+    }
+
+    /**
+     * Ethernet upstream for a device: the first online router/switch it reaches that has a free port.
+     * Takes the port. @returns the upstream link or a reason.
+     */
+    const ETH_UP = new Set(["router", "network_switch"]);
+    const takePort = (key) => {
+      const walk = walkLine(dim, parseKey(key), ID.ethernetCable, ETH_UP, WIRED.maxEthernetRun);
+      const ups = walk.found.filter((f) => f.key !== key && live.routerLink.get(f.key)?.online);
+      if (!ups.length) {
+        if (walk.blocked) return { why: "A Line Repeater on the Ethernet line has no power." };
+        return { why: walk.found.length ? "The router at the end of the Ethernet cable is offline." : "" };
+      }
+      const free = ups.find((f) => { const l = live.routerLink.get(f.key); return l.used < l.ports; });
+      if (!free) {
+        const up = live.routerLink.get(ups[0].key);
+        up.overflow = true;
+        return { why: `Every port on that ${up.kindName ?? "router"} is in use. Add a Network Switch.` };
+      }
+      const up = live.routerLink.get(free.key);
+      up.used++;
+      return { up, key: free.key };
+    };
+
+    // switches: Ethernet to an online router or switch (switches can chain), 8 ports, use one upstream port
+    const switches = loaded.filter((k) => kindOf(k) === "network_switch");
+    for (const key of switches) live.routerLink.set(key, { online: false, type: "", kbps: 0, why: "No Ethernet to an online Router.", ports: WIRED.switchPorts, used: 0, kindName: "switch" });
+    for (const k of loaded) { const l = live.routerLink.get(k); if (l && kindOf(k) === "router") l.kindName = "router"; }
+    for (let pass = 0; pass < 3; pass++) {
+      for (const key of switches) {
+        const me = live.routerLink.get(key);
+        if (me.online) continue;
+        if (live.powered.get(key) !== true) { me.why = "No power."; continue; }
+        const r = takePort(key);
+        if (r.up) Object.assign(me, { online: true, type: r.up.type, kbps: r.up.kbps, rack: r.up.rack, why: "", upstream: r.key });
+        else if (r.why) me.why = r.why;
+      }
+    }
+
+    // desktop PCs: ONT (fiber) > Ethernet to a router > coax (cable) > modem/copper (DSL)
+    for (const key of loaded) {
+      if (kindOf(key) !== "desktop_pc") continue;
       const p = parseKey(key);
       const powered = live.powered.get(key) === true;
-      /** @type {{online:boolean, type:string, kbps:number, rack?:string, why:string}} */
-      let link = { online: false, type: "", kbps: 0, why: powered ? "No internet: connect an ONT (fiber) or a Modem (DSL)." : "No power." };
+      /** @type {{online:boolean, type:string, kbps:number, rack?:string, why:string, via?:string}} */
+      let link = { online: false, type: "", kbps: 0, why: "No power." };
       if (powered) {
         const near = neighbours(dimId, p);
         const ont = near.find((k) => live.ontOnline.get(k));
-        const modem = near.find((k) => live.modemOnline.get(k));
         if (ont) {
-          const olt = live.ontOnline.get(ont);
-          link = { online: true, type: "fiber", kbps: 1000000, rack: live.oltOnline.get(olt), why: "" };
-        } else if (modem) {
-          link = { online: true, type: "dsl", kbps: 2000, rack: live.modemOnline.get(modem), why: "" };
+          link = lineLink(p, false);
         } else {
-          const walk = walkLine(dim, p, ID.copperLine, MODEM, MAST.maxLineRun);
-          const m = walk.found.find((f) => live.modemOnline.get(f.key));
-          if (m) link = { online: true, type: "dsl", kbps: 2000, rack: live.modemOnline.get(m.key), why: "" };
-          else if (walk.found.length) link.why = "The modem at the end of the line is offline (check its rack).";
-          else if (near.some((k) => db.nodes[k]?.k === "ont")) link.why = "The ONT next to it has no fiber link to an online OLT.";
+          const r = takePort(key);
+          if (r.up) link = { online: true, type: r.up.type, kbps: r.up.kbps, rack: r.up.rack, why: "", via: r.key };
+          else {
+            link = lineLink(p, true);
+            if (!link.online && r.why) link.why = r.why;
+          }
         }
       }
       live.pcLink.set(key, link);
+      if (link.online && link.rack) live.rackUsers.set(link.rack, (live.rackUsers.get(link.rack) ?? 0) + 1);
     }
+
+    // Wi-Fi routers: powered + Ethernet to a router or switch
+    for (const key of loaded) {
+      if (kindOf(key) !== "wifi_router") continue;
+      const p = parseKey(key);
+      let l = { online: false, type: "", kbps: 0, why: "No power.", ports: 0, used: 0 };
+      if (live.powered.get(key) === true) {
+        const r = takePort(key);
+        if (r.up) l = { online: true, type: r.up.type, kbps: r.up.kbps, rack: r.up.rack, why: "", ports: 0, used: 0 };
+        else l.why = r.why || "No Ethernet cable to an online Router or Switch.";
+      }
+      live.routerLink.set(key, l);
+      if (l.online) {
+        nextWifi.push({ key, dim: dimId, x: p.x + 0.5, y: p.y + 0.5, z: p.z + 0.5, radius: WIRED.wifiRadius, type: l.type, kbps: l.kbps, rack: l.rack });
+        now.wifi.add(key);
+      }
+    }
+
+    // charging docks
+    for (const key of loaded) if (kindOf(key) === "charging_dock") live.dockActive.set(key, live.powered.get(key) === true);
 
     // towers (every tier)
     const MODEMS = new Set(["modem"]);
@@ -579,14 +988,17 @@ export function solve() {
       const powered = live.powered.get(key) === true;
       const copper = walkLine(dim, p, ID.copperLine, MODEMS, MAST.maxLineRun);
       const fiber = walkLine(dim, p, ID.fiberCable, OLT, MAST.maxFiberRun);
-      const copperOk = t.backhaul.includes("copper") && copper.found.some((f) => live.modemOnline.get(f.key));
-      const fiberOk = t.backhaul.includes("fiber") && fiber.found.some((f) => live.oltOnline.get(f.key));
+      const copperModem = t.backhaul.includes("copper") ? copper.found.find((f) => live.modemOnline.get(f.key)) : undefined;
+      const fiberOlt = t.backhaul.includes("fiber") ? fiber.found.find((f) => live.oltOnline.get(f.key)) : undefined;
+      const copperOk = !!copperModem;
+      const fiberOk = !!fiberOlt;
       const linked = copperOk || fiberOk;
       const online = st.complete && powered && linked && !n.outage;
       const endpoints = (t.backhaul.includes("copper") ? copper.found.length : 0) + (t.backhaul.includes("fiber") ? fiber.found.length : 0);
+      const rack = fiberOlt ? live.oltOnline.get(fiberOlt.key) : copperModem ? live.modemOnline.get(copperModem.key) : undefined;
       live.towerStatus.set(key, {
         complete: st.complete, powered, linked, online, outage: !!n.outage,
-        backhaul: fiberOk ? "fiber" : copperOk ? "copper" : "",
+        backhaul: fiberOk ? "fiber" : copperOk ? "copper" : "", rack,
         endpoints, copperOnly: !t.backhaul.includes("copper") && copper.found.length > 0 && fiber.found.length === 0,
         lineLength: fiberOk ? fiber.length : copper.length, modems: copper.found.length, olts: fiber.found.length,
       });
@@ -598,7 +1010,7 @@ export function solve() {
         }
       }
       if (online) {
-        nextTowers.push({ key, dim: dimId, x: p.x + 0.5, y: p.y + t.segments + 1.5, z: p.z + 0.5, range: t.range, gen: t.gen, tier: t.tier });
+        nextTowers.push({ key, dim: dimId, x: p.x + 0.5, y: p.y + t.segments + 1.5, z: p.z + 0.5, range: t.range, gen: t.gen, tier: t.tier, kbps: t.kbps, rack });
         now.towers.add(key);
       }
     }
@@ -613,12 +1025,18 @@ export function solve() {
       const lamp = lampFor(dim, key, n);
       if (lamp !== undefined) setState(b, "tc:lamp", lamp);
       if (live.burning.get(key)) now.burning.add(key);
+      if ((live.greenNow.get(key) ?? 0) > 0) now.green.add(key);
+      if (live.gridLinked.get(key)) now.grid.add(key);
       try { ambience(dim, key, n, p); } catch {}
     }
 
     // achievements for things that just came online (players nearby earn them)
     try {
       for (const k of now.burning) if (!prev.burning.has(k)) awardNear(dim, parseKey(k), "first_power");
+      for (const k of now.green) if (!prev.green.has(k)) { awardNear(dim, parseKey(k), "first_power"); awardNear(dim, parseKey(k), "clean_energy"); }
+      for (const k of now.grid) if (!prev.grid.has(k)) awardNear(dim, parseKey(k), "on_the_grid", 48);
+      for (const k of now.routers) if (!prev.routers.has(k)) awardNear(dim, parseKey(k), "home_network");
+      for (const k of now.wifi) if (!prev.wifi.has(k)) awardNear(dim, parseKey(k), "wireless");
       for (const k of now.racks) if (!prev.racks.has(k)) awardNear(dim, parseKey(k), "rack_online");
       for (const k of now.onts) if (!prev.onts.has(k)) awardNear(dim, parseKey(k), "fiber_lit");
       for (const k of now.towers) {
@@ -632,18 +1050,60 @@ export function solve() {
       for (const [ck, active] of live.chillerActive) {
         if (!active || parseKey(ck).dim !== dimId) continue;
         const cp = parseKey(ck);
-        const racks = racksOnlineHere.filter((rk) => {
-          const rp = parseKey(rk);
-          return Math.abs(rp.x - cp.x) <= COOLING.chillerRadius && Math.abs(rp.y - cp.y) <= COOLING.chillerRadius && Math.abs(rp.z - cp.z) <= COOLING.chillerRadius;
-        });
-        if (racks.length >= 3 && live.solves % 10 === 0) awardNear(dim, cp, "data_center");
+        const near = racksOnlineHere.filter((rk) => within(parseKey(rk), cp, COOLING.chillerRadius));
+        if (near.length >= 3 && live.solves % 10 === 0) awardNear(dim, cp, "data_center");
       }
     } catch {}
   }
 
-  prev.racks = now.racks; prev.towers = now.towers; prev.onts = now.onts; prev.burning = now.burning;
+  for (const k of Object.keys(prev)) prev[k] = now[k];
   live.towers = nextTowers;
+  live.wifi = nextWifi;
   live.capacity = capacity;
   live.solves++;
   if (byDim.size) markDirty(); // fuel, stored energy and heat changed
+}
+
+/**
+ * Speed (kbps) a user really gets: the link speed, shared with the other users of the
+ * same tower or Wi-Fi router, and capped by the serving rack's throughput.
+ * @param {number} linkKbps @param {number} sharers users on the same tower / Wi-Fi @param {string|undefined} rack
+ */
+export function effectiveKbps(linkKbps, sharers, rack) {
+  let k = linkKbps / Math.max(1, sharers);
+  if (rack) {
+    const cap = live.rackKbps.get(rack);
+    if (cap !== undefined) k = Math.min(k, cap / Math.max(1, live.rackUsers.get(rack) ?? 1));
+  }
+  return Math.max(1, Math.round(k));
+}
+
+export function fmtKbps(k) {
+  if (k >= 1000000) return `${(k / 1000000).toFixed(k >= 10000000 ? 0 : 1)} Gbps`;
+  if (k >= 1000) return `${(k / 1000).toFixed(k >= 10000 ? 0 : 1)} Mbps`;
+  return `${Math.round(k)} kbps`;
+}
+
+/** Draws the utility pole wires as a sagging line of particles near players. */
+export function drawWires() {
+  for (const w of live.wires) {
+    const dim = dimension(w.dim);
+    if (!dim) continue;
+    const mid = { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2, z: (w.a.z + w.b.z) / 2 };
+    let near;
+    try { near = dim.getPlayers({ location: mid, maxDistance: 48 }); } catch { continue; }
+    if (!near.length) continue;
+    const len = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y, w.b.z - w.a.z);
+    const steps = Math.max(2, Math.ceil(len / 0.5));
+    const sag = Math.min(1.6, len * 0.06);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const pos = {
+        x: w.a.x + (w.b.x - w.a.x) * t,
+        y: w.a.y + (w.b.y - w.a.y) * t - sag * 4 * t * (1 - t),
+        z: w.a.z + (w.b.z - w.a.z) * t,
+      };
+      try { dim.spawnParticle("tc:wire", pos); } catch {}
+    }
+  }
 }

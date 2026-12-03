@@ -1,0 +1,124 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "tc:air_conditioner",
+      "menu_category": {
+        "category": "items"
+      },
+      "states": {
+        "tc:lamp": [
+          0,
+          1,
+          2
+        ]
+      },
+      "traits": {
+        "minecraft:placement_direction": {
+          "enabled_states": [
+            "minecraft:cardinal_direction"
+          ],
+          "y_rotation_offset": 180
+        }
+      }
+    },
+    "components": {
+      "minecraft:display_name": "tile.tc.air_conditioner.name",
+      "minecraft:geometry": {
+        "identifier": "geometry.tc_air_conditioner",
+        "bone_visibility": {
+          "lamp_red": "q.block_state('tc:lamp') == 0",
+          "lamp_yellow": "q.block_state('tc:lamp') == 1",
+          "lamp_green": "q.block_state('tc:lamp') == 2"
+        }
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "tc_air_conditioner",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 3
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:map_color": "#6f757e",
+      "tc:node": {
+        "kind": "air_conditioner"
+      },
+      "tc:machine": {
+        "kind": "air_conditioner"
+      }
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'north'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'west'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'south'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:cardinal_direction') == 'east'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              -90,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 0",
+        "components": {
+          "minecraft:light_emission": 2
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 1",
+        "components": {
+          "minecraft:light_emission": 3
+        }
+      },
+      {
+        "condition": "q.block_state('tc:lamp') == 2",
+        "components": {
+          "minecraft:light_emission": 5
+        }
+      }
+    ]
+  }
+}

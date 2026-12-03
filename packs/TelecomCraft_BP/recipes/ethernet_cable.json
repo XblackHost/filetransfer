@@ -1,0 +1,33 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:ethernet_cable"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "BBB",
+      "CCC",
+      "BBB"
+    ],
+    "key": {
+      "B": {
+        "item": "minecraft:blue_dye"
+      },
+      "C": {
+        "item": "tc:copper_line"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:copper_line"
+      }
+    ],
+    "result": {
+      "item": "tc:ethernet_cable",
+      "count": 12
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:network_switch"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "EEE",
+      "IRI"
+    ],
+    "key": {
+      "E": {
+        "item": "tc:ethernet_cable"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "R": {
+        "item": "minecraft:repeater"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:ethernet_cable"
+      }
+    ],
+    "result": {
+      "item": "tc:network_switch",
+      "count": 1
+    }
+  }
+}

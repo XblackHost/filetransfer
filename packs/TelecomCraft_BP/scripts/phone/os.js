@@ -5,10 +5,12 @@ import { NETWORK_NAME, PHONE, VERSION, CODENAME } from "../config.js";
 import { clockText, dayNumber, fmtDuration } from "../lib/util.js";
 import { live } from "../net/sim.js";
 import { GUIDE_PAGES } from "../guide.js";
-import { screen, keyTone, showForm } from "./ui.js";
+import { fmtKbps } from "../net/sim.js";
+import { screen, keyTone, showForm, setKeypadDevice, keypadDeviceOf } from "./ui.js";
 import { phoneState, barsOf, genOf, tierNow } from "./signal.js";
 import {
   ensureNumber, getProfile, saveProfile, directory, onlinePlayer, normaliseNumber, nameForNumber, RINGTONES,
+  batteryOf, lineActive, deviceName,
 } from "./profile.js";
 import { inbox, sent, saveInbox, saveSent, unreadCount, sendSms } from "./sms.js";
 import { getCall, peerOf, startCall, answer, decline, hangup, say, callLog } from "./calls.js";
@@ -18,10 +20,15 @@ import { getCall, peerOf, startCall, answer, decline, hangup, say, callLog } fro
 
 const open = new Set();
 
-/** @param {import("@minecraft/server").Player} player */
-export async function openPhone(player) {
+/**
+ * Opens a keypad phone (Brick Phone or Flip Phone).
+ * @param {import("@minecraft/server").Player} player
+ * @param {"brick"|"flip"} [dev]
+ */
+export async function openPhone(player, dev = "brick") {
   if (open.has(player.id)) return;
   open.add(player.id);
+  setKeypadDevice(player, dev);
   try {
     ensureNumber(player);
     let next = () => entry(player);
@@ -36,8 +43,11 @@ export async function openPhone(player) {
   }
 }
 
+const isFlip = (player) => keypadDeviceOf(player) === "flip";
+
 function entry(player) {
-  if (getProfile(player).battery <= 0) return dead(player);
+  if (batteryOf(player, keypadDeviceOf(player)) <= 0) return dead(player);
+  if (!lineActive(player, keypadDeviceOf(player))) return noSim(player);
   const call = getCall(player);
   if (call) {
     if (call.status === "ringing") return call.bId === player.id ? incoming(player) : ringingOut(player);
@@ -59,7 +69,16 @@ function note(player, title, text, next) {
 async function dead(player) {
   await screen(player, {
     title: "Battery empty",
-    body: "The phone is off.\n\nHold it and use it on a powered Battery Bank to charge.",
+    body: "The phone is off.\n\nUse it on a powered Charging Dock or Battery Bank to charge it, or stand next to a Charging Dock.",
+    green: "", red: "Close",
+  });
+  return null;
+}
+
+async function noSim(player) {
+  await screen(player, {
+    title: "Insert SIM",
+    body: "No SIM card.\n\nCraft a SIM Card and use it to activate your line. Your number moves with you.",
     green: "", red: "Close",
   });
   return null;
@@ -78,7 +97,8 @@ async function home(player) {
     title: bars > 0 ? NETWORK_NAME : "No service",
     body: lines.join("\n"),
     green: "Dial", red: "Exit", digits: true,
-    items: [`Messages${unread ? ` (${unread})` : ""}`, "Contacts", `Call log${missed ? ` (${missed})` : ""}`, "Craftnet", "Settings", "Guide"],
+    items: [`Messages${unread ? ` (${unread})` : ""}`, "Contacts", `Call log${missed ? ` (${missed})` : ""}`, "Craftnet", "Settings", "Guide",
+      ...(isFlip(player) ? ["Maps", "Chat"] : [])],
   });
   switch (r.type) {
     case "green": return () => dialer(player, "", "call");
@@ -86,20 +106,21 @@ async function home(player) {
       keyTone(player, r.key);
       return () => dialer(player, r.key === "*" || r.key === "#" ? "" : r.key, "call");
     case "item":
-      return [() => messages(player), () => contacts(player), () => calls(player), () => craftnet(player), () => settings(player), () => guide(player)][r.index] ?? (() => home(player));
+      return [() => messages(player), () => contacts(player), () => calls(player), () => craftnet(player), () => settings(player), () => guide(player),
+        () => craftnet(player, "craft://maps"), () => craftnet(player, "craft://chat")][r.index] ?? (() => home(player));
     default: return null;
   }
 }
 
 /** Hook set by main.js so the phone can open the Craftnet browser without an import cycle. */
-let wapBrowser = async (player) => {};
+let wapBrowser = async (player, start) => {};
 export function setWapBrowser(fn) { wapBrowser = fn; }
 
-async function craftnet(player) {
+async function craftnet(player, start = "craft://home") {
   if (tierNow(player) < 2) {
     return note(player, "Craftnet", "No data service.\n\nCraftnet needs 3G or better: get near a Tier II Relay, Tier III Prism or Tier IV Spire.", () => home(player));
   }
-  await wapBrowser(player);
+  await wapBrowser(player, start);
   return () => home(player);
 }
 
@@ -380,14 +401,14 @@ async function settings(player) {
     saveProfile(player, prof);
     return () => settings(player);
   }
-  if (i === 2) return note(player, "My number", `${prof.number}\n\nBattery ${Math.round(prof.battery)}%`, () => settings(player));
+  if (i === 2) return note(player, "My number", `${prof.number}\n\nBattery ${Math.round(batteryOf(player, keypadDeviceOf(player)))}%`, () => settings(player));
   if (i === 3) {
     const st = phoneState.get(player.id);
     const d = st && Number.isFinite(st.distance) ? `${Math.round(st.distance)} blocks` : "none in range";
-    const body = `Network: ${st?.bars ? `${NETWORK_NAME} ${st.gen}` : "none"}\nSignal: ${st?.bars ?? 0}/5\nTower: ${d}\nTowers on air: ${live.towers.length}\nCall capacity: ${live.capacity}\nData: ${(st?.tier ?? 0) >= 2 ? "Craftnet WAP" : "needs 3G+"}`;
+    const body = `Network: ${st?.bars ? `${NETWORK_NAME} ${st.gen}` : "none"}\nSignal: ${st?.bars ?? 0}/5\nTower: ${d}\nTowers on air: ${live.towers.length}\nCall capacity: ${live.capacity}\nData: ${(st?.tier ?? 0) >= 2 ? `Craftnet WAP, ${fmtKbps(st?.kbps ?? 0)}` : "needs 3G+"}\nPhones on this tower: ${st?.mastKey ? live.towerUsers.get(st.mastKey) ?? 1 : 0}`;
     return note(player, "Network info", body, () => settings(player));
   }
-  return note(player, "About", `Brick Phone\nTelecom Craft ${VERSION}\n"${CODENAME}"`, () => settings(player));
+  return note(player, "About", `${deviceName(keypadDeviceOf(player))}\nTelecom Craft ${VERSION}\n"${CODENAME}"`, () => settings(player));
 }
 
 async function guide(player) {

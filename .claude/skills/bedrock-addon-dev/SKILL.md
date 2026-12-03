@@ -68,6 +68,8 @@ To give a script form a custom look, override `server_form.json` and branch on t
 - Register every UI file in `ui/_ui_defs.json`.
 - Several skins can share the one override: add one branch per title prefix (`TCB:`/`TCK:` phone, `TCP:` PC browser), and hide the vanilla branch only when none of the prefixes match.
 - Fixed bars (toolbar, address bar, status bar) work best as fixed-index buttons whose text carries a marker (`tcnav:`, `tcurl:`, `tcsts:`). Labels show `(#form_button_text - 'marker')`, and the factory rows hide anything with a marker. The address bar is a real button, and clicking it opens a `ModalFormData` text field.
+- One skin can show device variants: add a character to the title payload (for example `TCB:s3b4f|...` where `f` = flip phone, `b` = brick) and toggle a second frame image with `('%.1s' * (#title_text - '%.8s' * #title_text)) = 'f'`. Re-render the frame art from the same generator with a different palette instead of recolouring pixels, which washes out labels.
+- A third skin (`TCS:` smartphone) can reuse the PC's fixed-index button scheme (0 back, 1 home, 2 status, rows from 3) with its own frame, so phone and PC behave alike for script code.
 - This replaces a shared vanilla screen, so it conflicts with any other add-on that overrides the same file. Say so in the README.
 
 ### JSON UI pitfalls that cost real debugging time
@@ -86,6 +88,9 @@ To give a script form a custom look, override `server_form.json` and branch on t
 
 - Every machine needs a visible state. A three-colour lamp (red = not connected or cannot run, yellow = connected but low voltage, running hot or incomplete, green = working) is cheap: put three small cubes in separate bones and drive `bone_visibility` from one block state (`tc:lamp`). Add a tool or UI that explains the exact reason for the colour.
 - Make working machines audible and visible: a 2 second seamless loop clip played every 2 seconds only when a player is within about 30 blocks (generator chug, rack hum), a periodic ping for a transmitter, a different buzz for a fault, and particles (smoke, sparks). Generate loop clips with integer cycles per second and cross-fade the seam.
+- Animate blocks without entities: put each animation frame in its own bone (for example rotor blades at 0/22.5/45/67.5 degrees), drive `bone_visibility` from a small integer state, and step that state from a `system.runInterval` only for loaded blocks near players.
+- Draw overhead wires between blocks with a custom particle (`minecraft:particle_appearance_billboard`, short lifetime) spawned along a sagging curve every second near players. It costs nothing when nobody is near and needs no entities.
+- Multi-block structures that "raise themselves" generalise well: describe each as {base block, segment block, top block, segment count}, and let one build routine copy the base's `minecraft:cardinal_direction` to the top.
 - Placed cables and wires must collide. Use `minecraft:collision_box` permutations that stretch the core box to full length along each connected axis, instead of `collision_box: false`.
 
 ## Asset pipeline: generate, preview, iterate

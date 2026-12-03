@@ -1,0 +1,42 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:flip_phone"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "GQG",
+      "IRI",
+      "IBI"
+    ],
+    "key": {
+      "G": {
+        "item": "minecraft:glass_pane"
+      },
+      "Q": {
+        "item": "minecraft:quartz"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "R": {
+        "item": "tc:redstone_cpu"
+      },
+      "B": {
+        "item": "minecraft:stone_button"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:redstone_cpu"
+      }
+    ],
+    "result": {
+      "item": "tc:flip_phone",
+      "count": 1
+    }
+  }
+}

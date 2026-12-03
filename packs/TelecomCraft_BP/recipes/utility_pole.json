@@ -1,0 +1,33 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:utility_pole"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "LCL",
+      " L ",
+      " L "
+    ],
+    "key": {
+      "L": {
+        "item": "minecraft:stripped_spruce_log"
+      },
+      "C": {
+        "item": "minecraft:copper_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:stripped_spruce_log"
+      }
+    ],
+    "result": {
+      "item": "tc:utility_pole",
+      "count": 2
+    }
+  }
+}

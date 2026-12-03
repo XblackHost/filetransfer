@@ -1,17 +1,88 @@
 // Author: HumanlyInfinite
-import { world } from "@minecraft/server";
-import { PHONE, POWER } from "../config.js";
+import { world, EquipmentSlot } from "@minecraft/server";
+import { PHONE, POWER, DEVICES, LAPTOP } from "../config.js";
 import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
-
-const PHONE_ID = "tc:brick_phone";
 
 const DEFAULT_PROFILE = {
   number: "",
-  battery: 100,
+  battery: 100, // Brick Phone
+  flipBattery: 100,
+  smartBattery: 100,
+  laptopBattery: 100,
+  sim: false, // a SIM card activates the line on Flip Phones and Smartphones
   ringtone: "classic",
   keyTones: true,
   missed: 0,
 };
+
+/** item id -> device id ("brick" | "flip" | "smart" | "laptop") */
+const DEVICE_BY_ITEM = { ...Object.fromEntries(Object.entries(DEVICES).map(([k, d]) => [d.item, k])), [LAPTOP.item]: "laptop" };
+const PHONE_ORDER = ["smart", "flip", "brick"];
+
+export function deviceOfItem(id) {
+  return id ? DEVICE_BY_ITEM[id] : undefined;
+}
+
+export function deviceName(dev) {
+  return dev === "laptop" ? "Laptop" : DEVICES[dev]?.name ?? "Phone";
+}
+
+function fieldOf(dev) {
+  return dev === "laptop" ? LAPTOP.field : DEVICES[dev]?.field ?? "battery";
+}
+
+/** Every Telecom Craft device the player carries. */
+export function ownedDevices(player) {
+  const out = new Set();
+  try {
+    const inv = player.getComponent("minecraft:inventory")?.container;
+    if (inv) {
+      for (let i = 0; i < inv.size; i++) {
+        const d = deviceOfItem(inv.getItem(i)?.typeId);
+        if (d) out.add(d);
+      }
+    }
+    const off = player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Offhand);
+    const d = deviceOfItem(off?.typeId);
+    if (d) out.add(d);
+  } catch {}
+  return out;
+}
+
+/**
+ * The phone that is "on the network" for this player: the phone in their hand,
+ * otherwise the best phone they carry (Smartphone > Flip > Brick).
+ * @returns {"brick"|"flip"|"smart"|undefined}
+ */
+export function activeDevice(player) {
+  try {
+    const held = deviceOfItem(player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand)?.typeId);
+    if (held && held !== "laptop") return /** @type {any} */ (held);
+  } catch {}
+  const own = ownedDevices(player);
+  return /** @type {any} */ (PHONE_ORDER.find((d) => own.has(d)));
+}
+
+/** Does the device have a working line? (Flip Phones and Smartphones need a SIM.) */
+/** @param {any} player @param {string|undefined} [dev] */
+export function lineActive(player, dev = activeDevice(player)) {
+  if (!dev) return false;
+  if (!DEVICES[dev]?.sim) return true;
+  return !!getProfile(player).sim;
+}
+
+/** @param {any} player @param {string|undefined} [dev] */
+export function batteryOf(player, dev = activeDevice(player)) {
+  if (!dev) return 0;
+  return getProfile(player)[fieldOf(dev)] ?? 100;
+}
+
+/** @param {any} player @param {string} dev @param {number} value */
+export function setBattery(player, dev, value) {
+  const prof = getProfile(player);
+  prof[fieldOf(dev)] = Math.max(0, Math.min(100, value));
+  saveProfile(player, prof);
+}
 
 export const RINGTONES = [
   { id: "classic", name: "Classic", sound: "tc.ring.classic" },
@@ -77,16 +148,9 @@ export function directory() {
   return Object.entries(db.dir).map(([number, e]) => ({ number, id: e.id, name: e.name }));
 }
 
-/** @param {import("@minecraft/server").Player} player */
+/** Carries a phone (any kind). @param {import("@minecraft/server").Player} player */
 export function hasPhone(player) {
-  try {
-    const inv = player.getComponent("minecraft:inventory")?.container;
-    if (!inv) return false;
-    for (let i = 0; i < inv.size; i++) {
-      if (inv.getItem(i)?.typeId === PHONE_ID) return true;
-    }
-  } catch {}
-  return false;
+  return !!activeDevice(player);
 }
 
 export function batteryIcon(pct) {
@@ -97,26 +161,31 @@ export function batteryIcon(pct) {
   return 0;
 }
 
-export function drainBattery(player, amount) {
-  const prof = getProfile(player);
-  const before = prof.battery;
-  prof.battery = Math.max(0, prof.battery - amount);
-  saveProfile(player, prof);
-  if (before > 10 && prof.battery <= 10) {
-    player.sendMessage("§e[Brick Phone] Battery low (10%). Charge it at a Battery Bank.");
+/** Drains the device's battery (phones scale it by how hungry the device is). */
+/** @param {any} player @param {number} amount @param {string|undefined} [dev] */
+export function drainBattery(player, amount, dev = activeDevice(player)) {
+  if (!dev) return 0;
+  const scaled = amount * (DEVICES[dev]?.drain ?? 1);
+  const before = batteryOf(player, dev);
+  const after = Math.max(0, before - scaled);
+  setBattery(player, dev, after);
+  const name = deviceName(dev);
+  if (before > 10 && after <= 10) {
+    player.sendMessage(`§e[${name}] Battery low (10%). Charge it at a Charging Dock or Battery Bank.`);
   }
-  if (before > 0 && prof.battery <= 0) {
-    player.sendMessage("§c[Brick Phone] Battery empty — the phone switched off.");
+  if (before > 0 && after <= 0) {
+    player.sendMessage(`§c[${name}] Battery empty — it switched off.`);
   }
-  return prof.battery;
+  return after;
 }
 
-/** Charges the player's phone from a Battery Bank node. */
-export function chargePhoneFromBank(player, node) {
-  const prof = getProfile(player);
-  const need = Math.floor(100 - prof.battery);
+/** Charges a device from a Battery Bank node. */
+/** @param {any} player @param {any} node @param {string} [dev] */
+export function chargePhoneFromBank(player, node, dev = activeDevice(player) ?? "brick") {
+  const need = Math.floor(100 - batteryOf(player, dev));
+  const name = deviceName(dev);
   if (need <= 0) {
-    player.onScreenDisplay.setActionBar("§aYour phone is already fully charged.");
+    player.onScreenDisplay.setActionBar(`§aYour ${name} is already fully charged.`);
     return;
   }
   const affordable = Math.floor(node.stored / POWER.chargeCostPerPercent);
@@ -126,9 +195,23 @@ export function chargePhoneFromBank(player, node) {
     return;
   }
   node.stored -= pct * POWER.chargeCostPerPercent;
-  prof.battery = Math.min(100, prof.battery + pct);
-  saveProfile(player, prof);
+  setBattery(player, dev, batteryOf(player, dev) + pct);
   markDirty();
   try { player.playSound("tc.connect", { volume: 0.7 }); } catch {}
-  player.onScreenDisplay.setActionBar(`§aPhone charged to ${Math.round(prof.battery)}%`);
+  player.onScreenDisplay.setActionBar(`§a${name} charged to ${Math.round(batteryOf(player, dev))}%`);
+}
+
+/** Charging Dock: adds `pct` to every device the player carries. Returns true if anything charged. */
+export function chargeCarried(player, pct) {
+  const own = ownedDevices(player);
+  if (!own.size) return false;
+  const prof = getProfile(player);
+  let any = false;
+  for (const d of own) {
+    const f = fieldOf(d);
+    const v = prof[f] ?? 100;
+    if (v < 100) { prof[f] = Math.min(100, v + pct); any = true; }
+  }
+  if (any) saveProfile(player, prof);
+  return any;
 }

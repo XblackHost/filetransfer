@@ -2,6 +2,7 @@
   "ui_defs": [
     "ui/tc_brick.json",
     "ui/tc_pc.json",
+    "ui/tc_smart.json",
     "ui/server_form.json"
   ]
 }

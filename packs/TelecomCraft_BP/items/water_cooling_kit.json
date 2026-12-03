@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tc:water_cooling_kit",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "tc_water_cooling_kit",
+      "minecraft:display_name": {
+        "value": "item.tc.water_cooling_kit.name"
+      },
+      "minecraft:max_stack_size": 16
+    }
+  }
+}

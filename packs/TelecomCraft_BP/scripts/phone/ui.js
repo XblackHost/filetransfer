@@ -2,10 +2,11 @@
 import { system } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { barsOf } from "./signal.js";
-import { getProfile, batteryIcon } from "./profile.js";
+import { getProfile, batteryIcon, batteryOf } from "./profile.js";
 
-// The Brick Phone UI (RP ui/tc_brick.json) is picked by the form title.
-// Title format: "TCB:s<bars>b<battery>|<screen title>"  (TCK: = dial layout)
+// The Brick Phone / Flip Phone UI (RP ui/tc_brick.json) is picked by the form title.
+// Title format: "TCB:s<bars>b<battery><device>|<screen title>"  (TCK: = dial layout)
+// device: "b" = Brick Phone frame, "f" = Flip Phone frame. The prefix is always 10 characters.
 // Buttons: 0 = red END key, 1 = green CALL key, 2-13 = the 12 keypad keys
 // (live on every screen), 14+ = LCD menu rows. Fixed buttons carry the
 // HIDE marker so the LCD list skips them. The marker must be plain letters:
@@ -14,10 +15,16 @@ import { getProfile, batteryIcon } from "./profile.js";
 const HIDE = "tckey:";
 export const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
+/** playerId -> "brick" | "flip": which keypad phone is open (picks the frame and battery). */
+const keypadDevice = new Map();
+export function setKeypadDevice(player, dev) { keypadDevice.set(player.id, dev); }
+export function keypadDeviceOf(player) { return keypadDevice.get(player.id) ?? "brick"; }
+
 function title(layout, player, text) {
+  const dev = keypadDeviceOf(player);
   const bars = Math.max(0, Math.min(5, barsOf(player)));
-  const bat = batteryIcon(getProfile(player).battery);
-  return `${layout === "K" ? "TCK" : "TCB"}:s${bars}b${bat}|${text}`;
+  const bat = batteryIcon(batteryOf(player, dev));
+  return `${layout === "K" ? "TCK" : "TCB"}:s${bars}b${bat}${dev === "flip" ? "f" : "b"}|${text}`;
 }
 
 /** Shows a form, waiting politely if the player has another screen open. */

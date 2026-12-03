@@ -1,0 +1,38 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:network_card"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "EGE",
+      "QRQ"
+    ],
+    "key": {
+      "E": {
+        "item": "tc:ethernet_cable"
+      },
+      "G": {
+        "item": "minecraft:gold_ingot"
+      },
+      "Q": {
+        "item": "minecraft:quartz"
+      },
+      "R": {
+        "item": "tc:redstone_cpu"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:ethernet_cable"
+      }
+    ],
+    "result": {
+      "item": "tc:network_card",
+      "count": 1
+    }
+  }
+}

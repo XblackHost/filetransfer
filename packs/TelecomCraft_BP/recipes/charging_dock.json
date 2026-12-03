@@ -1,0 +1,38 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:charging_dock"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "GCG",
+      "IRI"
+    ],
+    "key": {
+      "G": {
+        "item": "minecraft:glass_pane"
+      },
+      "C": {
+        "item": "minecraft:copper_block"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "R": {
+        "item": "minecraft:redstone_block"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:copper_block"
+      }
+    ],
+    "result": {
+      "item": "tc:charging_dock",
+      "count": 1
+    }
+  }
+}

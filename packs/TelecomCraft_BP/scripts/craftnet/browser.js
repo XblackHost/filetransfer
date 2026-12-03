@@ -1,13 +1,16 @@
 // Author: HumanlyInfinite
-// Craftnet browser: the same sites render on a Desktop PC (retro CRT browser skin,
-// RP ui/tc_pc.json) and, in text-only WAP form, on a Brick Phone with 3G or better.
+// Craftnet browser: the same sites render on a Desktop PC or Laptop (retro CRT browser skin,
+// RP ui/tc_pc.json), on a Smartphone (touch skin, RP ui/tc_smart.json) and, in text-only
+// WAP form, on a Brick or Flip Phone with 3G or better.
 import { system } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
-import { PAGE_MB, NETWORK_NAME } from "../config.js";
-import { live } from "../net/sim.js";
+import { PAGE_MB, PAGE_KB, NETWORK_NAME, LAPTOP } from "../config.js";
+import { live, effectiveKbps, fmtKbps } from "../net/sim.js";
 import { getNode } from "../net/registry.js";
 import { showForm, screen } from "../phone/ui.js";
-import { tierNow, genOf } from "../phone/signal.js";
+import { tierNow, genOf, phoneState, wifiAt } from "../phone/signal.js";
+import { smartScreen } from "../phone/smart.js";
+import { batteryOf, setBattery } from "../phone/profile.js";
 import { award } from "../achievements.js";
 import { planOf, dataLeft, useData, balance, fmtCr, fmtMb } from "./economy.js";
 import { route, FREE_SITES } from "./sites.js";
@@ -24,7 +27,7 @@ const STS = "tcsts:";
 /**
  * @typedef {{label:string, url?:string, run?:(player:any, ctx:Ctx)=>Promise<string|undefined|void>}} Link
  * @typedef {{title:string, body?:string, links?:Link[]}} Page
- * @typedef {{device:"pc"|"phone", pcKey?:string, conn:string, history:string[]}} Ctx
+ * @typedef {{device:"pc"|"phone"|"smart"|"laptop", pcKey?:string, conn:string, kbps:number, rack?:string, history:string[]}} Ctx
  */
 
 const open = new Set();
@@ -37,30 +40,86 @@ export function normaliseUrl(raw) {
   return u.replace(/\/+$/, "") || "craft://home";
 }
 
-/** What is this device connected through right now? "" = offline. */
+/**
+ * What is this device connected through right now, how fast, and which rack serves it?
+ * conn "" = offline.
+ */
 function connection(player, ctx) {
+  ctx.kbps = 0;
+  ctx.rack = undefined;
   if (ctx.device === "pc") {
     if (!ctx.pcKey || !getNode(ctx.pcKey)) return "";
     const link = live.pcLink.get(ctx.pcKey);
-    return link?.online ? link.type : "";
+    if (!link?.online) return "";
+    ctx.kbps = effectiveKbps(link.kbps, 1, link.rack);
+    ctx.rack = link.rack;
+    return link.type;
   }
-  return tierNow(player) >= 2 ? "wap" : "";
+  if (ctx.device === "laptop") {
+    if (batteryOf(player, "laptop") <= 0) return "";
+    const w = wifiAt(player.dimension.id, player.getHeadLocation());
+    if (!w) return "";
+    ctx.kbps = effectiveKbps(w.kbps, (live.wifiUsers.get(w.key) ?? 0) + 1, w.rack);
+    ctx.rack = w.rack;
+    return "wifi";
+  }
+  const st = phoneState.get(player.id);
+  if (ctx.device === "smart") {
+    if (st?.wifi) {
+      ctx.kbps = st.wifi.kbps;
+      ctx.rack = live.wifi.find((w) => w.key === st.wifi.key)?.rack;
+      return "wifi";
+    }
+    if (tierNow(player) >= 2) { ctx.kbps = st?.kbps ?? 0; ctx.rack = st?.rack; return "mobile"; }
+    return "";
+  }
+  if (tierNow(player) >= 2) { ctx.kbps = st?.kbps ?? 0; ctx.rack = st?.rack; return "wap"; }
+  return "";
 }
 
-function connLabel(conn, player) {
-  if (conn === "fiber") return "Fiber 1 Gbps";
-  if (conn === "dsl") return "DSL 2 Mbps";
-  if (conn === "wap") return `${NETWORK_NAME} ${genOf(player)} WAP`;
-  return "Offline";
+const CONN_NAME = { fiber: "Fiber", cable: "Cable", dsl: "DSL", wifi: "Wi-Fi" };
+
+function connLabel(ctx, player) {
+  if (!ctx.conn) return "Offline";
+  if (ctx.conn === "wap") return `${NETWORK_NAME} ${genOf(player)} WAP ${fmtKbps(ctx.kbps)}`;
+  if (ctx.conn === "mobile") return `${NETWORK_NAME} ${genOf(player)} ${fmtKbps(ctx.kbps)}`;
+  return `${CONN_NAME[ctx.conn] ?? ctx.conn} ${fmtKbps(ctx.kbps)}`;
 }
 
 function statusBar(player, ctx) {
   const plan = planOf(player.id);
   const left = dataLeft(player.id);
-  return `${connLabel(ctx.conn, player)}  |  ${plan.name}: ${fmtMb(left)} left  |  ${fmtCr(balance(player.id))}`;
+  const bat = ctx.device === "laptop" ? `  |  Battery ${Math.round(batteryOf(player, "laptop"))}%` : "";
+  return `${connLabel(ctx, player)}  |  ${plan.name}: ${fmtMb(left)} left  |  ${fmtCr(balance(player.id))}${bat}`;
+}
+
+/** Slow links take a moment to load a page (up to PAGE_KB.maxDelay seconds). */
+async function pageDelay(player, ctx, url) {
+  if (!ctx.kbps) return;
+  const secs = Math.min(PAGE_KB.maxDelay, (PAGE_KB.size * 8) / ctx.kbps);
+  if (secs < 0.3) return;
+  try { player.onScreenDisplay.setActionBar(`§7Loading ${url.replace("craft://", "")}... §8(${fmtKbps(ctx.kbps)})`); } catch {}
+  await new Promise((r) => system.runTimeout(() => r(undefined), Math.round(secs * 20)));
 }
 
 function offlinePage(player, ctx) {
+  if (ctx.device === "laptop") {
+    const dead = batteryOf(player, "laptop") <= 0;
+    return {
+      title: dead ? "Battery empty" : "No Wi-Fi",
+      body: dead
+        ? "The laptop's battery is empty. Charge it on a powered Charging Dock (use it on the dock, or stand next to one)."
+        : "The laptop only connects over Wi-Fi.\n\nStand within 24 blocks of a powered Wi-Fi Router that has an Ethernet cable to an online Router.",
+      links: [{ label: "Try again", url: "" }],
+    };
+  }
+  if (ctx.device === "smart") {
+    return {
+      title: "No connection",
+      body: "No Wi-Fi and no mobile data.\n\nGet in range of a Wi-Fi Router, or near a 3G, 4G or 5G tower. Check that your SIM is active.",
+      links: [{ label: "Try again", url: "" }],
+    };
+  }
   if (ctx.device === "pc") {
     const why = ctx.pcKey ? live.pcLink.get(ctx.pcKey)?.why : "";
     return {
@@ -92,6 +151,10 @@ async function load(player, ctx, url, charge) {
   const site = url.slice("craft://".length).split(/[/?]/)[0];
   if (charge && !FREE_SITES.has(site)) {
     if (!useData(player.id, PAGE_MB[ctx.conn] ?? 1)) return cappedPage(player);
+  }
+  if (charge) {
+    await pageDelay(player, ctx, url);
+    if (ctx.device === "laptop") setBattery(player, "laptop", batteryOf(player, "laptop") - LAPTOP.drainPerPage);
   }
   award(player, "first_page");
   try {
@@ -138,6 +201,21 @@ async function renderPhone(player, ctx, url, page) {
   return { type: "reload" };
 }
 
+async function renderSmart(player, ctx, url, page) {
+  const links = page.links ?? [];
+  const r = await smartScreen(player, {
+    title: page.title.slice(0, 32),
+    body: page.body ?? "",
+    items: [`Address: ${url}`, ...links.map((l) => l.label)],
+  });
+  if (r.type === "close") return { type: "close" };
+  if (r.type === "back") return { type: "back" };
+  if (r.type === "home") return { type: "home" };
+  if (r.index < 0) return { type: "reload" };
+  if (r.index === 0) return { type: "address" };
+  return { type: "link", link: links[r.index - 1] };
+}
+
 async function askAddress(player, current) {
   const form = new ModalFormData().title("Go to address").textField("Craftnet address", "craft://market", { defaultValue: current });
   const res = await showForm(player, form);
@@ -151,28 +229,30 @@ async function askAddress(player, current) {
 
 /**
  * @param {import("@minecraft/server").Player} player
- * @param {{device:"pc"|"phone", pcKey?:string, start?:string}} opts
+ * @param {{device:"pc"|"phone"|"smart"|"laptop", pcKey?:string, start?:string}} opts
  */
 export async function openBrowser(player, opts) {
   if (open.has(player.id)) return;
   open.add(player.id);
   /** @type {Ctx} */
-  const ctx = { device: opts.device, pcKey: opts.pcKey, conn: "", history: [] };
+  const ctx = { device: opts.device, pcKey: opts.pcKey, conn: "", kbps: 0, history: [] };
   let url = normaliseUrl(opts.start ?? "craft://home");
   try {
     if (ctx.device === "pc") {
       try { player.playSound(live.pcLink.get(ctx.pcKey ?? "")?.type === "dsl" ? "tc.dialup" : "tc.pc_boot", { volume: 0.8 }); } catch {}
+    } else if (ctx.device === "laptop") {
+      try { player.playSound("tc.pc_boot", { volume: 0.6, pitch: 1.2 }); } catch {}
     }
     let charge = true;
     for (let i = 0; i < 400 && player.isValid; i++) {
       const page = await load(player, ctx, url, charge);
       charge = false; // re-showing the same page (after an action) is free
-      const render = ctx.device === "pc" ? renderPc : renderPhone;
+      const render = ctx.device === "pc" || ctx.device === "laptop" ? renderPc : ctx.device === "smart" ? renderSmart : renderPhone;
       const act = await render(player, ctx, url, page);
       if (act.type === "close") break;
       if (act.type === "back") {
         if (!ctx.history.length) {
-          if (ctx.device === "phone") break;
+          if (ctx.device === "phone" || ctx.device === "smart") break;
           continue;
         }
         url = /** @type {string} */ (ctx.history.pop());

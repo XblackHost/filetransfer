@@ -1,0 +1,42 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:wind_turbine"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "WIW",
+      " B ",
+      "SGS"
+    ],
+    "key": {
+      "W": {
+        "item": "minecraft:white_wool"
+      },
+      "I": {
+        "item": "minecraft:iron_block"
+      },
+      "B": {
+        "item": "tc:battery_bank"
+      },
+      "S": {
+        "item": "minecraft:smooth_stone"
+      },
+      "G": {
+        "item": "minecraft:gold_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:battery_bank"
+      }
+    ],
+    "result": {
+      "item": "tc:wind_turbine",
+      "count": 1
+    }
+  }
+}

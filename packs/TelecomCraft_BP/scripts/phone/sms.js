@@ -5,7 +5,7 @@ import { PHONE } from "../config.js";
 import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
 import { clockText, dayNumber, cleanText } from "../lib/util.js";
 import { barsOf } from "./signal.js";
-import { getProfile, findByNumber, onlinePlayer, drainBattery, hasPhone, RINGTONES } from "./profile.js";
+import { getProfile, findByNumber, onlinePlayer, drainBattery, hasPhone, batteryOf, lineActive, RINGTONES } from "./profile.js";
 
 /** @param {import("@minecraft/server").Player} player */
 export function inbox(player) {
@@ -25,7 +25,7 @@ export function unreadCount(player) {
 }
 
 function canReceive(player) {
-  return hasPhone(player) && getProfile(player).battery > 0 && barsOf(player) > 0;
+  return hasPhone(player) && batteryOf(player) > 0 && barsOf(player) > 0;
 }
 
 /**
@@ -37,7 +37,8 @@ export function sendSms(player, toNumber, rawText) {
   const text = cleanText(rawText).slice(0, PHONE.smsMaxLength);
   if (!text) return { ok: false, reason: "The message is empty." };
   const me = getProfile(player);
-  if (me.battery <= 0) return { ok: false, reason: "Battery empty." };
+  if (batteryOf(player) <= 0) return { ok: false, reason: "Battery empty." };
+  if (!lineActive(player)) return { ok: false, reason: "No SIM. Use a SIM Card to activate your line." };
   if (barsOf(player) <= 0) return { ok: false, reason: "No service. Move closer to a tower." };
   const target = findByNumber(toNumber);
   if (!target) return { ok: false, reason: `${toNumber} is not in service.` };

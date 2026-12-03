@@ -319,6 +319,12 @@ def model_cable(kind: str) -> Model:
     elif kind == "fiber":
         m = Model("geometry.tc_fiber_cable")
         lo, s, body, stripe, cond = 7, 2, rgb("e8c21e"), None, rgb("ff9a3d")
+    elif kind == "coax":
+        m = Model("geometry.tc_coax_cable")
+        lo, s, body, stripe, cond = 7, 2, rgb("1e2024"), rgb("d8d8d0"), COPPER_L
+    elif kind == "ethernet":
+        m = Model("geometry.tc_ethernet_cable")
+        lo, s, body, stripe, cond = 7, 2, rgb("3b82e0"), None, rgb("e0b64a")
     else:
         m = Model("geometry.tc_copper_line")
         lo, s, body, stripe, cond = 7, 2, COPPER, None, COPPER_L
@@ -331,6 +337,12 @@ def model_cable(kind: str) -> Model:
             c.frame(0, 0, c.w, c.h, STEEL_D)
         elif kind == "fiber":
             c.noise(rgb("3b7fd8"), 0.04)  # blue SC connector body
+        elif kind == "coax":
+            c.noise(rgb("c9a54a"), 0.05)  # brass F connector
+            c.frame(0, 0, c.w, c.h, rgb("8a6f2a"))
+        elif kind == "ethernet":
+            c.noise(rgb("d9e4ec"), 0.03)  # clear RJ45 plug
+            c.hline(0, 0, c.w, rgb("e0b64a"))
         else:
             c.noise(rgb("e9e2d0"), 0.04)  # ceramic insulator knot
 
@@ -1197,7 +1209,8 @@ def build_bp_blocks():
                perms=[{"condition": f"q.block_state('tc:level') == {i}", "components": mat(f"tc_battery_bank_{i}")} for i in range(1, 5)])
     sides = ["north", "south", "east", "west", "up", "down"]
     cable_states = {f"tc:{s}": [False, True] for s in sides}
-    for ident, kind in (("power_cable", "power_cable"), ("copper_line", "copper_line"), ("fiber_cable", "fiber_cable")):
+    for ident, kind in (("power_cable", "power_cable"), ("copper_line", "copper_line"), ("fiber_cable", "fiber_cable"),
+                        ("coax_cable", "coax_cable"), ("ethernet_cable", "ethernet_cable")):
         geo = {"identifier": f"geometry.tc_{ident}",
                "bone_visibility": {"core": True, **{s: f"q.block_state('tc:{s}')" for s in sides}}}
         core = box(5, 5, 5, 6, 6, 6)
@@ -1242,6 +1255,43 @@ def build_bp_blocks():
     block_json("desktop_pc", pc_geo, "tc_desktop_pc", kind="desktop_pc", hardness=1.5, rotate=True, interact=True, lamp=True,
                collision=box(1, 0, 1, 14, 10, 13), selection=box(1, 0, 1, 14, 10, 13))
 
+    # ---- Beta content: home networking ------------------------------------------
+    block_json("router", "geometry.tc_router", "tc_router", kind="router", hardness=1, rotate=True, interact=True, lamp=True,
+               collision=box(2, 0, 4, 12, 4, 8), selection=box(2, 0, 3, 12, 8, 9))
+    block_json("network_switch", "geometry.tc_network_switch", "tc_network_switch", kind="network_switch", hardness=1, rotate=True,
+               interact=True, lamp=True, collision=box(1, 0, 4, 14, 3, 9), selection=box(1, 0, 4, 14, 4, 9))
+    block_json("repeater", "geometry.tc_repeater", "tc_repeater", kind="repeater", hardness=1, interact=True, lamp=True,
+               collision=box(4, 4, 4, 8, 8, 8), selection=box(3, 3, 3, 10, 10, 10))
+    block_json("wifi_router", "geometry.tc_wifi_router", "tc_wifi_router", kind="wifi_router", hardness=1, rotate=True, interact=True,
+               lamp=True, collision=box(3, 0, 5, 10, 3, 7), selection=box(3, 0, 4, 10, 12, 8))
+    block_json("charging_dock", "geometry.tc_charging_dock", "tc_charging_dock", kind="charging_dock", hardness=1, rotate=True,
+               interact=True, lamp=True, collision=box(2, 0, 3, 12, 2, 10), selection=box(2, 0, 3, 12, 9, 10), light=4)
+    # ---- green power and the grid -------------------------------------------------
+    block_json("wind_turbine", "geometry.tc_wind_turbine", "tc_wind_turbine", kind="wind_turbine", hardness=3, rotate=True,
+               interact=True, lamp=True, render="alpha_test")
+    block_json("wind_pole", "geometry.tc_wind_pole", "tc_wind_pole", kind="mast_part", hardness=3, collision=box(5, 0, 5, 6, 16, 6),
+               selection=box(5, 0, 5, 6, 16, 6), menu=False, loot="loot_tables/tc/empty.json")
+    rotor_geo = {"identifier": "geometry.tc_wind_head", "bone_visibility": dict(R_BETA.ROTOR_BONES)}
+    block_json("wind_head", rotor_geo, "tc_wind_head", kind="mast_part", hardness=3, collision=box(4, 0, 3, 8, 16, 12),
+               selection=box(4, 0, 2, 8, 16, 13), menu=False, loot="loot_tables/tc/empty.json", rotate=True, render="alpha_test",
+               states={"tc:angle": [0, 1, 2, 3]})
+    block_json("hydro_turbine", "geometry.tc_hydro_turbine", "tc_hydro_turbine", kind="hydro_turbine", hardness=3, rotate=True,
+               interact=True, lamp=True)
+    block_json("utility_pole", "geometry.tc_utility_pole", "tc_utility_pole", kind="utility_pole", hardness=2, interact=True,
+               lamp=True, collision=box(4, 0, 4, 8, 16, 8), selection=box(4, 0, 4, 8, 16, 8))
+    block_json("pole_segment", "geometry.tc_pole_segment", "tc_pole_segment", kind="mast_part", hardness=2,
+               collision=box(6, 0, 6, 4, 16, 4), selection=box(5, 0, 5, 6, 16, 6), menu=False, loot="loot_tables/tc/empty.json")
+    block_json("pole_top", "geometry.tc_pole_top", "tc_pole_top", kind="mast_part", hardness=2, rotate=True,
+               collision=box(6, 0, 6, 4, 14, 4), selection=box(0, 0, 6, 16, 14, 4), menu=False, loot="loot_tables/tc/empty.json")
+    block_json("transformer", "geometry.tc_transformer", "tc_transformer", kind="transformer", hardness=3, rotate=True,
+               interact=True, lamp=True, collision=box(1, 0, 3, 14, 11, 10), selection=box(0, 0, 3, 16, 13, 10))
+    breaker_geo = {"identifier": "geometry.tc_breaker", "bone_visibility": dict(R_BETA.BREAKER_BONES)}
+    block_json("breaker", breaker_geo, "tc_breaker", kind="breaker", hardness=2, rotate=True, interact=True, lamp=True,
+               states={"tc:closed": [True, False]}, collision=box(3, 0, 4, 10, 13, 8), selection=box(3, 0, 4, 10, 13, 8))
+    # ---- cooling ----------------------------------------------------------------------
+    block_json("air_conditioner", "geometry.tc_air_conditioner", "tc_air_conditioner", kind="air_conditioner", hardness=3,
+               rotate=True, interact=True, lamp=True)
+
 
 def item_json(ident, icon_name, stack=64, equipped=False, extra=None, category="items"):
     comps = {
@@ -1267,6 +1317,12 @@ def build_bp_items():
     item_json("cooling_fan", "tc_cooling_fan", 16)
     item_json("telecom_manual", "tc_telecom_manual", 1)
     item_json("repair_kit", "tc_repair_kit", 16)
+    item_json("flip_phone", "tc_flip_phone", 1, True, category="equipment")
+    item_json("smartphone", "tc_smartphone", 1, True, category="equipment")
+    item_json("laptop", "tc_laptop", 1, True, category="equipment")
+    item_json("sim_card", "tc_sim_card", 16)
+    for part in ("gpu", "storage_drive", "psu", "network_card", "water_cooling_kit"):
+        item_json(part, f"tc_{part}", 16)
 
 
 def shaped(name, pattern, key, result, count=1, unlock=("minecraft:copper_ingot",)):
@@ -1308,6 +1364,30 @@ def build_bp_recipes():
     shaped("prism_base", ["APA", "FRF", "IDI"], {"A": "minecraft:amethyst_shard", "P": "tc:redstone_cpu", "F": "tc:fiber_cable", "R": "tc:relay_base", "I": "minecraft:iron_block", "D": "minecraft:diamond"}, "tc:prism_base", unlock=("tc:relay_base",))
     shaped("spire_base", ["QEQ", "FPF", "QNQ"], {"Q": "minecraft:quartz_block", "E": "minecraft:end_rod", "F": "tc:fiber_cable", "P": "tc:prism_base", "N": "minecraft:netherite_ingot"}, "tc:spire_base", unlock=("tc:prism_base",))
     shaped("repair_kit", ["ICI", "RWR"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "R": "minecraft:redstone", "W": "minecraft:white_wool"}, "tc:repair_kit", unlock=("minecraft:iron_ingot",))
+    # Beta content
+    shaped("coax_cable", ["KKK", "CIC", "KKK"], {"K": "minecraft:black_dye", "C": "minecraft:copper_ingot", "I": "minecraft:iron_nugget"}, "tc:coax_cable", 16, unlock=("minecraft:copper_ingot",))
+    shaped("ethernet_cable", ["BBB", "CCC", "BBB"], {"B": "minecraft:blue_dye", "C": "tc:copper_line"}, "tc:ethernet_cable", 12, unlock=("tc:copper_line",))
+    shaped("router", ["L L", "IRI", "IQI"], {"L": "minecraft:lightning_rod", "I": "minecraft:iron_ingot", "R": "tc:redstone_cpu", "Q": "minecraft:quartz"}, "tc:router", unlock=("tc:redstone_cpu",))
+    shaped("network_switch", ["EEE", "IRI"], {"E": "tc:ethernet_cable", "I": "minecraft:iron_ingot", "R": "minecraft:repeater"}, "tc:network_switch", unlock=("tc:ethernet_cable",))
+    shaped("repeater", ["IGI", "CRC", "IGI"], {"I": "minecraft:iron_nugget", "G": "minecraft:gold_ingot", "C": "minecraft:copper_ingot", "R": "minecraft:repeater"}, "tc:repeater", unlock=("minecraft:repeater",))
+    shaped("wifi_router", ["RRR", "QTQ", "IEI"], {"R": "minecraft:end_rod", "Q": "minecraft:quartz", "T": "tc:router", "I": "minecraft:iron_ingot", "E": "minecraft:ender_pearl"}, "tc:wifi_router", unlock=("tc:router",))
+    shaped("charging_dock", ["GCG", "IRI"], {"G": "minecraft:glass_pane", "C": "minecraft:copper_block", "I": "minecraft:iron_ingot", "R": "minecraft:redstone_block"}, "tc:charging_dock", unlock=("minecraft:copper_block",))
+    shaped("wind_turbine", ["WIW", " B ", "SGS"], {"W": "minecraft:white_wool", "I": "minecraft:iron_block", "B": "tc:battery_bank", "S": "minecraft:smooth_stone", "G": "minecraft:gold_ingot"}, "tc:wind_turbine", unlock=("tc:battery_bank",))
+    shaped("hydro_turbine", ["IBI", "PWP", "ICI"], {"I": "minecraft:iron_ingot", "B": "minecraft:bucket", "P": "minecraft:piston", "W": "minecraft:water_bucket", "C": "minecraft:copper_block"}, "tc:hydro_turbine", unlock=("minecraft:piston",))
+    shaped("utility_pole", ["LCL", " L ", " L "], {"L": "minecraft:stripped_spruce_log", "C": "minecraft:copper_ingot"}, "tc:utility_pole", 2, unlock=("minecraft:stripped_spruce_log",))
+    shaped("transformer", ["CIC", "IRI", "CIC"], {"C": "minecraft:copper_block", "I": "minecraft:iron_ingot", "R": "minecraft:redstone_block"}, "tc:transformer", unlock=("minecraft:copper_block",))
+    shaped("breaker", ["ILI", "ICI", "IRI"], {"I": "minecraft:iron_ingot", "L": "minecraft:lever", "C": "tc:power_cable", "R": "minecraft:redstone"}, "tc:breaker", unlock=("tc:power_cable",))
+    shaped("air_conditioner", ["IFI", "SPS", "IRI"], {"I": "minecraft:iron_ingot", "F": "tc:cooling_fan", "S": "minecraft:snow_block", "P": "minecraft:piston", "R": "minecraft:redstone_block"}, "tc:air_conditioner", unlock=("tc:cooling_fan",))
+    shaped("flip_phone", ["GQG", "IRI", "IBI"], {"G": "minecraft:glass_pane", "Q": "minecraft:quartz", "I": "minecraft:iron_ingot", "R": "tc:redstone_cpu", "B": "minecraft:stone_button"}, "tc:flip_phone", unlock=("tc:redstone_cpu",))
+    shaped("smartphone", ["GGG", "PRA", "ICI"], {"G": "minecraft:glass_pane", "P": "tc:redstone_cpu", "R": "tc:ram_stick", "A": "minecraft:amethyst_shard", "I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot"}, "tc:smartphone", unlock=("tc:ram_stick",))
+    shaped("laptop", ["GGG", "PRS", "III"], {"G": "minecraft:glass_pane", "P": "tc:redstone_cpu", "R": "tc:ram_stick", "S": "tc:storage_drive", "I": "minecraft:iron_ingot"}, "tc:laptop", unlock=("tc:storage_drive",))
+    shaped("sim_card", ["PG", "PP"], {"P": "minecraft:paper", "G": "minecraft:gold_nugget"}, "tc:sim_card", 2, unlock=("minecraft:gold_nugget",))
+    shaped("gpu", ["IFI", "RDR", "GGG"], {"I": "minecraft:iron_ingot", "F": "tc:cooling_fan", "R": "minecraft:redstone_block", "D": "minecraft:diamond", "G": "minecraft:gold_nugget"}, "tc:gpu", unlock=("minecraft:diamond",))
+    shaped("storage_drive", ["III", "IDI", "IRI"], {"I": "minecraft:iron_nugget", "D": "minecraft:music_disc_13", "R": "minecraft:redstone"}, "tc:storage_drive", unlock=("minecraft:iron_nugget",))
+    shaped("storage_drive_alt", ["IQI", "QRQ", "IQI"], {"I": "minecraft:iron_ingot", "Q": "minecraft:quartz", "R": "minecraft:redstone"}, "tc:storage_drive", unlock=("minecraft:quartz",))
+    shaped("psu", ["ICI", "FBF", "ICI"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "F": "tc:cooling_fan", "B": "minecraft:redstone_block"}, "tc:psu", unlock=("tc:cooling_fan",))
+    shaped("network_card", ["EGE", "QRQ"], {"E": "tc:ethernet_cable", "G": "minecraft:gold_ingot", "Q": "minecraft:quartz", "R": "tc:redstone_cpu"}, "tc:network_card", unlock=("tc:ethernet_cable",))
+    shaped("water_cooling_kit", ["CBC", "CPC", "III"], {"C": "minecraft:copper_ingot", "B": "minecraft:water_bucket", "P": "minecraft:piston", "I": "minecraft:iron_ingot"}, "tc:water_cooling_kit", unlock=("minecraft:water_bucket",))
 
 
 # ---------------------------------------------------------------------------
@@ -1345,6 +1425,24 @@ def build_rp():
         "ont": [("tc_ont", R.model_ont())],
         "chiller": [("tc_chiller", R.model_chiller())],
         "desktop_pc": [("tc_desktop_pc", R.model_desktop_pc())],
+        # Beta content
+        "coax_cable": [("tc_coax_cable", model_cable("coax"))],
+        "ethernet_cable": [("tc_ethernet_cable", model_cable("ethernet"))],
+        "router": [("tc_router", R_BETA.model_router())],
+        "network_switch": [("tc_network_switch", R_BETA.model_switch())],
+        "repeater": [("tc_repeater", R_BETA.model_repeater())],
+        "wifi_router": [("tc_wifi_router", R_BETA.model_wifi_router())],
+        "charging_dock": [("tc_charging_dock", R_BETA.model_charging_dock())],
+        "wind_turbine": [("tc_wind_turbine", R_BETA.model_wind_base())],
+        "wind_pole": [("tc_wind_pole", R_BETA.model_wind_pole())],
+        "wind_head": [("tc_wind_head", R_BETA.model_wind_head())],
+        "hydro_turbine": [("tc_hydro_turbine", R_BETA.model_hydro_turbine())],
+        "utility_pole": [("tc_utility_pole", R_BETA.model_pole_base())],
+        "pole_segment": [("tc_pole_segment", R_BETA.model_pole_segment())],
+        "pole_top": [("tc_pole_top", R_BETA.model_pole_top())],
+        "transformer": [("tc_transformer", R_BETA.model_transformer())],
+        "breaker": [("tc_breaker", R_BETA.model_breaker())],
+        "air_conditioner": [("tc_air_conditioner", R_BETA.model_air_conditioner())],
     }
     for name, variants in models.items():
         geo_written = False
@@ -1360,6 +1458,10 @@ def build_rp():
               "copper_line": "copper", "modem": "stone", "server_rack": "metal", "mast_base": "stone",
               "mast_segment": "metal", "mast_antenna": "metal", "fiber_cable": "cloth", "olt": "metal", "ont": "stone",
               "chiller": "metal", "desktop_pc": "stone",
+              "coax_cable": "cloth", "ethernet_cable": "cloth", "router": "stone", "network_switch": "metal", "repeater": "metal",
+              "wifi_router": "stone", "charging_dock": "stone", "wind_turbine": "stone", "wind_pole": "metal", "wind_head": "metal",
+              "hydro_turbine": "metal", "utility_pole": "wood", "pole_segment": "wood", "pole_top": "wood", "transformer": "metal",
+              "breaker": "metal", "air_conditioner": "metal",
               **{f"{t}_{p}": ("stone" if p == "base" else "metal") for t in ("relay", "prism", "spire") for p in ("base", "segment", "antenna")}}
     write_json(os.path.join(RP, "blocks.json"), {"format_version": [1, 1, 0], **{f"tc:{k}": {"sound": v} for k, v in sounds.items()}})
     write_json(os.path.join(RP, "textures", "terrain_texture.json"), {
@@ -1368,7 +1470,8 @@ def build_rp():
 
     # items
     icons = {"brick_phone": ic_brick_phone, "line_tester": ic_line_tester, "redstone_cpu": ic_cpu,
-             "ram_stick": ic_ram, "cooling_fan": ic_fan, "telecom_manual": ic_manual, "repair_kit": R.ic_repair_kit}
+             "ram_stick": ic_ram, "cooling_fan": ic_fan, "telecom_manual": ic_manual, "repair_kit": R.ic_repair_kit,
+             **R_BETA.ICONS}
     item_tex = {}
     for name, fn in icons.items():
         path = f"textures/items/tc/{name}"
@@ -1423,11 +1526,45 @@ def build_rp():
     for b in range(5):
         save_png(ui_battery(b), os.path.join(ui, f"battery_{b}.png"))
 
+    # Beta held devices: flip phone, smartphone, laptop
+    for name, (fn, fp, tp) in R_BETA.HELD.items():
+        write_attachable(name, fn(), fp, tp)
+
     R.build_pc_ui(RP)
+    R_BETA.build_ui(RP)
+    R_BETA.build_particles(RP)
     build_entities()
 
     save_png(pack_icon(), os.path.join(RP, "pack_icon.png"))
     save_png(pack_icon(), os.path.join(BP, "pack_icon.png"))
+
+
+def write_attachable(name, model, fp, tp):
+    """Held 3D model for a device item (same rig as the brick phone)."""
+    geo, img = model.build(atlas_w=64)
+    write_json(os.path.join(RP, "models", "entity", f"tc_{name}.geo.json"), geo)
+    save_png(img, os.path.join(RP, "textures", "models", "tc", f"{name}.png"))
+    write_json(os.path.join(RP, "attachables", f"{name}.json"), {
+        "format_version": "1.10.0",
+        "minecraft:attachable": {
+            "description": {
+                "identifier": f"tc:{name}",
+                "materials": {"default": "entity_alphatest", "enchanted": "entity_alphatest_glint"},
+                "textures": {"default": f"textures/models/tc/{name}", "enchanted": "textures/misc/enchanted_item_glint"},
+                "geometry": {"default": model.identifier},
+                "animations": {"first_person": f"animation.tc_{name}.first_person_hold",
+                               "third_person": f"animation.tc_{name}.third_person_hold"},
+                "scripts": {"animate": [{"first_person": "c.is_first_person"}, {"third_person": "!c.is_first_person"}]},
+                "render_controllers": ["controller.render.tc_brick_phone"],
+            }
+        }})
+    (fpos, frot, fs), (tpos, trot, ts) = fp, tp
+    write_json(os.path.join(RP, "animations", f"tc_{name}.animation.json"), {
+        "format_version": "1.10.0",
+        "animations": {
+            f"animation.tc_{name}.first_person_hold": {"loop": True, "bones": {"phone_body": {"position": fpos, "rotation": frot, "scale": [fs] * 3}}},
+            f"animation.tc_{name}.third_person_hold": {"loop": True, "bones": {"phone_body": {"position": tpos, "rotation": trot, "scale": [ts] * 3}}},
+        }})
 
 
 def build_entities():
@@ -1537,7 +1674,8 @@ def build_entities():
         }})
 
 
-import assets_release as R  # noqa: E402  (needs the helpers above)
+import assets_release as R
+import assets_beta as R_BETA  # noqa: E402  (needs the helpers above)
 
 if __name__ == "__main__":
     build_rp()

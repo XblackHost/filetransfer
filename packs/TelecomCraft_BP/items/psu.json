@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tc:psu",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "tc_psu",
+      "minecraft:display_name": {
+        "value": "item.tc.psu.name"
+      },
+      "minecraft:max_stack_size": 16
+    }
+  }
+}

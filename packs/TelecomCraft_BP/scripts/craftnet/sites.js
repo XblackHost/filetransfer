@@ -3,10 +3,10 @@
 //   { title, body, links: [{ label, url } | { label, run(player, ctx) -> address? }] }
 import { world } from "@minecraft/server";
 import { ModalFormData, MessageFormData } from "@minecraft/server-ui";
-import { NETWORK_NAME, PLANS, STORM, VERSION, CODENAME, ECONOMY } from "../config.js";
-import { db, markDirty } from "../lib/store.js";
+import { NETWORK_NAME, PLANS, STORM, VERSION, CODENAME, ECONOMY, RACK } from "../config.js";
+import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
 import { parseKey, posKey, clockText, dayNumber, blockAt, dimension, cleanText } from "../lib/util.js";
-import { live, tierOf } from "../net/sim.js";
+import { live, tierOf, fmtKbps } from "../net/sim.js";
 import { isTowerKind, NICE_NAME, TOWER_BY_KIND } from "../net/defs.js";
 import { GUIDE_PAGES } from "../guide.js";
 import { ACHIEVEMENTS, earned, award } from "../achievements.js";
@@ -66,6 +66,8 @@ export async function route(player, ctx, url) {
     case "noc": return noc(player);
     case "weather": return weather(player);
     case "achievements": return achievementsPage(player);
+    case "chat": return chat(player, arg);
+    case "maps": return maps(player, arg);
     default: {
       const s = db.sites?.[site];
       if (s) return userSite(player, site, s);
@@ -91,13 +93,15 @@ function home(player, ctx) {
     links: [
       { label: "Search Craftnet", run: searchPrompt },
       { label: `Mail${unread ? ` (${unread} new)` : ""}`, url: "craft://mail" },
+      { label: "Chat rooms", url: "craft://chat" },
+      { label: "Maps", url: "craft://maps" },
       { label: "Market (drone delivery)", url: "craft://market" },
       { label: "Bank", url: "craft://bank" },
       { label: "TeleCraft ISP: data plans", url: "craft://isp" },
       { label: "Network Operations Center", url: "craft://noc" },
       { label: "Weather", url: "craft://weather" },
       { label: "Sites directory", url: "craft://sites" },
-      ...(ctx.device === "pc" ? [{ label: "My site (publish)", url: "craft://my-site" }] : []),
+      ...(ctx.device === "pc" || ctx.device === "laptop" ? [{ label: "My site (publish)", url: "craft://my-site" }] : []),
       { label: "Telecom Wiki", url: "craft://wiki" },
       { label: "Achievements", url: "craft://achievements" },
     ],
@@ -220,7 +224,7 @@ async function compose(player, toId, subject = "") {
 // Market
 // ---------------------------------------------------------------------------
 
-const CAT_NAMES = { power: "Power", network: "Networking", towers: "Towers", computing: "Computing", supplies: "Supplies" };
+const CAT_NAMES = { power: "Power", network: "Networking", devices: "Devices", towers: "Towers", computing: "Computing", supplies: "Supplies" };
 
 function market(player, ctx, arg) {
   if (arg === "sell") return sellPage(player);
@@ -346,14 +350,24 @@ function siteOf(playerId) {
   return Object.entries(db.sites ?? {}).find(([, s]) => s.owner === playerId);
 }
 
+/** Storage on a rack: sites it can hold (3 per drive) and sites it holds now. */
+export function rackStorage(rackKey) {
+  const n = rackKey ? db.nodes[rackKey] : undefined;
+  const slots = (n?.storage ?? 0) * RACK.sitesPerDrive;
+  const used = Object.values(db.sites ?? {}).filter((s) => s.host === rackKey).length;
+  return { slots, used };
+}
+
 function mySite(player, ctx) {
   const mine = siteOf(player.id);
-  const host = ctx.pcKey ? live.pcLink.get(ctx.pcKey)?.rack : undefined;
+  const host = ctx.rack;
+  const st = rackStorage(host);
+  const space = host ? `\nHost rack storage: ${st.used} of ${st.slots} site(s) (${RACK.sitesPerDrive} per Storage Drive).` : "";
   return {
     title: "My Site",
-    body: mine
-      ? `Your site: craft://${mine[0]}\nTitle: ${mine[1].title}\nVisits: ${mine[1].visits ?? 0}\n\nIt is hosted on the Server Rack that serves this PC. If that rack goes offline, your site goes down too.`
-      : `Publish your own page on Craftnet!\n\nIt is hosted on the Server Rack that serves this PC${host ? "" : " (this PC has no rack right now)"}.`,
+    body: (mine
+      ? `Your site: craft://${mine[0]}\nTitle: ${mine[1].title}\nVisits: ${mine[1].visits ?? 0}\n\nIt is hosted on the Server Rack that serves this computer. If that rack goes offline, your site goes down too.`
+      : `Publish your own page on Craftnet!\n\nIt is hosted on the Server Rack that serves this computer${host ? "" : " (this computer has no rack right now)"}. The rack needs a Storage Drive.`) + space,
     links: [
       { label: mine ? "Edit my site" : "Create my site", run: (pl) => editSite(pl, ctx) },
       ...(mine ? [{ label: "View my site", url: `craft://${mine[0]}` }, { label: "Take my site down", run: async (pl) => {
@@ -364,7 +378,7 @@ function mySite(player, ctx) {
   };
 }
 
-const RESERVED = new Set(["home", "search", "wiki", "mail", "market", "bank", "isp", "sites", "my-site", "noc", "weather", "achievements"]);
+const RESERVED = new Set(["home", "search", "wiki", "mail", "market", "bank", "isp", "sites", "my-site", "noc", "weather", "achievements", "chat", "maps"]);
 
 async function editSite(player, ctx) {
   const mine = siteOf(player.id);
@@ -381,6 +395,15 @@ async function editSite(player, ctx) {
   if (!slug || RESERVED.has(slug)) { player.onScreenDisplay.setActionBar("§cPick another address."); return undefined; }
   const taken = db.sites?.[slug];
   if (taken && taken.owner !== player.id) { player.onScreenDisplay.setActionBar("§cThat address is taken."); return undefined; }
+  const host = ctx.rack ?? "";
+  if (!host) { player.onScreenDisplay.setActionBar("§cThis computer has no Server Rack behind it to host the site."); return undefined; }
+  if (!mine || mine[1].host !== host) {
+    const st = rackStorage(host);
+    if (st.used >= st.slots) {
+      player.onScreenDisplay.setActionBar(st.slots ? "§cThe host rack's storage is full. Install another Storage Drive." : "§cThe host rack has no Storage Drive. Install one to host sites.");
+      return undefined;
+    }
+  }
   db.sites ??= {};
   if (mine && mine[0] !== slug) delete db.sites[mine[0]];
   const link = v[7].trim();
@@ -389,7 +412,7 @@ async function editSite(player, ctx) {
     title: cleanText(v[1]).slice(0, 40) || slug,
     lines: v.slice(2, 7).map((x) => cleanText(x).slice(0, 200)).filter(Boolean),
     link: link ? link.toLowerCase() : "",
-    host: ctx.pcKey ? live.pcLink.get(ctx.pcKey)?.rack ?? "" : "",
+    host,
     updated: dayNumber(),
     visits: mine?.[1].visits ?? 0,
   };
@@ -445,6 +468,7 @@ function noc(player) {
       `${NETWORK_NAME} network status, day ${dayNumber()} ${clockText()}`,
       `Towers on air: ${live.towers.length} / ${towers.length}   Outages: ${outages}`,
       `Server racks online: ${racksOn} / ${racks}   Call capacity: ${live.capacity}   Calls now: ${activeCalls()}`,
+      `Wi-Fi routers on air: ${live.wifi.length}   Rack throughput: ${fmtKbps([...live.rackKbps.values()].reduce((a, b) => a + b, 0))}`,
       `Weather: ${live.thunder ? "THUNDERSTORM" : live.raining ? "Rain" : "Clear"}`,
       "",
       rows.length ? rows.map((r) => r.line).join("\n") : "No towers have been built yet.",
@@ -500,4 +524,131 @@ function achievementsPage(player) {
     body: `${n} of ${ACHIEVEMENTS.length} unlocked\n\n` + ACHIEVEMENTS.map((a) => `${got[a.id] ? "[X]" : "[ ]"} ${a.name} — ${a.how}`).join("\n"),
     links: [],
   };
+}
+
+// ---------------------------------------------------------------------------
+// Chat rooms
+// ---------------------------------------------------------------------------
+
+export const CHAT_ROOMS = { general: "General", trade: "Trade", help: "Help" };
+
+function room(id) {
+  db.chat ??= {};
+  return (db.chat[id] ??= []);
+}
+
+function chat(player, arg) {
+  const id = arg in CHAT_ROOMS ? arg : "";
+  if (!id) {
+    return {
+      title: "Craftnet Chat",
+      body: "Talk to everyone on the network. Players with a Flip Phone, Smartphone or Laptop see new posts as they arrive.",
+      links: Object.entries(CHAT_ROOMS).map(([k, name]) => {
+        const last = room(k)[room(k).length - 1];
+        return { label: `#${k} — ${name}${last ? ` (last: ${last.name})` : ""}`, url: `craft://chat/${k}` };
+      }),
+    };
+  }
+  const msgs = room(id).slice(-15);
+  return {
+    title: `#${id}`,
+    body: msgs.length ? msgs.map((m) => `[${m.time}] ${m.name}: ${m.text}`).join("\n") : "Nobody has said anything yet. Say hi!",
+    links: [
+      { label: "Post a message", run: (pl) => postChat(pl, id) },
+      { label: "Refresh", url: "" },
+      ...Object.keys(CHAT_ROOMS).filter((k) => k !== id).map((k) => ({ label: `Go to #${k}`, url: `craft://chat/${k}` })),
+    ],
+  };
+}
+
+const CHAT_DEVICES = new Set(["tc:flip_phone", "tc:smartphone", "tc:laptop"]);
+
+function carriesChatDevice(pl) {
+  try {
+    const inv = pl.getComponent("minecraft:inventory")?.container;
+    if (!inv) return false;
+    for (let i = 0; i < inv.size; i++) if (CHAT_DEVICES.has(inv.getItem(i)?.typeId ?? "")) return true;
+  } catch {}
+  return false;
+}
+
+async function postChat(player, id) {
+  const res = await ask(player, new ModalFormData().title(`Post in #${id}`).textField("Message", "Hello everyone!"));
+  const text = cleanText(String(res?.formValues?.[0] ?? "")).slice(0, 160);
+  if (!text) return undefined;
+  const r = room(id);
+  r.push({ id: player.id, name: player.name, text, day: dayNumber(), time: clockText() });
+  if (r.length > 40) r.splice(0, r.length - 40);
+  markDirty();
+  for (const pl of world.getAllPlayers()) {
+    if (pl.id === player.id || !carriesChatDevice(pl)) continue;
+    try { pl.sendMessage(`§b[#${id}] §f${player.name}: §7${text}`); } catch {}
+  }
+  return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Maps
+// ---------------------------------------------------------------------------
+
+function places(player) {
+  return /** @type {{name:string,x:number,y:number,z:number,dim:string}[]} */ (getPlayerJSON(player, "places", []));
+}
+
+function where(player, p) {
+  const me = player.location;
+  return `${Math.round(Math.hypot(p.x - me.x, p.z - me.z))}m ${bearing(me, p)}`;
+}
+
+function maps(player, arg) {
+  const me = player.location;
+  const dimId = player.dimension.id;
+  const near = (list, n = 5) => list.sort((a, b) => a.d - b.d).slice(0, n);
+  const towers = near(live.towers.filter((t) => t.dim === dimId).map((t) => ({ d: Math.hypot(t.x - me.x, t.z - me.z), line: `${t.gen} tower — ${where(player, t)} (range ${t.range})` })));
+  const wifi = near(live.wifi.filter((w) => w.dim === dimId).map((w) => ({ d: Math.hypot(w.x - me.x, w.z - me.z), line: `Wi-Fi (${w.type}) — ${where(player, w)}` })));
+  const docks = near(Object.keys(db.nodes).filter((k) => db.nodes[k].k === "charging_dock").map(parseKey).filter((p) => p.dim === dimId)
+    .map((p) => ({ d: Math.hypot(p.x - me.x, p.z - me.z), line: `Charging Dock — ${where(player, p)}${live.dockActive.get(posKey(p.dim, p)) ? "" : " (no power)"}` })));
+  let techs = [];
+  try {
+    techs = near(player.dimension.getEntities({ type: "tc:technician", location: me, maxDistance: 512 })
+      .map((e) => ({ d: Math.hypot(e.location.x - me.x, e.location.z - me.z), line: `Technician — ${where(player, e.location)}` })), 3);
+  } catch {}
+  const saved = places(player);
+  const section = (title, rows) => `${title}:\n${rows.length ? rows.map((r) => "  " + r.line).join("\n") : "  none nearby"}`;
+  return {
+    title: "Craftnet Maps",
+    body: [
+      `You are at ${Math.floor(me.x)}, ${Math.floor(me.y)}, ${Math.floor(me.z)} (${dimId.replace("minecraft:", "")})`,
+      "",
+      section("Towers on air", towers),
+      section("Wi-Fi", wifi),
+      section("Charging Docks", docks),
+      section("Technicians", techs),
+      "",
+      `Saved places:\n${saved.length ? saved.map((p) => `  ${p.name} — ${p.dim === dimId ? where(player, p) : p.dim.replace("minecraft:", "")} (${p.x}, ${p.y}, ${p.z})`).join("\n") : "  none yet"}`,
+    ].join("\n"),
+    links: [
+      { label: "Save this place", run: savePlace },
+      { label: "Refresh", url: "" },
+      ...saved.map((p, i) => ({ label: `Forget "${p.name}"`, run: async (pl) => {
+        const list = places(pl);
+        list.splice(i, 1);
+        setPlayerJSON(pl, "places", list);
+        return undefined;
+      } })),
+    ],
+  };
+}
+
+async function savePlace(player) {
+  const res = await ask(player, new ModalFormData().title("Save this place").textField("Name", "Home base"));
+  const name = cleanText(String(res?.formValues?.[0] ?? "")).slice(0, 24);
+  if (!name) return undefined;
+  const list = places(player);
+  const l = player.location;
+  list.push({ name, x: Math.floor(l.x), y: Math.floor(l.y), z: Math.floor(l.z), dim: player.dimension.id });
+  if (list.length > 12) list.shift();
+  setPlayerJSON(player, "places", list);
+  player.onScreenDisplay.setActionBar(`§aSaved "${name}".`);
+  return undefined;
 }

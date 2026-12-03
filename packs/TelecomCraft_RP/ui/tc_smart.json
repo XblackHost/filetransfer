@@ -1,0 +1,655 @@
+{
+  "namespace": "tc_smart",
+  "empty": {
+    "type": "panel",
+    "size": [
+      0,
+      0
+    ]
+  },
+  "smart_root": {
+    "type": "panel",
+    "size": [
+      150,
+      250
+    ],
+    "layer": 2,
+    "controls": [
+      {
+        "frame": {
+          "type": "image",
+          "texture": "textures/ui/tc_smart/frame",
+          "size": [
+            150,
+            250
+          ],
+          "layer": 1,
+          "keep_ratio": false
+        }
+      },
+      {
+        "status": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            126,
+            8
+          ],
+          "offset": [
+            12,
+            15
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "layer": 45,
+          "collection_name": "form_buttons",
+          "controls": [
+            {
+              "status_lbl": {
+                "type": "label",
+                "size": [
+                  126,
+                  8
+                ],
+                "shadow": false,
+                "font_size": "normal",
+                "font_scale_factor": 0.6,
+                "color": [
+                  0.62,
+                  0.66,
+                  0.74
+                ],
+                "layer": 30,
+                "text": "#text",
+                "text_alignment": "center",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#form_button_text - 'tcsts:')",
+                    "target_property_name": "#text"
+                  }
+                ],
+                "collection_index": 2
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": {
+          "type": "label",
+          "size": [
+            122,
+            10
+          ],
+          "offset": [
+            14,
+            28
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "shadow": false,
+          "font_size": "normal",
+          "font_scale_factor": 1.0,
+          "color": [
+            0.95,
+            0.96,
+            0.98
+          ],
+          "layer": 30,
+          "text": "#text",
+          "text_alignment": "left",
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text - 'TCS:')",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      },
+      {
+        "page@tc_smart.page_view": {
+          "offset": [
+            12,
+            41
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left"
+        }
+      },
+      {
+        "navbar": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            118,
+            13
+          ],
+          "offset": [
+            16,
+            220
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "layer": 40,
+          "collection_name": "form_buttons",
+          "controls": [
+            {
+              "back@common.button": {
+                "size": [
+                  54,
+                  13
+                ],
+                "layer": 40,
+                "collection_index": 0,
+                "$pressed_button_name": "button.form_button_click",
+                "default_control": "default",
+                "hover_control": "hover",
+                "pressed_control": "pressed",
+                "controls": [
+                  {
+                    "default": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/pill_idle",
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/pill_hover",
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "pressed": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/pill_pressed",
+                      "keep_ratio": false
+                    }
+                  }
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            },
+            {
+              "g1": {
+                "type": "panel",
+                "size": [
+                  10,
+                  13
+                ]
+              }
+            },
+            {
+              "home@common.button": {
+                "size": [
+                  54,
+                  13
+                ],
+                "layer": 40,
+                "collection_index": 1,
+                "$pressed_button_name": "button.form_button_click",
+                "default_control": "default",
+                "hover_control": "hover",
+                "pressed_control": "pressed",
+                "controls": [
+                  {
+                    "default": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/pill_idle",
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "hover": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/pill_hover",
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "pressed": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/pill_pressed",
+                      "keep_ratio": false
+                    }
+                  }
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "navbar_labels": {
+          "type": "stack_panel",
+          "orientation": "horizontal",
+          "size": [
+            118,
+            8
+          ],
+          "offset": [
+            16,
+            223
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "layer": 45,
+          "collection_name": "form_buttons",
+          "controls": [
+            {
+              "back_lbl": {
+                "type": "label",
+                "size": [
+                  54,
+                  8
+                ],
+                "shadow": false,
+                "font_size": "normal",
+                "font_scale_factor": 0.75,
+                "color": [
+                  0.95,
+                  0.96,
+                  0.98
+                ],
+                "layer": 30,
+                "text": "#text",
+                "text_alignment": "center",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#form_button_text - 'tcnav:')",
+                    "target_property_name": "#text"
+                  }
+                ],
+                "collection_index": 0
+              }
+            },
+            {
+              "g1": {
+                "type": "panel",
+                "size": [
+                  10,
+                  8
+                ]
+              }
+            },
+            {
+              "home_lbl": {
+                "type": "label",
+                "size": [
+                  54,
+                  8
+                ],
+                "shadow": false,
+                "font_size": "normal",
+                "font_scale_factor": 0.75,
+                "color": [
+                  0.95,
+                  0.96,
+                  0.98
+                ],
+                "layer": 30,
+                "text": "#text",
+                "text_alignment": "center",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#form_button_text - 'tcnav:')",
+                    "target_property_name": "#text"
+                  }
+                ],
+                "collection_index": 1
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "page_view": {
+    "type": "panel",
+    "size": [
+      126,
+      174
+    ],
+    "layer": 10,
+    "controls": [
+      {
+        "scroller@common.scrolling_panel": {
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "$show_background": false,
+          "$scrolling_content": "tc_smart.page_content",
+          "$scroll_size": [
+            3,
+            "100% - 2px"
+          ],
+          "$scroll_background_image_control": "tc_smart.empty",
+          "$scroll_track_image_control": "tc_smart.empty",
+          "$scroll_box_mouse_image_control": "tc_smart.scroll_box",
+          "$scroll_box_touch_image_control": "tc_smart.scroll_box",
+          "$scrolling_pane_size": [
+            "100% - 4px",
+            "100%"
+          ],
+          "$scrolling_pane_offset": [
+            0,
+            0
+          ],
+          "$scroll_bar_right_padding_size": [
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "scroll_box": {
+    "type": "image",
+    "texture": "textures/ui/tc_smart/pill_hover",
+    "keep_ratio": false
+  },
+  "page_content": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "size": [
+      "100%",
+      "100%c + 4px"
+    ],
+    "controls": [
+      {
+        "body_wrap": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%c + 6px"
+          ],
+          "controls": [
+            {
+              "body_label": {
+                "type": "label",
+                "size": [
+                  "100% - 6px",
+                  "default"
+                ],
+                "offset": [
+                  3,
+                  2
+                ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "shadow": false,
+                "font_size": "normal",
+                "font_scale_factor": 0.75,
+                "color": [
+                  0.82,
+                  0.85,
+                  0.9
+                ],
+                "layer": 30,
+                "text": "#form_text",
+                "bindings": [
+                  {
+                    "binding_name": "#form_text"
+                  }
+                ]
+              }
+            }
+          ],
+          "bindings": [
+            {
+              "binding_name": "#form_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#form_text = ''))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "rows_holder": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%c"
+          ],
+          "controls": [
+            {
+              "rows": {
+                "type": "stack_panel",
+                "size": [
+                  "100%",
+                  "100%c"
+                ],
+                "orientation": "vertical",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "factory": {
+                  "name": "buttons",
+                  "control_name": "tc_smart.card_row"
+                },
+                "collection_name": "form_buttons",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_length",
+                    "binding_name_override": "#collection_length"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "card_label": {
+    "type": "label",
+    "size": [
+      "100% - 14px",
+      8
+    ],
+    "offset": [
+      7,
+      0
+    ],
+    "anchor_from": "left_middle",
+    "anchor_to": "left_middle",
+    "shadow": false,
+    "font_size": "normal",
+    "font_scale_factor": 0.75,
+    "layer": 32,
+    "text": "#form_button_text",
+    "bindings": [
+      {
+        "binding_name": "#form_button_text",
+        "binding_type": "collection",
+        "binding_collection_name": "form_buttons"
+      }
+    ]
+  },
+  "card_row": {
+    "type": "panel",
+    "size": [
+      "100%",
+      18
+    ],
+    "controls": [
+      {
+        "card_button@common.button": {
+          "size": [
+            "100% - 2px",
+            16
+          ],
+          "offset": [
+            1,
+            0
+          ],
+          "$pressed_button_name": "button.form_button_click",
+          "default_control": "default",
+          "hover_control": "hover",
+          "pressed_control": "pressed",
+          "controls": [
+            {
+              "default": {
+                "type": "panel",
+                "controls": [
+                  {
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/card_idle",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "layer": 1,
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "dot": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/accent",
+                      "size": [
+                        2,
+                        8
+                      ],
+                      "offset": [
+                        3,
+                        0
+                      ],
+                      "anchor_from": "left_middle",
+                      "anchor_to": "left_middle",
+                      "layer": 31,
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "lbl@tc_smart.card_label": {
+                      "color": [
+                        0.95,
+                        0.96,
+                        0.98
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "hover": {
+                "type": "panel",
+                "controls": [
+                  {
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/card_hover",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "layer": 1,
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "lbl@tc_smart.card_label": {
+                      "color": [
+                        1,
+                        1,
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "pressed": {
+                "type": "panel",
+                "controls": [
+                  {
+                    "bg": {
+                      "type": "image",
+                      "texture": "textures/ui/tc_smart/card_pressed",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "layer": 1,
+                      "keep_ratio": false
+                    }
+                  },
+                  {
+                    "lbl@tc_smart.card_label": {
+                      "color": [
+                        0.85,
+                        0.9,
+                        1
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "bindings": [
+            {
+              "binding_type": "collection_details",
+              "binding_collection_name": "form_buttons"
+            }
+          ]
+        }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#form_button_text",
+        "binding_type": "collection",
+        "binding_collection_name": "form_buttons"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(((#form_button_text - 'tcnav:') - 'tcsts:') = #form_button_text)",
+        "target_property_name": "#visible"
+      }
+    ]
+  }
+}

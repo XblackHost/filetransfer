@@ -28,6 +28,12 @@ const TIPS = {
   data_center: "Racks get hot. Put three racks around a Chiller (touching water doubles its cooling) and you have a data center.",
   storm_proof: "Thunderstorms knock towers off air. A vanilla Lightning Rod within 6 blocks of the antenna takes the hit instead.",
   repairman: "If lightning ever does hit a tower, use a Repair Kit on its base to fix it.",
+  clean_energy: "Coal runs out. A Wind Turbine makes more the higher you build it, and a Hydro Turbine in a stream or under a waterfall never stops.",
+  home_network: "Put a Router next to an ONT, or run Coax Cable from a Modem to it. Then Ethernet Cable shares the connection with up to 4 PCs (add a Switch for more).",
+  wireless: "A Wi-Fi Router on Ethernet from your Router covers 24 blocks. Smartphones and Laptops use it, and it saves your mobile data plan's speed.",
+  smartphone_user: "Craft a Smartphone and a SIM Card. Use the SIM to activate your line. The Smartphone uses 4G, 5G and Wi-Fi.",
+  on_the_grid: "Far-away base? Put a Transformer on each power network and a line of Utility Poles (up to 24 blocks apart) between them. Wires lose 5%.",
+  number_cruncher: "Install a GPU in a Server Rack. It is hungry (25 TE/t) and hot, so add a PSU and cooling, but it earns Credits every payout.",
   tycoon: "Tower and rack owners earn Credits every 5 minutes while their equipment works. More phones on your towers, more income.",
 };
 
@@ -37,6 +43,8 @@ const SHOP = [
   { id: ID.fiberCable, name: "Fiber Optic Cable", count: 16, price: 36 },
   { id: ID.lineTester, name: "Line Tester", count: 1, price: 12 },
   { id: ID.ram, name: "RAM Stick", count: 2, price: 26 },
+  { id: ID.simCard, name: "SIM Card", count: 1, price: 20 },
+  { id: ID.ethernetCable, name: "Ethernet Cable", count: 16, price: 20 },
 ];
 
 function give(player, id, count) {

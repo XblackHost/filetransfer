@@ -1,0 +1,36 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:storage_drive_alt"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "IQI",
+      "QRQ",
+      "IQI"
+    ],
+    "key": {
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "Q": {
+        "item": "minecraft:quartz"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:quartz"
+      }
+    ],
+    "result": {
+      "item": "tc:storage_drive",
+      "count": 1
+    }
+  }
+}

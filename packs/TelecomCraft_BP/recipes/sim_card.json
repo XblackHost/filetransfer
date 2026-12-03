@@ -1,0 +1,32 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:sim_card"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "PG",
+      "PP"
+    ],
+    "key": {
+      "P": {
+        "item": "minecraft:paper"
+      },
+      "G": {
+        "item": "minecraft:gold_nugget"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "result": {
+      "item": "tc:sim_card",
+      "count": 2
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:repeater"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "IGI",
+      "CRC",
+      "IGI"
+    ],
+    "key": {
+      "I": {
+        "item": "minecraft:iron_nugget"
+      },
+      "G": {
+        "item": "minecraft:gold_ingot"
+      },
+      "C": {
+        "item": "minecraft:copper_ingot"
+      },
+      "R": {
+        "item": "minecraft:repeater"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:repeater"
+      }
+    ],
+    "result": {
+      "item": "tc:repeater",
+      "count": 1
+    }
+  }
+}

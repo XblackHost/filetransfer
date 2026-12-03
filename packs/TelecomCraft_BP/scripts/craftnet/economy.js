@@ -2,11 +2,11 @@
 // Credits (the Craftnet currency), the ISP data plans and operator payouts.
 // Balances live in the world database so transfers work while a player is offline.
 import { world } from "@minecraft/server";
-import { ECONOMY, PLANS } from "../config.js";
+import { ECONOMY, PLANS, RACK } from "../config.js";
 import { db, markDirty } from "../lib/store.js";
 import { dayNumber, clockText, parseKey } from "../lib/util.js";
 import { live, tierOf } from "../net/sim.js";
-import { award } from "../achievements.js";
+import { award, awardById } from "../achievements.js";
 
 /** @typedef {{bal:number, hist:{t:string, d:number, what:string}[], plan:string, used:number, day:number}} Account */
 
@@ -125,7 +125,13 @@ export function payOperators() {
   for (const [key, online] of live.rackOnline) {
     if (!online) continue;
     const n = db.nodes[key];
-    if (n?.owner && parseKey(key)) add(n.owner, ECONOMY.rackPay);
+    if (n?.owner && parseKey(key)) {
+      add(n.owner, ECONOMY.rackPay);
+      if ((n.gpu ?? 0) > 0) {
+        add(n.owner, RACK.gpuPay * n.gpu);
+        awardById(n.owner, "number_cruncher");
+      }
+    }
   }
   for (const [owner, amount] of pay2) {
     pay(owner, amount, "Network operator income");

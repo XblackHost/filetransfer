@@ -22,6 +22,33 @@
     },
     "tc_repair_kit": {
       "textures": "textures/items/tc/repair_kit"
+    },
+    "tc_flip_phone": {
+      "textures": "textures/items/tc/flip_phone"
+    },
+    "tc_smartphone": {
+      "textures": "textures/items/tc/smartphone"
+    },
+    "tc_laptop": {
+      "textures": "textures/items/tc/laptop"
+    },
+    "tc_sim_card": {
+      "textures": "textures/items/tc/sim_card"
+    },
+    "tc_gpu": {
+      "textures": "textures/items/tc/gpu"
+    },
+    "tc_storage_drive": {
+      "textures": "textures/items/tc/storage_drive"
+    },
+    "tc_psu": {
+      "textures": "textures/items/tc/psu"
+    },
+    "tc_network_card": {
+      "textures": "textures/items/tc/network_card"
+    },
+    "tc_water_cooling_kit": {
+      "textures": "textures/items/tc/water_cooling_kit"
     }
   }
 }

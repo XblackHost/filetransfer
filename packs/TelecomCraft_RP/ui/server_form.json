@@ -28,7 +28,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not ((('%.4s' * #title_text) = 'TCB:') or (('%.4s' * #title_text) = 'TCK:') or (('%.4s' * #title_text) = 'TCP:')))",
+              "source_property_name": "(not ((('%.4s' * #title_text) = 'TCB:') or (('%.4s' * #title_text) = 'TCK:') or (('%.4s' * #title_text) = 'TCP:') or (('%.4s' * #title_text) = 'TCS:')))",
               "target_property_name": "#visible"
             }
           ]
@@ -57,6 +57,20 @@
             {
               "binding_type": "view",
               "source_property_name": "(('%.4s' * #title_text) = 'TCP:')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "tc_smartphone@tc_smart.smart_root": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.4s' * #title_text) = 'TCS:')",
               "target_property_name": "#visible"
             }
           ]

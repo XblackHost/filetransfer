@@ -1,4 +1,4 @@
-# Telecom Craft — Release 1.0 "Connected World"
+# Telecom Craft — Release 1.0.1 "Connected World + Going Mobile"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -10,21 +10,22 @@ experimental toggles.
 
 Author: **HumanlyInfinite**
 
-## What's in 1.0
+## What's in 1.0.1
 
 | Area | Content |
 | --- | --- |
-| Power | Coal Generator, Solar Panel, Battery Bank, Power Cable |
-| Towers | Tier I Mast (2G, 48 blocks), Tier II Relay (3G, 80), Tier III Prism (4G, 112, fiber only), Tier IV Spire (5G, 128, fiber only). Each tower raises itself, and its antenna lights up when it is on air. |
-| Wired | Copper Telephone Line + Modem (2G/3G backhaul, DSL for PCs). Fiber Optic Cable + OLT + ONT (any tier, 1 Gbps for PCs). Line Tester |
-| Computing | Server Rack (CPU, RAM, fans, heat), Chiller for data centers (stronger next to water) |
-| Phone | Brick Phone with its own LCD + keypad UI: calls, texts, contacts, call log, ringtones, and Craftnet WAP on 3G+. Calls are clearer on 3G, and perfect on 4G/5G. |
-| Desktop PC | Beige CRT computer with a retro "Craftnet Navigator" browser skin. Screen and lamp show its status. |
-| Craftnet | Home and search, CraftMail, Market (drone delivery), Bank (Credits, transfers), TeleCraft ISP data plans with daily caps, player-hosted sites (hosted on your rack), Network Operations Center, Weather, Wiki, Achievements |
-| World | Thunderstorms can knock towers off air: a Lightning Rod within 6 blocks protects them, and a Repair Kit fixes them. Storms also cost signal. |
-| Content | TeleCraft Technician NPC (visits each new tower: tips, check-ups, parts), 16 achievements, a Tutorial chapter in the Telecom Manual that tracks your progress |
-| Economy | Credits: sell ores on the Market. Tower and rack owners earn income every 5 minutes. |
-| Feedback | Status lamp on every machine (red / yellow / green), sounds for generators, racks, chillers, towers, drones and PCs |
+| Power | Coal Generator, Solar Panel (+25% in hot biomes), Battery Bank, Power Cable. **Wind Turbine** (raises itself, spinning rotor, more output when it is higher, stronger in rain and thunder), **Hydro Turbine** (runs on flowing or falling water next to it) |
+| Power grid | **Utility Poles** (raise themselves, wires drawn between pole tops up to 24 blocks apart), **Transformer** (links a local network to the nearest pole; networks on the same pole line share power with 5% line loss), **Breaker** (use it to open or close it, and it trips when a network with a source can't meet demand) |
+| Towers | Tier I Mast (2G, 48 blocks), Tier II Relay (3G, 80), Tier III Prism (4G, 112, fiber only), Tier IV Spire (5G, 128, fiber only). Each tower raises itself, and its antenna lights up when it is on air. Bandwidth is shared between everyone on a tower, rain fades 4G/5G by one bar, jungles cost one bar, and calls hand off between towers |
+| Wired | Copper Telephone Line + Modem (2G/3G backhaul, DSL for PCs). Fiber Optic Cable + OLT + ONT (any tier, 1 Gbps). **Coax Cable** (modem to router, 100 Mbps cable internet), **Ethernet Cable**, **Router** (4 ports), **Network Switch** (8 ports, chains), **Repeater** (resets the copper/fiber/coax run length), **Wi-Fi Router** (24-block hotspot). Line Tester |
+| Computing | Server Rack (CPU, RAM, fans) with **GPUs** (extra Credits, extra heat), **Storage Drives** (needed to host Craftnet sites), **PSUs** (power budget, 10% saving each), **Network Cards** (+500 Mbps throughput) and a **Water Cooling Kit** (needs water within 2 blocks). Heat spreads between touching racks. Biome climate changes cooling. Chiller and **Air Conditioner** |
+| Devices | **Brick Phone** (LCD + keypad UI), **Flip Phone** (silver flip skin, 3G, adds Maps and Chat), **Smartphone** (its own touch-screen UI: Phone, Messages, Contacts, Browser, Maps, Chat, Mail, Market, Settings, Guide; 5G and Wi-Fi), **SIM Card** (activates a Flip or Smartphone line), **Laptop** (Craftnet over Wi-Fi, on battery), **Charging Dock** (charges the device in your hand nearby) |
+| Desktop PC | Beige CRT computer with a retro "Craftnet Navigator" browser skin. Connects via ONT, Ethernet to a router or switch, coax or DSL, and shows its speed |
+| Craftnet | Home and search, CraftMail, Market (drone delivery), Bank, TeleCraft ISP data plans, player-hosted sites (hosted on your rack's Storage Drives), **Chat** (general / trade / help rooms), **Maps** (towers, Wi-Fi, docks, technicians and saved places), Network Operations Center, Weather, Wiki, Achievements. Pages load at the speed of your link |
+| World | Thunderstorms can knock towers off air: a Lightning Rod within 6 blocks protects them, and a Repair Kit fixes them. |
+| Content | TeleCraft Technician NPC, 22 achievements, Telecom Manual with a Tutorial chapter and 19 guide pages |
+| Economy | Credits: sell ores on the Market. Tower and rack owners earn income every 5 minutes, and GPUs add more. |
+| Feedback | Status lamp on every machine (red / yellow / green) and sounds for machines, turbines, air conditioners, drones and PCs |
 
 ## Install / update
 
@@ -44,7 +45,12 @@ Test helpers (cheats on): `/scriptevent tc:kit` gives one of everything, and
    **Tier IV Spire**, and to **ONTs** for homes.
 4. **Internet:** place a **Desktop PC** next to an ONT (fiber) or on copper to a modem (DSL),
    power it, and use it.
-5. Put a **Lightning Rod** near every antenna.
+5. **Home network:** put a **Router** next to an ONT or modem (or coax to a modem). Run
+   **Ethernet** to PCs or a **Network Switch**, and to a **Wi-Fi Router** for Smartphones and Laptops.
+6. **Grid:** raise **Utility Poles**, put a **Transformer** within 3 blocks of a pole on each
+   network, and add **Breakers** to cut sections off.
+7. **Mobile:** use a **SIM Card** to activate a Flip Phone or Smartphone line.
+8. Put a **Lightning Rod** near every antenna.
 
 Use the **Line Tester** on any Telecom Craft block to see what is missing.
 
@@ -63,6 +69,7 @@ packs/TelecomCraft_BP/      behavior pack (blocks, items, entities, recipes, scr
 packs/TelecomCraft_RP/      resource pack (models, textures, UI, entities, sounds)
 tools/build_assets.py       generates models, textures, icons, UI art, sounds and block/item/recipe JSON
 tools/assets_release.py     1.0 models (towers, fiber, chiller, PC), entities and the PC browser UI
+tools/assets_beta.py        1.0.1 models (home network, turbines, poles, devices), Flip frame, Smartphone UI, wire particle
 tools/pixlib.py             pixel-art + Bedrock geometry helpers (handles Bedrock's mirrored X axis)
 tools/preview.py            renders models to PNG, for checking them without the game
 tools/package.py            rebuilds, validates JSON and UI rules, writes dist/*.mcaddon
@@ -75,7 +82,7 @@ scripts/main.js             events, startup, the once-a-second loop
 scripts/config.js           every tuning number: tower tiers, cooling, storms, economy, data plans
 scripts/achievements.js     achievements + tutorial goals
 scripts/net/                registry, cables, line walking, the network solve, machine UIs
-scripts/phone/              phone numbers & battery, signal, Brick Phone OS, calls, texts
+scripts/phone/              devices & batteries, signal & bandwidth, Brick/Flip OS, Smartphone OS, calls, texts
 scripts/craftnet/           browser, sites, economy, market, delivery drones
 scripts/world/technician.js the TeleCraft Technician NPC
 scripts/guide.js            shared guide pages (Manual, phone Guide, Craftnet Wiki)
@@ -92,7 +99,8 @@ python3 tools/package.py                   # build the .mcaddon
 ## Known limitations
 
 - The Brick Phone and PC skins replace the game's `server_form` long form. Forms whose title
-  starts with `TCB:`, `TCK:` or `TCP:` get a Telecom Craft skin, and every other form keeps the
+  starts with `TCB:`, `TCK:`, `TCP:` or `TCS:` get a Telecom Craft skin, and every other form keeps the
   normal look. Another add-on that also replaces the long form will conflict.
 - Calls are text-based, because Bedrock has no voice API.
+- Smartphone and Laptop "touch screens" are styled forms: Bedrock forms are the only stable UI.
 - Feedback contacts live in `scripts/config.js`.

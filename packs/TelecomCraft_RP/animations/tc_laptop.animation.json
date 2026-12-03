@@ -1,0 +1,49 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.tc_laptop.first_person_hold": {
+      "loop": true,
+      "bones": {
+        "phone_body": {
+          "position": [
+            1.0,
+            4.0,
+            -2.0
+          ],
+          "rotation": [
+            20.0,
+            -40.0,
+            0.0
+          ],
+          "scale": [
+            0.75,
+            0.75,
+            0.75
+          ]
+        }
+      }
+    },
+    "animation.tc_laptop.third_person_hold": {
+      "loop": true,
+      "bones": {
+        "phone_body": {
+          "position": [
+            0.0,
+            -3.0,
+            -4.0
+          ],
+          "rotation": [
+            -70.0,
+            180.0,
+            0.0
+          ],
+          "scale": [
+            0.55,
+            0.55,
+            0.55
+          ]
+        }
+      }
+    }
+  }
+}

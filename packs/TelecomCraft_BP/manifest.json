@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Telecom Craft [BP] §a1.0 Connected World",
-    "description": "Telecom Craft 1.0 \"Connected World\" by HumanlyInfinite: 2G-5G towers, copper and fiber, server racks and data centers, Brick Phones, Desktop PCs with Craftnet, drone delivery and storms.",
+    "name": "Telecom Craft [BP] \u00a7a1.0 Connected World",
+    "description": "Telecom Craft 1.0 \"Connected World\" by HumanlyInfinite: 2G-5G towers, copper, coax, Ethernet and fiber, home networks and Wi-Fi, wind, hydro and the pole grid, server racks with GPUs and data centers, Brick, Flip and Smartphones, Laptops, Desktop PCs with Craftnet, drone delivery and storms.",
     "uuid": "d4cceb2e-0f08-40fc-9cb9-46fa4e575f8a",
     "version": [
       1,
       0,
-      0
+      1
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        0
+        1
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         1,
         0,
-        0
+        1
       ],
       "entry": "scripts/main.js"
     }
@@ -43,7 +43,7 @@
       "version": [
         1,
         0,
-        0
+        1
       ]
     },
     {

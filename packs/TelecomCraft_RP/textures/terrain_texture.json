@@ -102,6 +102,57 @@
     },
     "tc_desktop_pc": {
       "textures": "textures/blocks/tc/tc_desktop_pc"
+    },
+    "tc_coax_cable": {
+      "textures": "textures/blocks/tc/tc_coax_cable"
+    },
+    "tc_ethernet_cable": {
+      "textures": "textures/blocks/tc/tc_ethernet_cable"
+    },
+    "tc_router": {
+      "textures": "textures/blocks/tc/tc_router"
+    },
+    "tc_network_switch": {
+      "textures": "textures/blocks/tc/tc_network_switch"
+    },
+    "tc_repeater": {
+      "textures": "textures/blocks/tc/tc_repeater"
+    },
+    "tc_wifi_router": {
+      "textures": "textures/blocks/tc/tc_wifi_router"
+    },
+    "tc_charging_dock": {
+      "textures": "textures/blocks/tc/tc_charging_dock"
+    },
+    "tc_wind_turbine": {
+      "textures": "textures/blocks/tc/tc_wind_turbine"
+    },
+    "tc_wind_pole": {
+      "textures": "textures/blocks/tc/tc_wind_pole"
+    },
+    "tc_wind_head": {
+      "textures": "textures/blocks/tc/tc_wind_head"
+    },
+    "tc_hydro_turbine": {
+      "textures": "textures/blocks/tc/tc_hydro_turbine"
+    },
+    "tc_utility_pole": {
+      "textures": "textures/blocks/tc/tc_utility_pole"
+    },
+    "tc_pole_segment": {
+      "textures": "textures/blocks/tc/tc_pole_segment"
+    },
+    "tc_pole_top": {
+      "textures": "textures/blocks/tc/tc_pole_top"
+    },
+    "tc_transformer": {
+      "textures": "textures/blocks/tc/tc_transformer"
+    },
+    "tc_breaker": {
+      "textures": "textures/blocks/tc/tc_breaker"
+    },
+    "tc_air_conditioner": {
+      "textures": "textures/blocks/tc/tc_air_conditioner"
     }
   }
 }

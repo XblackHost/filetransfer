@@ -1,0 +1,42 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:laptop"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "GGG",
+      "PRS",
+      "III"
+    ],
+    "key": {
+      "G": {
+        "item": "minecraft:glass_pane"
+      },
+      "P": {
+        "item": "tc:redstone_cpu"
+      },
+      "R": {
+        "item": "tc:ram_stick"
+      },
+      "S": {
+        "item": "tc:storage_drive"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:storage_drive"
+      }
+    ],
+    "result": {
+      "item": "tc:laptop",
+      "count": 1
+    }
+  }
+}

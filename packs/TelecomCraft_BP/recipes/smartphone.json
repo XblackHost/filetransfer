@@ -1,0 +1,45 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:smartphone"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "GGG",
+      "PRA",
+      "ICI"
+    ],
+    "key": {
+      "G": {
+        "item": "minecraft:glass_pane"
+      },
+      "P": {
+        "item": "tc:redstone_cpu"
+      },
+      "R": {
+        "item": "tc:ram_stick"
+      },
+      "A": {
+        "item": "minecraft:amethyst_shard"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "C": {
+        "item": "minecraft:copper_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:ram_stick"
+      }
+    ],
+    "result": {
+      "item": "tc:smartphone",
+      "count": 1
+    }
+  }
+}

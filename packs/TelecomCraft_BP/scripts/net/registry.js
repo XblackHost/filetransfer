@@ -11,11 +11,22 @@ const DEFAULTS = {
   solar_panel: () => ({}),
   battery_bank: () => ({ stored: 0 }),
   modem: () => ({}),
-  server_rack: () => ({ cpu: 0, ram: 0, fans: 0, heat: 0, overheated: false }),
+  server_rack: () => ({ cpu: 0, ram: 0, fans: 0, gpu: 0, storage: 0, psu: 0, nic: 0, water: 0, heat: 0, overheated: false }),
   olt: () => ({}),
   ont: () => ({}),
   chiller: () => ({}),
   desktop_pc: () => ({}),
+  router: () => ({}),
+  network_switch: () => ({}),
+  repeater: () => ({}),
+  wifi_router: () => ({}),
+  charging_dock: () => ({}),
+  hydro_turbine: () => ({}),
+  transformer: () => ({}),
+  breaker: () => ({ closed: true, tripped: false }),
+  air_conditioner: () => ({}),
+  wind_turbine: () => ({ built: false }),
+  utility_pole: () => ({ built: false }),
 };
 for (const t of TOWERS) DEFAULTS[t.kind] = () => ({ built: false, outage: false });
 

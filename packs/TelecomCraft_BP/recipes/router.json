@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:router"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "L L",
+      "IRI",
+      "IQI"
+    ],
+    "key": {
+      "L": {
+        "item": "minecraft:lightning_rod"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "R": {
+        "item": "tc:redstone_cpu"
+      },
+      "Q": {
+        "item": "minecraft:quartz"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:redstone_cpu"
+      }
+    ],
+    "result": {
+      "item": "tc:router",
+      "count": 1
+    }
+  }
+}

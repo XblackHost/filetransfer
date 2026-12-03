@@ -6,7 +6,7 @@ import { clockText, dayNumber, fmtDuration, cleanText } from "../lib/util.js";
 import { live } from "../net/sim.js";
 import { barsOf, tierNow } from "./signal.js";
 import { award } from "../achievements.js";
-import { getProfile, saveProfile, findByNumber, onlinePlayer, drainBattery, hasPhone, RINGTONES } from "./profile.js";
+import { getProfile, saveProfile, findByNumber, onlinePlayer, drainBattery, hasPhone, batteryOf, lineActive, RINGTONES } from "./profile.js";
 
 /**
  * @typedef {{id:number, aId:string, aName:string, aNum:string, bId:string, bName:string, bNum:string,
@@ -56,14 +56,15 @@ export function callLog(player) {
 /** @returns {{ok:boolean, reason?:string}} */
 export function startCall(player, number) {
   const me = getProfile(player);
-  if (me.battery <= 0) return { ok: false, reason: "Battery empty." };
+  if (batteryOf(player) <= 0) return { ok: false, reason: "Battery empty." };
+  if (!lineActive(player)) return { ok: false, reason: "No SIM. Use a SIM Card to activate your line." };
   if (barsOf(player) <= 0) return { ok: false, reason: "No service. Move closer to a tower." };
   if (inCall(player)) return { ok: false, reason: "You are already in a call." };
   const target = findByNumber(number);
   if (!target) return { ok: false, reason: `The number ${number} is not in service.` };
   if (target.id === player.id) return { ok: false, reason: "You can't call your own number." };
   const callee = onlinePlayer(target.id);
-  if (!callee || !hasPhone(callee) || getProfile(callee).battery <= 0 || barsOf(callee) <= 0) {
+  if (!callee || !hasPhone(callee) || batteryOf(callee) <= 0 || barsOf(callee) <= 0) {
     logCall(player, { dir: "out", name: target.name, number, dur: 0, note: "unreachable" });
     return { ok: false, reason: `${target.name} can't be reached right now.` };
   }
@@ -228,7 +229,7 @@ export function tickCalls() {
     if (talk > 0 && talk % 30 === 0) {
       drainBattery(a, PHONE.drainPerCallHalfMinute);
       drainBattery(b, PHONE.drainPerCallHalfMinute);
-      if (getProfile(a).battery <= 0 || getProfile(b).battery <= 0) {
+      if (batteryOf(a) <= 0 || batteryOf(b) <= 0) {
         finish(call, "a battery died");
         continue;
       }

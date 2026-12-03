@@ -1,6 +1,6 @@
 // Author: HumanlyInfinite
 import { ActionFormData } from "@minecraft/server-ui";
-import { VERSION, CODENAME, FEEDBACK_LINKS, POWER, MAST, RACK, TOWERS, COOLING, STORM, PLANS } from "./config.js";
+import { VERSION, CODENAME, FEEDBACK_LINKS, POWER, MAST, RACK, TOWERS, COOLING, STORM, PLANS, GREEN, WIRED, DOCK } from "./config.js";
 import { ACHIEVEMENTS, earned, nextGoal } from "./achievements.js";
 
 const towerLine = (t) => `${t.name} (${t.gen}): ${t.range} blocks, ${t.load} TE/t, ${t.segments + 1} blocks of space, backhaul: ${t.backhaul.join(" or ")}.`;
@@ -28,11 +28,40 @@ export const GUIDE_PAGES = [
       "Power Cable joins everything. Machines touching each other also share power.",
   },
   {
+    title: "Wind & water",
+    text:
+      `Wind Turbine: place the base with ${GREEN.windSegments + 1} clear blocks above it and it raises itself. It makes ${GREEN.windBase} TE/t at sea level and ${GREEN.windPerBlock} more for every block higher, up to ${GREEN.windMax}. Rain and storms blow harder. Keep blocks away from the rotor.\n\n` +
+      `Hydro Turbine: ${GREEN.hydroPerFlow} TE/t for each side touching flowing water, +${GREEN.hydroFalling} for water falling on top (a waterfall), up to ${GREEN.hydroMax}. Still water does nothing. It runs day and night.`,
+  },
+  {
+    title: "Power grid",
+    text:
+      `Utility Poles carry power across long distances. Each pole raises itself (${GREEN.poleSegments + 2} blocks tall) and wires itself to every pole within ${GREEN.poleReach} blocks.\n\n` +
+      `Transformer: put one within 3 blocks of a pole and wire it to a power network with cable. A second Transformer at the far end of the pole line joins the two networks into one. Power over the poles loses ${Math.round(GREEN.lineLoss * 100)}%.\n\n` +
+      "Circuit Breaker: passes power like a cable. If its network runs out of power it TRIPS and cuts the network in two, so the side with your generators keeps running. Use it to reset it or switch it by hand.",
+  },
+  {
     title: "Server Rack",
     text:
       `Install parts by using them on the rack: up to ${RACK.maxCpu} CPUs, ${RACK.maxRam} RAM sticks and ${RACK.maxFans} fans.\n\n` +
       `Each RAM stick carries ${RACK.callsPerRam} calls. Each CPU handles ${RACK.callsPerCpu}.\n\n` +
       `CPUs make heat. At ${RACK.throttleAt}% the rack slows down, at ${RACK.shutdownAt}% it shuts down until it cools to ${RACK.restartBelow}%. One fan per CPU keeps it cool.`,
+  },
+  {
+    title: "Rack hardware",
+    text:
+      `GPU (up to ${RACK.maxGpu}): ${POWER.load.gpu} TE/t and ${RACK.heatPerGpu} heat/s, but earns ${RACK.gpuPay} Credits each payout.\n\n` +
+      `Storage Drive (up to ${RACK.maxStorage}): hosts ${RACK.sitesPerDrive} Craftnet sites each. Publishing a site needs free space on the rack that serves your computer.\n\n` +
+      `PSU (up to ${RACK.maxPsu}): a rack can only draw ${RACK.psuBudget} TE/t on its own. Each PSU adds ${RACK.psuPerUnit} TE/t and cuts the draw by ${Math.round(RACK.psuSaving * 100)}%. An overloaded rack will not boot.\n\n` +
+      `Network Card (up to ${RACK.maxNic}): a rack moves ${RACK.baseMbps} Mbps on its own, shared by everyone it serves. Each card adds ${RACK.nicMbps} Mbps.\n\n` +
+      `Water Cooling Kit: removes ${RACK.waterCool} heat/s, but needs water within 2 blocks of the rack.`,
+  },
+  {
+    title: "Heat & climate",
+    text:
+      "Touching racks share heat, so a hot rack warms its neighbours.\n\n" +
+      "The biome matters: in deserts, badlands, savannas and the Nether racks cool slowly and air conditioners are weaker. In snowy and icy biomes racks cool twice as fast. Deserts give solar panels 25% more power.\n\n" +
+      `Air Conditioner (${POWER.load.aircon} TE/t): removes ${COOLING.airconCool} heat/s from every rack within ${COOLING.airconRadius} blocks.`,
   },
   {
     title: "Data centers",
@@ -67,6 +96,15 @@ export const GUIDE_PAGES = [
       "ONT (Optical Network Terminal): the customer end. Power it, run fiber to it, and put a Desktop PC next to it.",
   },
   {
+    title: "Home networks",
+    text:
+      `Router: gets internet from an ONT or Modem next to it, Coax Cable to a Modem (cable, ${WIRED.speed.cable / 1000} Mbps, up to ${WIRED.maxCoaxRun} blocks) or Copper Line to a Modem (DSL). It has ${WIRED.routerPorts} ports.\n\n` +
+      `Ethernet Cable (up to ${WIRED.maxEthernetRun} blocks) connects the Router to PCs, Network Switches and Wi-Fi Routers. Each uses one port. A Network Switch adds ${WIRED.switchPorts} ports.\n\n` +
+      `Wi-Fi Router: powered, on Ethernet to a Router or Switch. Smartphones and Laptops within ${WIRED.wifiRadius} blocks use it.\n\n` +
+      "Line Repeater: put it in a Copper, Coax or Ethernet line and power it. It resets the cable length so the line can run that far again.\n\n" +
+      "Speeds are shared: everyone on a tower, a Wi-Fi Router or a rack splits its bandwidth. Slow links load pages slowly.",
+  },
+  {
     title: "Storms",
     text:
       `During a thunderstorm, lightning can strike a tower and knock it OFF AIR. Phones also lose ${STORM.signalPenalty} bar.\n\n` +
@@ -84,11 +122,23 @@ export const GUIDE_PAGES = [
       "Texts wait on the network until the other phone has signal.",
   },
   {
+    title: "Mobile devices",
+    text:
+      "Brick Phone: 2G/3G, works out of the box.\n\n" +
+      "Flip Phone: 3G, the same keypad, a battery that lasts longer, plus Maps and Chat.\n\n" +
+      "Smartphone: 4G and 5G, Wi-Fi, a touch screen, and full Craftnet: Browser, Maps, Chat, Mail and Market.\n\n" +
+      "SIM Card: Flip Phones and Smartphones need one. Use it once to activate your line (use another to change your number).\n\n" +
+      "Laptop: full Craftnet anywhere in Wi-Fi range. Every page uses a little battery.\n\n" +
+      `Charging Dock: power it, then stand within ${DOCK.radius} blocks to charge everything you carry, or use a device on it for +25%.\n\n` +
+      "Rain weakens 4G and 5G by a bar, and thick jungle costs a bar. When you walk between towers in a call, it hands off to the new tower.",
+  },
+  {
     title: "Desktop PC & Craftnet",
     text:
       `A Desktop PC (${POWER.load.pc} TE/t) opens Craftnet, the TeleCraft internet.\n\n` +
       "Fiber: PC next to an ONT. DSL: PC next to (or on Copper Line to) a Modem.\n\n" +
-      "Sites: Mail, Market (drone delivery), Bank, ISP data plans, the Network Operations Center, Weather, the Wiki and player sites.\n\n" +
+      "Sites: Mail, Chat, Maps, Market (drone delivery), Bank, ISP data plans, the Network Operations Center, Weather, the Wiki and player sites.\n\n" +
+      "Maps shows towers, Wi-Fi, Charging Docks and technicians near you, and remembers your saved places. Chat has #general, #trade and #help rooms.\n\n" +
       "Click the address bar to type an address like craft://market.",
   },
   {
@@ -103,7 +153,7 @@ export const GUIDE_PAGES = [
     title: "Technician",
     text:
       "When a tower goes on air for the first time, a TeleCraft field technician comes to visit.\n\n" +
-      "Talk to him for your next step, a check-up of your network and spare parts (Repair Kits, Lightning Rods, fiber).",
+      "Talk to them for your next step, a check-up of your network and spare parts (Repair Kits, Lightning Rods, fiber, SIM Cards).",
   },
   {
     title: "Feedback",

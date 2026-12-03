@@ -49,6 +49,57 @@
   "tc:desktop_pc": {
     "sound": "stone"
   },
+  "tc:coax_cable": {
+    "sound": "cloth"
+  },
+  "tc:ethernet_cable": {
+    "sound": "cloth"
+  },
+  "tc:router": {
+    "sound": "stone"
+  },
+  "tc:network_switch": {
+    "sound": "metal"
+  },
+  "tc:repeater": {
+    "sound": "metal"
+  },
+  "tc:wifi_router": {
+    "sound": "stone"
+  },
+  "tc:charging_dock": {
+    "sound": "stone"
+  },
+  "tc:wind_turbine": {
+    "sound": "stone"
+  },
+  "tc:wind_pole": {
+    "sound": "metal"
+  },
+  "tc:wind_head": {
+    "sound": "metal"
+  },
+  "tc:hydro_turbine": {
+    "sound": "metal"
+  },
+  "tc:utility_pole": {
+    "sound": "wood"
+  },
+  "tc:pole_segment": {
+    "sound": "wood"
+  },
+  "tc:pole_top": {
+    "sound": "wood"
+  },
+  "tc:transformer": {
+    "sound": "metal"
+  },
+  "tc:breaker": {
+    "sound": "metal"
+  },
+  "tc:air_conditioner": {
+    "sound": "metal"
+  },
   "tc:relay_base": {
     "sound": "stone"
   },

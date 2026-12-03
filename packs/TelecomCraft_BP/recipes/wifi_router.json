@@ -1,0 +1,42 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:wifi_router"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "RRR",
+      "QTQ",
+      "IEI"
+    ],
+    "key": {
+      "R": {
+        "item": "minecraft:end_rod"
+      },
+      "Q": {
+        "item": "minecraft:quartz"
+      },
+      "T": {
+        "item": "tc:router"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "E": {
+        "item": "minecraft:ender_pearl"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:router"
+      }
+    ],
+    "result": {
+      "item": "tc:wifi_router",
+      "count": 1
+    }
+  }
+}
