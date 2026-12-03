@@ -3,7 +3,7 @@
 // Energy is measured in Telecom Energy (TE). Rates are TE per tick (TE/t);
 // the network is solved once per second, so 1 TE/t = 20 TE per solve.
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.1.1";
 export const CODENAME = "Tycoon";
 export const NETWORK_NAME = "TeleCraft";
 
@@ -11,6 +11,25 @@ export const NETWORK_NAME = "TeleCraft";
 export const FEEDBACK_LINKS = {
   email: "xblackgamerz24@gmail.com",
   discord: "discord.gg/6SEd6kNSdG",
+};
+
+/** "Suggest features / get help" text, shown in menus, the phones, Craftnet and the guide. */
+export const SUGGEST_TEXT =
+  "Got an idea for Telecom Craft, found a bug, or stuck?\n\n" +
+  `Join our Discord server (the invite is on our CurseForge page): ${FEEDBACK_LINKS.discord}\n\n` +
+  `Or email us: ${FEEDBACK_LINKS.email}\n\n` +
+  "We read every suggestion, and the community votes on what comes next.";
+
+/** The next update, teased in game. */
+export const NEXT_UPDATE = {
+  version: "1.2",
+  name: "AI Data Centers",
+  date: "13 December",
+  items: [
+    "Advanced Processors, DDR5 RAM and AI GPUs for your racks",
+    "New AI services for operators: Claude and Grok",
+    "Bigger data centers to run them",
+  ],
 };
 
 export const POWER = {
@@ -235,7 +254,40 @@ export const PRODUCTS = [
   { id: "store", name: "CubeStore app purchase", price: 3, weight: 6, service: "store" },
   { id: "cloud", name: "BlockCloud 100 GB plan", price: 14, weight: 3, service: "cloud" },
   { id: "chat", name: "ChatCube sticker pack", price: 2, weight: 5, service: "chat" },
+  { id: "chatgpt", name: "ChatGPT Plus subscription", price: 20, weight: 4, service: "chatgpt" },
 ];
+
+/**
+ * Credit score and loans for enterprises.
+ * Score 300..850. Goes up with on-time daily bills, profitable days (more for bigger earnings) and
+ * loans repaid; goes down with unpaid bills and missed loan payments.
+ */
+export const CREDIT = {
+  start: 600, min: 300, max: 850,
+  onTimeDay: 2, // all of the day's bills paid
+  profitDay: [[0, 1], [500, 2], [2000, 3]], // [daily profit at least, points]
+  missedBill: -15, // each unpaid maintenance or licence fee (at most -40 a day)
+  missedBillCap: -40,
+  missedInstallment: -40,
+  loanRepaid: 20, // only after at least one installment was paid on time
+  afterBankruptcy: 350,
+};
+
+/** Loan offers by credit score. rate = total interest on the amount (flat), for the shortest term. */
+export const LOANS = {
+  tiers: [
+    { minScore: 740, max: 12000, rate: 0.08, name: "Excellent" },
+    { minScore: 670, max: 5000, rate: 0.12, name: "Good" },
+    { minScore: 580, max: 2000, rate: 0.18, name: "Fair" },
+    { minScore: 500, max: 600, rate: 0.25, name: "Poor" },
+  ],
+  minAmount: 200,
+  terms: [[3, 0], [5, 0.03], [7, 0.06]], // [days, extra interest]
+  earningsCap: 6, // a loan can't be more than 300 + 6x your best recent daily income
+  lateFee: 0.1, // a missed installment adds 10% of it to what you owe
+  missesToBankrupt: 3, // missed installments before the bank closes your business
+  refoundDays: 1, // in-game days before a bankrupt player can found a new enterprise
+};
 
 /**
  * Service licences. price = one-time licence, fee = per in-game day while ACTIVE (charged when
@@ -250,6 +302,21 @@ export const SERVICES = [
   { id: "games", name: "PixelPlay Arcade", desc: "Online games. Needs GPUs and low lag.", price: 900, fee: 55, market: 40, load: 2, minGen: 3, needs: { gpu: 1 } },
   { id: "video", name: "CraftFlix", desc: "Video streaming. Huge data use.", price: 1200, fee: 70, market: 55, load: 3, minGen: 3 },
   { id: "cloud", name: "BlockCloud", desc: "Cloud storage. Needs lots of drives.", price: 2000, fee: 90, market: 70, load: 1.5, minGen: 4, needs: { storage: 6 } },
+  // AI: needs a data center. ai.perUser = compute each user needs; ai.perGpu / perCpu = compute
+  // each online GPU / CPU gives. When users need more compute than you have, answers slow down and
+  // they leave fast. While it runs, every online rack works flat out: extra heat and power draw.
+  {
+    id: "chatgpt", name: "ChatGPT", desc: "AI assistant. Extremely heavy: a whole data center of GPUs, CPUs and RAM, 5G only.",
+    price: 8000, fee: 600, market: 120, load: 2.5, minGen: 4,
+    needs: { gpu: 16, cpu: 16, ram: 32, storage: 8 },
+    ai: { perUser: 0.5, perGpu: 6, perCpu: 1, heat: 1.6, power: 1.5, churn: 0.12 },
+  },
+];
+
+/** AI services coming in the next update: listed as "coming soon", can't be bought yet. */
+export const COMING_SOON_SERVICES = [
+  { id: "claude", name: "Claude", desc: "AI assistant. Needs Advanced Processors, DDR5 RAM and AI GPUs." },
+  { id: "grok", name: "Grok", desc: "AI assistant. Needs Advanced Processors, DDR5 RAM and AI GPUs." },
 ];
 
 /** Promotions: a short-term cost for faster growth. Only one runs at a time. */

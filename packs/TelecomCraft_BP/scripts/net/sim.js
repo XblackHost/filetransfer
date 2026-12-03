@@ -18,6 +18,8 @@ import { machineSound } from "../world/headphones.js";
  */
 /** Set by the tycoon module: may this owner draw from the Electricity Grid right now? */
 export const gridHooks = { allowed: (/** @type {string|undefined} */ owner) => false };
+/** Set by the tycoon: AI services make an owner's racks run hotter and draw more power. */
+export const rackHooks = { strain: (/** @type {string|undefined} */ owner) => /** @type {{heat:number, power:number}|undefined} */ (undefined) };
 
 export const live = {
   /** grid connection key -> TE/t drawn this second (billed by the tycoon module) */
@@ -107,8 +109,9 @@ const part = (n, f) => n?.[f] ?? 0;
 /** Rack draw before PSU savings. */
 export function rackRawLoad(n) {
   if (!n || (n.cpu <= 0 && n.ram <= 0)) return 0;
-  return POWER.load.rackBase + POWER.load.cpu * n.cpu + POWER.load.fan * n.fans + POWER.load.gpu * part(n, "gpu") +
+  const base = POWER.load.rackBase + POWER.load.cpu * n.cpu + POWER.load.fan * n.fans + POWER.load.gpu * part(n, "gpu") +
     POWER.load.nic * part(n, "nic") + POWER.load.storage * part(n, "storage") + POWER.load.water * part(n, "water");
+  return base * (rackHooks.strain(n.owner)?.power ?? 1);
 }
 
 /** What the rack actually draws (each PSU saves 10%). */
@@ -817,7 +820,7 @@ export function solve() {
       const chill = live.chilled.get(key) ?? 0;
       const water = n.water > 0 && waterNear(dim, key, 2) ? RACK.waterCool * n.water : 0;
       if (working) {
-        n.heat += RACK.heatPerCpu * n.cpu + RACK.heatPerGpu * n.gpu + cl.heat - (RACK.coolPerFan * n.fans + RACK.passiveCool * cl.passive + chill + water);
+        n.heat += (RACK.heatPerCpu * n.cpu + RACK.heatPerGpu * n.gpu) * (rackHooks.strain(n.owner)?.heat ?? 1) + cl.heat - (RACK.coolPerFan * n.fans + RACK.passiveCool * cl.passive + chill + water);
       } else {
         n.heat -= RACK.unpoweredCool * cl.passive + chill + water;
       }

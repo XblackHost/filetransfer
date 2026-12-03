@@ -1,4 +1,4 @@
-# Telecom Craft — 1.1.0 "Tycoon"
+# Telecom Craft — 1.1.1 "Tycoon"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -9,6 +9,17 @@ Targets **Minecraft Bedrock 1.26.60+** and uses only stable Script API modules
 experimental toggles.
 
 Author: **HumanlyInfinite**
+
+## What's new in 1.1.1
+
+| Area | Content |
+| --- | --- |
+| AI services | **ChatGPT** licence (5G, 8000 cr + 600 cr/day). It needs 16 GPUs, 16 CPUs, 32 RAM sticks and 8 Storage Drives in *online* racks (at least 8 fully built racks). Each user needs GPU/CPU compute; when compute runs short, users leave fast. While it runs, all the owner's online racks run up to 60% hotter and draw up to 50% more power. **Claude** and **Grok** are listed as coming soon |
+| Next update teaser | "Coming 13 December: 1.2 AI Data Centers" (Advanced Processors, DDR5 RAM, AI GPUs, Claude and Grok) in the menu, licences, Craftnet home, the guide and the join message. Text in `NEXT_UPDATE` (`config.js`) |
+| TeleCraft Bank | **Credit score** (300-850, starts at 600): +2 for a day with all bills paid, +1/+2/+3 for profitable days (bigger profit, more points), +20 for a loan repaid on time; -15 per unpaid bill (max -40/day), -40 per missed installment. **Loans**: limit by score tier (600 to 12,000 cr) and by yesterday's income (300 + 6x), flat interest 8-25% plus 0/3/6% for 3/5/7-day terms, daily installments, 10% late fee. One loan at a time, at most one per day, and no Credit transfers while a loan is open |
+| Bankruptcy | 3 missed installments (or declaring it yourself) closes the enterprise for good: the bank seizes every block the player owns (towers come down whole, no drops), all their Credits and the Telecom Craft equipment they carry (phones, SIM, laptop, headphones, menu and manual are kept). Credit score drops to 350. They can found a new enterprise the next in-game day, starting from scratch with no startup capital. Closed companies are listed under Enterprises |
+| Suggest features | "Suggest features & help" (Discord via the CurseForge page, or email) in the Telecom Craft Menu, Brick/Flip phone home, smartphone Settings, Craftnet home and Maps (`craft://feedback`), the guide, the Technician and the join message |
+| Achievements | AI Pioneer, In the Red, Debt Free, Rock Bottom, Phoenix |
 
 ## What's new in 1.1.0 "Tycoon"
 
@@ -99,7 +110,7 @@ scripts/phone/              devices & batteries, signal & bandwidth, Brick/Flip 
 scripts/craftnet/           browser, sites, economy, market, delivery drones
 scripts/world/technician.js the TeleCraft Technician NPC
 scripts/world/headphones.js per-player machine sound volume (headphones)
-scripts/tycoon/             enterprise simulation (enterprise.js) and the Telecom Craft Menu screens (menu.js)
+scripts/tycoon/             enterprise simulation (enterprise.js), bank/loans/bankruptcy (finance.js) and the Telecom Craft Menu screens (menu.js)
 scripts/amp/                smartphone OS (core/, apps/) and the Telecom Craft bridge (tc/bridge.js: network, battery, online-app gate)
 scripts/lib/icons.js        button icon lookup
 scripts/guide.js            shared guide pages (Manual, phone Guide, Craftnet Wiki)

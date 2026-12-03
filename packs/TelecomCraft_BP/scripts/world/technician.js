@@ -3,6 +3,7 @@
 // goes on air. Talk to him for your next step, a network check-up or spare parts.
 import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
+import { SUGGEST_TEXT } from "../config.js";
 import { db, markDirty } from "../lib/store.js";
 import { parseKey, dimension, blockAt } from "../lib/util.js";
 import { ID, isTowerKind } from "../net/defs.js";
@@ -75,6 +76,7 @@ export async function talk(player, entity) {
       .button(`Buy parts (${fmtCr(balance(player.id))})`);
     const manual = !hasItem(player, ID.manual);
     if (manual) form.button("Can I have a manual?");
+    form.button("I have an idea for the game");
     form.button("Goodbye");
     const res = await showForm(player, form);
     if (!res || res.canceled || res.selection === undefined) return;
@@ -88,6 +90,8 @@ export async function talk(player, entity) {
     } else if (manual && sel === 3) {
       give(player, ID.manual, 1);
       player.sendMessage("§a[Technician] Here you go. Everything is in there.");
+    } else if (sel === (manual ? 4 : 3)) {
+      await showForm(player, new ActionFormData().title("Got an idea?").body(`"Love to hear it! Head office reads everything."\n\n${SUGGEST_TEXT}`).button("Thanks"));
     } else {
       return;
     }

@@ -1,7 +1,7 @@
 // Author: HumanlyInfinite
 import { system } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { NETWORK_NAME, PHONE, VERSION, CODENAME } from "../config.js";
+import { NETWORK_NAME, PHONE, VERSION, CODENAME, SUGGEST_TEXT } from "../config.js";
 import { clockText, dayNumber, fmtDuration } from "../lib/util.js";
 import { live } from "../net/sim.js";
 import { GUIDE_PAGES } from "../guide.js";
@@ -98,7 +98,7 @@ async function home(player) {
     body: lines.join("\n"),
     green: "Dial", red: "Exit", digits: true,
     items: [`Messages${unread ? ` (${unread})` : ""}`, "Contacts", `Call log${missed ? ` (${missed})` : ""}`, "Craftnet", "Settings", "Guide",
-      ...(isFlip(player) ? ["Maps", "Chat"] : []), "Enterprise"],
+      ...(isFlip(player) ? ["Maps", "Chat"] : []), "Enterprise", "Ideas & help"],
   });
   switch (r.type) {
     case "green": return () => dialer(player, "", "call");
@@ -108,7 +108,7 @@ async function home(player) {
     case "item":
       return [() => messages(player), () => contacts(player), () => calls(player), () => craftnet(player), () => settings(player), () => guide(player),
         ...(isFlip(player) ? [() => craftnet(player, "craft://maps"), () => craftnet(player, "craft://chat")] : []),
-        () => enterprise(player)][r.index] ?? (() => home(player));
+        () => enterprise(player), () => ideas(player)][r.index] ?? (() => home(player));
     default: return null;
   }
 }
@@ -419,6 +419,12 @@ async function settings(player) {
     return note(player, "Network info", body, () => settings(player));
   }
   return note(player, "About", `${deviceName(keypadDeviceOf(player))}\nTelecom Craft ${VERSION}\n"${CODENAME}"`, () => settings(player));
+}
+
+async function ideas(player) {
+  const r = await screen(player, { title: "Ideas & help", body: SUGGEST_TEXT.replace(/§./g, ""), green: "OK", red: "Back", items: [] });
+  if (r.type === "close") return null;
+  return () => home(player);
 }
 
 async function guide(player) {

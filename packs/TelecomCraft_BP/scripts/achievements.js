@@ -35,6 +35,11 @@ export const ACHIEVEMENTS = [
   { id: "hundred_club", name: "The Hundred Club", how: "Reach 100 customers." },
   { id: "mad_men", name: "Mad Men", how: "Run a promotion." },
   { id: "big_league", name: "Big League", how: "Reach 1,000 customers." },
+  { id: "ai_pioneer", name: "AI Pioneer", how: "Switch on the ChatGPT service." },
+  { id: "in_the_red", name: "In the Red", how: "Take a loan from TeleCraft Bank." },
+  { id: "debt_free", name: "Debt Free", how: "Repay a loan." },
+  { id: "rock_bottom", name: "Rock Bottom", how: "Go bankrupt." },
+  { id: "phoenix", name: "Phoenix", how: "Found a new enterprise after going bankrupt." },
 ];
 
 const BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

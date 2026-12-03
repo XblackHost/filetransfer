@@ -1,6 +1,6 @@
 // Author: HumanlyInfinite
 import { ActionFormData } from "@minecraft/server-ui";
-import { VERSION, CODENAME, FEEDBACK_LINKS, POWER, MAST, RACK, TOWERS, COOLING, STORM, PLANS, GREEN, WIRED, DOCK } from "./config.js";
+import { VERSION, CODENAME, FEEDBACK_LINKS, SUGGEST_TEXT, NEXT_UPDATE, LOANS, POWER, MAST, RACK, TOWERS, COOLING, STORM, PLANS, GREEN, WIRED, DOCK } from "./config.js";
 import { ACHIEVEMENTS, earned, nextGoal } from "./achievements.js";
 
 const towerLine = (t) => `${t.name} (${t.gen}): ${t.range} blocks, ${t.load} TE/t, ${t.segments + 1} blocks of space, backhaul: ${t.backhaul.join(" or ")}.`;
@@ -156,6 +156,8 @@ export const GUIDE_PAGES = [
       "1. Name it. 2. Build the starter tower, rack, power and modem from the kit. 3. Finish the checklist to get a Brick Phone and starting credits.\n\n" +
       "Customers join while your towers have signal and capacity. They pay for talk, data and the services you license (Chat, Music, Store, Games, Video, Cloud). Licences cost a fee every day; turning one off makes half its users leave.\n\n" +
       "Heavy services overload old towers. Build 3 towers of one generation to unlock the next, buy Upgrade Kits and use them on a tower base. Promotions bring customers faster for a while. From 4G you can buy power from the Electricity Grid.\n\n" +
+      "ChatGPT (5G) is the heaviest service: 16 GPUs, 16 CPUs, 32 RAM sticks and 8 drives in ONLINE racks before you can switch it on, and each user needs GPU compute. It makes your racks run hot and hungry.\n\n" +
+      `TeleCraft Bank lends by credit score (300-850) and earnings. Bills paid on time, profitable days and repaid loans raise it. Miss ${LOANS.missesToBankrupt} loan installments and you go bankrupt: the bank closes the company and seizes your blocks, Credits and equipment. You can start again the next day.\n\n` +
       "Your company only runs while you are online.",
   },
   {
@@ -165,13 +167,12 @@ export const GUIDE_PAGES = [
       "Talk to them for your next step, a check-up of your network and spare parts (Repair Kits, Lightning Rods, fiber, SIM Cards).",
   },
   {
-    title: "Feedback",
+    title: "Suggest features & help",
     text:
       `This is Telecom Craft ${VERSION} "${CODENAME}".\n\n` +
-      "Tell us what you think and vote on the next update:\n" +
-      `Email: ${FEEDBACK_LINKS.email}\n` +
-      `Discord: ${FEEDBACK_LINKS.discord}\n\n` +
-      "Next up: 1.2 Threats & Security, 1.3 Beyond the Sky, 1.4 Other Dimensions.",
+      SUGGEST_TEXT + "\n\n" +
+      `Coming ${NEXT_UPDATE.date}: ${NEXT_UPDATE.version} "${NEXT_UPDATE.name}" — ${NEXT_UPDATE.items.join("; ")}. Stay tuned!\n\n` +
+      "After that: Threats & Security, Beyond the Sky, Other Dimensions.",
   },
 ];
 

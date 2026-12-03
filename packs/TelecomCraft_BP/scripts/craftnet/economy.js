@@ -45,8 +45,12 @@ export function pay(playerId, amount, what) {
   return true;
 }
 
+/** Set by the tycoon: players with an open loan can't send Credits away (no hiding money from the bank). */
+export const transferHooks = { block: (/** @type {string} */ fromId) => "" };
+
 export function transfer(fromId, toId, amount, fromName, toName) {
   if (!(amount > 0) || fromId === toId) return false;
+  if (transferHooks.block(fromId)) return false;
   if (!pay(fromId, -amount, `Sent to ${toName}`)) return false;
   pay(toId, amount, `From ${fromName}`);
   return true;

@@ -12,9 +12,10 @@ const CHUNK = 30000;
 /**
  * @type {{v:number, nodes: Record<string, any>, dir: Record<string, {id:string,name:string}>, pending: any[],
  *   bank?: Record<string, any>, mail?: Record<string, any[]>, sites?: Record<string, any>, flags?: Record<string, any>,
- *   deliveries?: any[], chat?: Record<string, any[]>, ent?: Record<string, any>}}
+ *   deliveries?: any[], chat?: Record<string, any[]>, ent?: Record<string, any>,
+ *   credit?: Record<string, any>, entHist?: any[], seize?: Record<string, any>}}
  */
-export const db = { v: 2, nodes: {}, dir: {}, pending: [], bank: {}, mail: {}, sites: {}, flags: {}, deliveries: [], chat: {}, ent: {} };
+export const db = { v: 2, nodes: {}, dir: {}, pending: [], bank: {}, mail: {}, sites: {}, flags: {}, deliveries: [], chat: {}, ent: {}, credit: {}, entHist: [], seize: {} };
 
 let loaded = false;
 let dirty = false;
@@ -40,6 +41,9 @@ export function loadDb() {
       db.deliveries = parsed.deliveries ?? [];
       db.chat = parsed.chat ?? {};
       db.ent = parsed.ent ?? {};
+      db.credit = parsed.credit ?? {};
+      db.entHist = parsed.entHist ?? [];
+      db.seize = parsed.seize ?? {};
     }
   } catch (e) {
     console.warn(`[Telecom Craft] Could not read saved data: ${e}`);

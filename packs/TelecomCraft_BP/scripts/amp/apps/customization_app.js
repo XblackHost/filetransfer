@@ -1,5 +1,6 @@
 // Author: HumanlyInfinite
 import { smartBattery, connection } from "../tc/bridge.js";
+import { SUGGEST_TEXT } from "../../config.js";
 import { openSmartApp } from "../../phone/smart.js";
 import { ActionFormData } from "@minecraft/server-ui";
 import {
@@ -103,6 +104,7 @@ export function openSettingsApp(player, returnHomeFn) {
     form.button("§2 Battery & Network", "textures/phone/ui/battery");
     form.button("§c! Notification Preferences", "textures/phone/icon/notif_app");
     form.button("§7i About Actual Mobile Phone", "textures/phone/icon/setting_app");
+    form.button("§b Suggest Features & Help", "textures/phone/icon/msg_app");
 
     form.show(player).then(res => {
         if (res.canceled) return;
@@ -140,6 +142,12 @@ export function openSettingsApp(player, returnHomeFn) {
         }
         if (res.selection === 8) {
             openNotificationSettings(player, () => openSettingsApp(player, returnHomeFn));
+            return;
+        }
+        if (res.selection === 10) {
+            const f = createPhoneForm(player, "Suggest Features", SUGGEST_TEXT);
+            f.button("§7◄ Back to Settings", "textures/phone/button_background/arrow_icon");
+            f.show(player).then(r => { if (!r.canceled) openSettingsApp(player, returnHomeFn); });
             return;
         }
         if (res.selection === 9) {

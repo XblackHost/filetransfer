@@ -16,7 +16,7 @@ import { world } from "@minecraft/server";
 import { TYCOON, PRODUCTS, SERVICES, PROMOTIONS, TOWERS, ECONOMY } from "../config.js";
 import { db, markDirty } from "../lib/store.js";
 import { dayNumber, clockText, parseKey } from "../lib/util.js";
-import { live, gridHooks } from "../net/sim.js";
+import { live, gridHooks, rackHooks } from "../net/sim.js";
 import { isTowerKind, TOWER_BY_KIND } from "../net/defs.js";
 import { pay, balance, fmtCr } from "../craftnet/economy.js";
 import { award, awardById } from "../achievements.js";
@@ -31,7 +31,7 @@ export const GEN_NAME = { 0: "none", 1: "2G", 2: "3G", 3: "4G", 4: "5G" };
  *   lic:Record<string, {active:boolean, paidDay:number}>, promo?:{id:string, until:number},
  *   ledger:{t:string, d:number, what:string}[], today:{day:number, income:number, expense:number, sales:number},
  *   yesterday?:{day:number, income:number, expense:number, sales:number}, pAcc:number, gridAcc:number,
- *   stats:{market:number, cap:number, load:number, q:number, towers:number, onAir:number, bestGen:number, sat:number},
+ *   stats:{market:number, cap:number, load:number, q:number, towers:number, onAir:number, bestGen:number, sat:number, aiQ?:Record<string, number>},
  *   peak:number, lastFeed?:string, rewarded?:boolean}} Enterprise
  */
 
@@ -76,6 +76,7 @@ export function foundEnterprise(player, name) {
   for (const n of Object.values(db.nodes)) {
     if (n.owner === player.id && isTowerKind(n.k)) ent.placed[TOWER_BY_KIND[n.k].tier] = (ent.placed[TOWER_BY_KIND[n.k].tier] ?? 0) + 1;
   }
+  if (db.credit?.[player.id]?.rewarded) ent.rewarded = true; // startup capital is paid once per player
   db.ent[player.id] = ent;
   updateUnlocks(ent);
   log(ent, 0, `Founded ${clean}`);
@@ -89,6 +90,17 @@ export function renameEnterprise(ent, name) {
   markDirty();
 }
 
+/** Set by finance.js: credit score and loan installments at the start of each day. */
+export const financeHooks = {
+  onNewDay: (/** @type {any} */ ent, /** @type {any} */ player, /** @type {{bills:number, missed:number}} */ day) => {},
+};
+
+/** Books a line in the ledger without counting it as trading income or costs (loans). */
+export function ledgerEntry(ent, d, what) {
+  log(ent, d, what);
+  markDirty();
+}
+
 function log(ent, d, what) {
   ent.ledger.unshift({ t: `Day ${dayNumber()} ${clockText()}`, d: Math.round(d), what });
   ent.ledger = ent.ledger.slice(0, TYCOON.ledgerSize);
@@ -97,6 +109,7 @@ function log(ent, d, what) {
 /** Moves money through the bank account and books it in the enterprise ledger. */
 export function entPay(ent, amount, what) {
   ensureDay(ent);
+  if (!db.ent?.[ent.id]) return false; // closed by the bank today
   if (!pay(ent.id, amount, `${ent.name}: ${what}`)) return false;
   if (amount >= 0) ent.today.income += amount; else ent.today.expense -= amount;
   log(ent, amount, what);
@@ -140,12 +153,12 @@ export function towerLockReason(playerId, tier) {
 /** posKey -> last known on-air state, so towers in unloaded chunks keep counting. */
 const lastAir = new Map();
 
-/** @returns {Map<string, {towers:{key:string, tier:number, air:boolean, p:any}[], storage:number, gpu:number, racksOn:number, grids:string[]}>} */
+/** @returns {Map<string, {towers:{key:string, tier:number, air:boolean, p:any}[], storage:number, gpu:number, cpu:number, ram:number, racksOn:number, grids:string[]}>} */
 function buildIndex() {
   const idx = new Map();
   const get = (o) => {
     let v = idx.get(o);
-    if (!v) { v = { towers: [], storage: 0, gpu: 0, racksOn: 0, grids: [] }; idx.set(o, v); }
+    if (!v) { v = emptyHw(); idx.set(o, v); }
     return v;
   };
   for (const [k, n] of Object.entries(db.nodes)) {
@@ -160,6 +173,8 @@ function buildIndex() {
       const v = get(n.owner);
       v.storage += n.storage ?? 0;
       v.gpu += n.gpu ?? 0;
+      v.cpu += n.cpu ?? 0;
+      v.ram += n.ram ?? 0;
       v.racksOn++;
     } else if (n.k === "grid_connection") {
       get(n.owner).grids.push(k);
@@ -185,16 +200,39 @@ function coverage(towers) {
   return { market, cap, bestGen, onAir: on.length };
 }
 
+const HW_PARTS = /** @type {[string, string][]} */ ([["gpu", "GPU"], ["cpu", "CPU"], ["ram", "RAM stick"], ["storage", "Storage Drive"]]);
+
+function emptyHw() {
+  return { towers: [], storage: 0, gpu: 0, cpu: 0, ram: 0, racksOn: 0, grids: [] };
+}
+
 /** Does the owner's online rack hardware meet a service's needs? */
 export function serviceHardwareOk(svc, hw) {
-  const need = /** @type {{storage?:number, gpu?:number}} */ (svc.needs ?? {});
-  return (hw?.storage ?? 0) >= (need.storage ?? 0) && (hw?.gpu ?? 0) >= (need.gpu ?? 0);
+  const need = /** @type {Record<string, number>} */ (svc.needs ?? {});
+  return HW_PARTS.every(([f]) => (hw?.[f] ?? 0) >= (need[f] ?? 0));
+}
+
+/** "16 GPUs (you have 4), 32 RAM sticks (you have 8)" for what is missing, or everything with all=true. */
+export function needsText(svc, hw, all = false) {
+  const need = /** @type {Record<string, number>} */ (svc.needs ?? {});
+  return HW_PARTS.filter(([f]) => need[f] && (all || (hw?.[f] ?? 0) < need[f]))
+    .map(([f, name]) => `${need[f]} ${name}${need[f] > 1 ? "s" : ""} (you have ${hw?.[f] ?? 0})`).join(", ");
 }
 
 let lastIndex = new Map();
 export function hardwareOf(playerId) {
-  return lastIndex.get(playerId) ?? { towers: [], storage: 0, gpu: 0, racksOn: 0, grids: [] };
+  return lastIndex.get(playerId) ?? emptyHw();
 }
+
+/** AI compute an owner's online racks give a service: GPUs and CPUs. */
+export function aiCompute(svc, hw) {
+  if (!svc.ai) return 0;
+  return (hw?.gpu ?? 0) * svc.ai.perGpu + (hw?.cpu ?? 0) * svc.ai.perCpu;
+}
+
+/** owner -> {heat, power}: AI services make every online rack of the owner work flat out. */
+const aiStrain = new Map();
+rackHooks.strain = (owner) => (owner ? aiStrain.get(owner) : undefined);
 
 // ---------------------------------------------------------------------------
 // Licences and promotions
@@ -217,10 +255,9 @@ export function activateService(ent, svcId) {
   const l = ent.lic[svcId];
   if (!svc || !l) return "Buy the licence first.";
   if (l.active) return "It is already on.";
-  if (!serviceHardwareOk(svc, hardwareOf(ent.id))) {
-    const need = /** @type {{storage?:number, gpu?:number}} */ (svc.needs ?? {});
-    return `Your online racks need ${[need.storage ? `${need.storage} Storage Drive(s)` : "", need.gpu ? `${need.gpu} GPU(s)` : ""].filter(Boolean).join(" and ")}.`;
-  }
+  const hw = hardwareOf(ent.id);
+  if (!serviceHardwareOk(svc, hw)) return `Your ONLINE racks need ${needsText(svc, hw)}.`;
+  if (svc.ai && svc.minGen > ent.gen) return `${svc.name} needs ${GEN_NAME[svc.minGen]} unlocked.`;
   const today = dayNumber();
   if (l.paidDay !== today) {
     if (!entPay(ent, -svc.fee, `${svc.name} daily fee`)) return `You need ${fmtCr(svc.fee)} for today's fee.`;
@@ -230,6 +267,7 @@ export function activateService(ent, svcId) {
   ent.cust[svcId] ??= 0;
   markDirty();
   awardById(ent.id, "licensed");
+  if (svc.ai) awardById(ent.id, "ai_pioneer");
   return undefined;
 }
 
@@ -304,10 +342,13 @@ function ensureDay(ent) {
 /** New in-game day: maintenance, licence fees, upset customers calm down, daily report. */
 function newDay(ent, player, hw) {
   const y = ent.yesterday;
+  let bills = 0, missed = 0;
   // maintenance for every complete tower the enterprise owns
   let maint = 0;
   for (const t of hw.towers) maint += TYCOON.maintenancePerTower[t.tier] ?? 0;
+  if (maint > 0) bills++;
   if (maint > 0 && !entPay(ent, -maint, `Tower maintenance (${hw.towers.length})`)) {
+    missed++;
     // can't pay: towers keep running, but customers notice (half of the growth for a day)
     ent.unhappy += totalCustomers(ent) * 0.1;
     player?.sendMessage(`§c[${ent.name}] Not enough Credits for tower maintenance (${fmtCr(maint)}). Customers are getting upset.`);
@@ -316,12 +357,16 @@ function newDay(ent, player, hw) {
   for (const [id, l] of Object.entries(ent.lic)) {
     if (!l.active || l.paidDay === today) continue;
     const svc = SERVICE_BY_ID[id];
+    bills++;
     if (svc && entPay(ent, -svc.fee, `${svc.name} daily fee`)) l.paidDay = today;
     else {
+      missed++;
       const lost = deactivateService(ent, id, " (fee unpaid)");
       player?.sendMessage(`§c[${ent.name}] Couldn't pay the ${svc?.name ?? id} fee, so it was switched off. ${lost} customers left.`);
     }
   }
+  try { financeHooks.onNewDay(ent, player, { bills, missed }); } catch (e) { console.warn(`[Telecom Craft] finance: ${e}`); }
+  if (!db.ent?.[ent.id]) return; // closed by the bank (bankruptcy)
   ent.unhappy *= 1 - 1 / TYCOON.unhappyDecayDays;
   if (ent.unhappy < 0.5) ent.unhappy = 0;
   if (player && y) {
@@ -349,10 +394,11 @@ export function tickEnterprises() {
   const online = new Map(world.getAllPlayers().map((p) => [p.id, p]));
   for (const ent of Object.values(db.ent)) {
     const player = online.get(ent.id);
+    if (!player) aiStrain.delete(ent.id);
     try {
       billGrid(ent, player);
       if (!player || ent.stage !== "running") continue;
-      tick(ent, player, lastIndex.get(ent.id) ?? { towers: [], storage: 0, gpu: 0, racksOn: 0, grids: [] });
+      tick(ent, player, lastIndex.get(ent.id) ?? emptyHw());
     } catch (e) {
       console.warn(`[Telecom Craft] enterprise ${ent.name}: ${e}`);
     }
@@ -378,6 +424,7 @@ function billGrid(ent, player) {
 
 function tick(ent, player, hw) {
   ensureDay(ent);
+  if (!db.ent?.[ent.id]) return; // closed by the bank today
   const cov = coverage(hw.towers);
   const promo = activePromo(ent);
   const pGrowth = promo?.growth ?? 1, pMarket = promo?.market ?? 1;
@@ -401,6 +448,24 @@ function tick(ent, player, hw) {
   }
   for (const k of Object.keys(market)) market[k] *= pMarket;
 
+  // AI services: each user needs compute from the racks' GPUs and CPUs. Short on compute = slow
+  // answers = users leave fast. While one runs, the owner's racks heat up and draw more power.
+  /** @type {Record<string, number>} */
+  const aiQ = {};
+  /** @type {{heat:number, power:number}|undefined} */
+  let strain;
+  for (const [id, l] of Object.entries(ent.lic)) {
+    const svc = SERVICE_BY_ID[id];
+    if (!l.active || !svc?.ai) continue;
+    const needC = (ent.cust[id] ?? 0) * svc.ai.perUser;
+    const capC = aiCompute(svc, hw);
+    aiQ[id] = needC <= 0 ? 1 : Math.min(1, capC / needC);
+    const u = capC > 0 ? Math.max(0.5, Math.min(1, needC / capC)) : 1;
+    strain = { heat: Math.max(strain?.heat ?? 1, 1 + (svc.ai.heat - 1) * u), power: Math.max(strain?.power ?? 1, 1 + (svc.ai.power - 1) * u) };
+    if (aiQ[id] < 1) working.delete(id);
+  }
+  if (strain) aiStrain.set(ent.id, strain); else aiStrain.delete(ent.id);
+
   const C = totalCustomers(ent);
   const load = C * loadPer;
   const q = cov.cap > 0 ? Math.min(1, cov.cap / Math.max(load, 0.001)) : 0;
@@ -422,7 +487,9 @@ function tick(ent, player, hw) {
   // churn: everyone a little, more when overloaded, a lot with no signal; over-market sources shrink
   const churnRate = cov.onAir === 0 ? 0.1 : TYCOON.baseChurn + TYCOON.congestionChurn * (1 - q);
   for (const k of Object.keys(ent.cust)) {
-    let c = ent.cust[k] * (1 - churnRate);
+    const ai = SERVICE_BY_ID[k]?.ai;
+    const extra = ai && aiQ[k] !== undefined ? ai.churn * (1 - aiQ[k]) : 0;
+    let c = ent.cust[k] * (1 - churnRate - extra);
     const m = market[k] ?? 0;
     if (c > m) c -= (c - m) * 0.15;
     ent.cust[k] = Math.max(0, c);
@@ -453,7 +520,12 @@ function tick(ent, player, hw) {
     } catch {}
   }
 
-  ent.stats = { market: totalMarket, cap: cov.cap, load: C2 * loadPer, q, towers: hw.towers.length, onAir: cov.onAir, bestGen: cov.bestGen, sat };
+  ent.stats = { market: totalMarket, cap: cov.cap, load: C2 * loadPer, q, towers: hw.towers.length, onAir: cov.onAir, bestGen: cov.bestGen, sat, aiQ };
+  for (const [id, aq] of Object.entries(aiQ)) {
+    if (aq < 0.6 && (ent.cust[id] ?? 0) > 3) {
+      try { player.onScreenDisplay.setActionBar(`§c[${ent.name}] ${SERVICE_BY_ID[id].name} is out of compute (${Math.round(aq * 100)}%): users are leaving. Add GPUs and CPUs.`); } catch {}
+    }
+  }
   const shown = Math.round(C2);
   if (shown > ent.peak) {
     for (const [m, ach] of /** @type {[number, string][]} */ ([[25, "first_customers"], [100, "hundred_club"], [1000, "big_league"]])) {
@@ -501,6 +573,8 @@ export function completeSetup(ent, player) {
   ent.stage = "running";
   if (!ent.rewarded) {
     ent.rewarded = true;
+    db.credit ??= {};
+    db.credit[ent.id] = { ...(db.credit[ent.id] ?? {}), rewarded: true };
     entPay(ent, TYCOON.startCash, "Startup capital");
   }
   markDirty();

@@ -24,7 +24,8 @@ import { openBrowser, openPcBrowser } from "./craftnet/browser.js";
 import { account, payOperators } from "./craftnet/economy.js";
 import { deliverQueued, clearStrayDrones } from "./craftnet/drone.js";
 import { dispatchTechnicians } from "./world/technician.js";
-import { VERSION, CODENAME, ECONOMY, DOCK, GREEN, TYCOON } from "./config.js";
+import { VERSION, CODENAME, ECONOMY, DOCK, GREEN, TYCOON, NEXT_UPDATE, FEEDBACK_LINKS } from "./config.js";
+import "./tycoon/finance.js";
 import { openTelecomMenu, giveMenuOnce } from "./tycoon/menu.js";
 import { tickEnterprises, towerLockReason, notePlaced, enterpriseOf, enterpriseSummary } from "./tycoon/enterprise.js";
 import { setEnterpriseLines } from "./craftnet/sites.js";
@@ -199,6 +200,7 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
     player.sendMessage(ent
       ? `§2[Telecom Craft]§r ${VERSION} "${CODENAME}". Welcome back to §6${ent.name}§r.`
       : `§2[Telecom Craft]§r ${VERSION} "${CODENAME}" is active. Open the §eTelecom Craft Menu§r to start your enterprise, or craft a §aTelecom Manual§r for the guide.`);
+    player.sendMessage(`§d[Coming ${NEXT_UPDATE.date}]§r ${NEXT_UPDATE.version} "${NEXT_UPDATE.name}": ${NEXT_UPDATE.items[0]}, plus Claude and Grok. Stay tuned! §7Ideas or help: ${FEEDBACK_LINKS.discord} (on our CurseForge page) or ${FEEDBACK_LINKS.email}`);
   }, 60);
 });
 

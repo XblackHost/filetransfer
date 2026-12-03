@@ -181,6 +181,31 @@ export function towerBaseOf(dim, loc, typeId) {
   return undefined;
 }
 
+/**
+ * Removes a block seized by the bank (bankruptcy), without drops. Towers and other raised
+ * structures come down whole. Returns false when the chunk is not loaded (try again later).
+ */
+export function removeSeized(dim, loc, kind) {
+  const b = blockAt(dim, loc);
+  if (!b) return false;
+  if (KIND_BLOCK[kind] && b.typeId !== KIND_BLOCK[kind]) return true; // already gone or replaced
+  const t = STRUCT_BY_BLOCK[b.typeId];
+  suppressMastCascade = true;
+  try {
+    if (t && b.typeId === t.base) {
+      for (let i = 1; i <= t.segments + 1; i++) {
+        const s2 = blockAt(dim, { x: loc.x, y: loc.y + i, z: loc.z });
+        if (s2 && (s2.typeId === t.segment || s2.typeId === t.antenna)) s2.setType("minecraft:air");
+      }
+    }
+    b.setType("minecraft:air");
+  } catch {} finally {
+    suppressMastCascade = false;
+  }
+  system.run(() => refreshAround(dim, loc));
+  return true;
+}
+
 /** When any piece of a tower breaks, the whole tower comes down and the base drops once. */
 function cascadeMast(dim, loc, brokenType) {
   if (suppressMastCascade) return;
@@ -209,8 +234,10 @@ function cascadeMast(dim, loc, brokenType) {
       const b = blockAt(dim, base);
       if (b && b.typeId === t.base) {
         b.setType("minecraft:air");
-        unregisterNode(posKey(dim.id, base));
-        dropItems(dim, { x: base.x + 0.5, y: base.y + 0.5, z: base.z + 0.5 }, [[t.base, 1]]);
+        const bk = posKey(dim.id, base);
+        unregisterNode(bk);
+        if (db.seize?.[bk]) delete db.seize[bk]; // seized by the bank: no refund
+        else dropItems(dim, { x: base.x + 0.5, y: base.y + 0.5, z: base.z + 0.5 }, [[t.base, 1]]);
         refreshAround(dim, base);
       }
     }

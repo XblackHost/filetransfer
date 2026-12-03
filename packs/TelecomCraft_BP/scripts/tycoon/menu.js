@@ -5,10 +5,11 @@
 // (LCD skin) and the Smartphone, through a tiny renderer interface.
 import { system, ItemStack, GameMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
-import { TYCOON, SERVICES, PROMOTIONS, STORE, TOWERS, RACK, FEEDBACK_LINKS as FEEDBACK } from "../config.js";
+import { TYCOON, SERVICES, PROMOTIONS, STORE, TOWERS, RACK, FEEDBACK_LINKS as FEEDBACK, SUGGEST_TEXT, NEXT_UPDATE, COMING_SOON_SERVICES, LOANS, CREDIT } from "../config.js";
 import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
 import { parseKey, fmtTE } from "../lib/util.js";
 import { icon, iconFor } from "../lib/icons.js";
+import { award } from "../achievements.js";
 import { live, rackLoad } from "../net/sim.js";
 import { isTowerKind, TOWER_BY_KIND, RACK_PARTS, NICE_NAME, KIND_BLOCK } from "../net/defs.js";
 import { showForm, screen } from "../phone/ui.js";
@@ -16,8 +17,11 @@ import { balance, fmtCr } from "../craftnet/economy.js";
 import {
   enterpriseOf, allEnterprises, totalCustomers, checkName, foundEnterprise, renameEnterprise, setupSteps, completeSetup,
   buyLicence, activateService, deactivateService, startPromotion, activePromo, promoHoursLeft, hardwareOf, serviceHardwareOk,
-  entPay, GEN_NAME, SERVICE_BY_ID,
+  entPay, GEN_NAME, SERVICE_BY_ID, needsText, aiCompute,
 } from "./enterprise.js";
+import {
+  creditOf, scoreBand, loanTier, loanLimit, loanQuote, loanBlockReason, takeLoan, repayLoan, declareBankruptcy, foundBlockReason,
+} from "./finance.js";
 
 const MENU_ITEM = "tc:telecom_menu";
 
@@ -126,20 +130,27 @@ async function welcome(player, ui) {
     "",
     "Name your enterprise to start. You get a Tier I Mast and plenty of cable, and this menu walks you through your first setup.",
   ].join("\n");
-  const r = await ui.list(player, { title: "Telecom Craft", body, items: [
+  const blocked = foundBlockReason(player.id);
+  const r = await ui.list(player, { title: "Telecom Craft", body: blocked ? `§c${blocked}§r\n\n${body}` : body, items: [
     { label: "§lStart my enterprise", icon: "enterprise" }, { label: "How the business works", icon: "guide" },
+    { label: `Coming ${NEXT_UPDATE.date}`, icon: "star" }, { label: "Suggest features & help", icon: "mail" },
   ] });
   if (r === null || r === -1) return null;
   if (r === 1) return () => howItWorks(player, ui, () => welcome(player, ui));
+  if (r === 2) return () => whatsNext(player, ui, () => welcome(player, ui));
+  if (r === 3) return () => suggest(player, ui, () => welcome(player, ui));
+  if (blocked) { player.sendMessage(`§c${blocked}`); return () => welcome(player, ui); }
   return () => nameIt(player, ui);
 }
 
 async function nameIt(player, ui, err = "") {
   const name = await ask(player, "Name your enterprise", `${err ? `§c${err}§r\n` : ""}Your enterprise's name (shown on the Enterprises list):`, "e.g. Blocky Telecom");
   if (name === undefined) return () => welcome(player, ui);
-  const bad = checkName(name, player.id);
+  const bad = checkName(name, player.id) ?? foundBlockReason(player.id);
   if (bad) return () => nameIt(player, ui, bad);
+  const restart = !!creditOf(player.id).bankruptcies;
   foundEnterprise(player, name);
+  if (restart) award(player, "phoenix");
   giveStarterKit(player);
   player.sendMessage(`§6[Telecom Craft]§r §a${name.trim()}§r is now open for setup! Check the starter kit in your inventory, then follow the steps in the Telecom Craft Menu.`);
   try { player.playSound("random.levelup", { volume: 0.8 }); } catch {}
@@ -197,7 +208,7 @@ async function setup(player, ui) {
   if (pickRow.includes("Open for business")) {
     if (completeSetup(ent, player)) {
       give(player, "tc:brick_phone", 1);
-      player.sendMessage(`§6[${ent.name}]§r §aOpen for business!§r You received a §eBrick Phone§r (manage your enterprise from its Enterprise menu) and §6${fmtCr(TYCOON.startCash)}§r startup capital. Customers will start signing up near your tower.`);
+      player.sendMessage(`§6[${ent.name}]§r §aOpen for business!§r You received a §eBrick Phone§r (manage your enterprise from its Enterprise menu)${creditOf(player.id).bankruptcies ? "" : ` and §6${fmtCr(TYCOON.startCash)}§r startup capital`}. Customers will start signing up near your tower.`);
       return () => dashboard(player, ui);
     }
     return () => setup(player, ui);
@@ -225,6 +236,8 @@ async function howItWorks(player, ui, back) {
     `• Place ${TYCOON.unlockCount} towers of a generation to unlock the next (2G -> 3G -> 4G -> 5G). Kits are sold in the Store.`,
     "• Promotions cost money now for faster growth.",
     "• Towers cost maintenance every day. At 4G you can buy power from the Electricity Grid.",
+    "• ChatGPT (5G) is the heaviest service: it needs a whole data center of GPUs, CPUs and RAM, and makes your racks run hot.",
+    "• TeleCraft Bank lends money based on your credit score and earnings. Paying bills on time and profitable days raise the score. Miss loan payments and the bank closes your business and seizes everything.",
   ].join("\n");
   await ui.list(player, { title: "How it works", body, items: [] });
   return back;
@@ -253,6 +266,7 @@ async function dashboard(player, ui) {
     `§fToday: §a+${fmtCr(ent.today.income)} §c-${fmtCr(ent.today.expense)}§r   §7${ent.today.sales} sales`,
     pr ? `§dPromotion: ${pr.name} (${Math.round(promoHoursLeft(ent))} h left)` : "§7No promotion running.",
     s.onAir === 0 ? "§cNo tower is on air: customers can't use your network!" : s.q < 0.8 ? "§cOverloaded! Add towers or upgrade them." : "",
+    creditOf(player.id).loan ? `§eLoan: ${fmtCr(creditOf(player.id).loan?.owed ?? 0)} owed§r` : "",
   ].filter(Boolean).join("\n");
   const items = [
     { label: "Customers & network", icon: "people" },
@@ -263,8 +277,11 @@ async function dashboard(player, ui) {
     { label: "My server racks", icon: "rack" },
     { label: "Power", icon: "power" },
     { label: "Ledger", icon: "report" },
+    { label: "Bank, loans & credit", icon: "bank" },
     { label: "Enterprises list", icon: "list" },
-    { label: "Settings & help", icon: "settings" },
+    { label: `Coming ${NEXT_UPDATE.date}: AI update`, icon: "star" },
+    { label: "Suggest features & help", icon: "mail" },
+    { label: "Settings", icon: "settings" },
   ];
   const r = await ui.list(player, { title: ent.name.slice(0, 24), body, items });
   if (r === null || r === -1) return null;
@@ -272,7 +289,8 @@ async function dashboard(player, ui) {
   return [
     () => customers(player, ui, back), () => licences(player, ui, back), () => promotions(player, ui, back), () => store(player, ui, back),
     () => towers(player, ui, back), () => racks(player, ui, back), () => power(player, ui, back), () => ledger(player, ui, back),
-    () => leaderboard(player, ui, back), () => settings(player, ui, back),
+    () => bank(player, ui, back), () => leaderboard(player, ui, back), () => whatsNext(player, ui, back), () => suggest(player, ui, back),
+    () => settings(player, ui, back),
   ][r] ?? back;
 }
 
@@ -309,12 +327,14 @@ async function licences(player, ui, back) {
   const items = SERVICES.map((svc) => {
     const l = ent.lic[svc.id];
     const state = !l ? `buy ${fmtCr(svc.price)}` : l.active ? "§aON" : "§7off";
-    return { label: `${svc.name} [${state}§r]`, icon: "license" };
+    return { label: `${svc.name} [${state}§r]`, icon: svc.ai ? "star" : "license" };
   });
-  const body = `Licences cost once; active services also cost a daily fee.\nYour online racks: ${hw.storage} Storage Drive(s), ${hw.gpu} GPU(s).\nBank: ${fmtCr(balance(player.id))}`;
+  for (const c of COMING_SOON_SERVICES) items.push({ label: `${c.name} [§dcoming ${NEXT_UPDATE.date}§r]`, icon: "info" });
+  const body = `Licences cost once; active services also cost a daily fee.\nYour online racks (${hw.racksOn}): ${hw.cpu} CPU, ${hw.ram} RAM, ${hw.gpu} GPU, ${hw.storage} drives.\nBank: ${fmtCr(balance(player.id))}`;
   const r = await ui.list(player, { title: "Licences", body, items });
   if (r === null) return null;
   if (r === -1) return back;
+  if (r >= SERVICES.length) return () => comingSoon(player, ui, COMING_SOON_SERVICES[r - SERVICES.length], () => licences(player, ui, back));
   return () => licence(player, ui, SERVICES[r], () => licences(player, ui, back));
 }
 
@@ -323,14 +343,21 @@ async function licence(player, ui, svc, back) {
   if (!ent) return null;
   const l = ent.lic[svc.id];
   const hw = hardwareOf(player.id);
-  const need = /** @type {{storage?:number, gpu?:number}} */ (svc.needs ?? {});
+  const needs = needsText(svc, hw, true);
+  const aiLines = svc.ai ? [
+    `AI compute: ${Math.round(aiCompute(svc, hw))} available (${svc.ai.perGpu} per GPU, ${svc.ai.perCpu} per CPU), each user needs ${svc.ai.perUser}.`,
+    `Serves about ${Math.floor(aiCompute(svc, hw) / svc.ai.perUser)} users now. Out of compute = users leave fast.`,
+    `While on, all your online racks run ${Math.round((svc.ai.heat - 1) * 100)}% hotter and draw ${Math.round((svc.ai.power - 1) * 100)}% more power: add fans, water cooling, chillers and PSUs.`,
+    ent.stats.aiQ?.[svc.id] !== undefined ? `Compute quality now: ${Math.round(ent.stats.aiQ[svc.id] * 100)}%` : "",
+  ] : [];
   const body = [
     `§l${svc.name}§r`,
     svc.desc,
     "",
     `Licence: ${fmtCr(svc.price)} once   Daily fee: ${fmtCr(svc.fee)}`,
     `Works best on: ${GEN_NAME[svc.minGen]}+   Extra load: ${svc.load} per customer`,
-    need.storage || need.gpu ? `Needs in online racks: ${[need.storage ? `${need.storage} drive(s)` : "", need.gpu ? `${need.gpu} GPU(s)` : ""].filter(Boolean).join(", ")} ${serviceHardwareOk(svc, hw) ? "§a(ok)" : "§c(missing)"}§r` : "",
+    needs ? `Needs in ONLINE racks: ${needs} ${serviceHardwareOk(svc, hw) ? "§a(ok)" : "§c(missing)"}§r` : "",
+    ...aiLines,
     `Customers it brought: ${Math.round(ent.cust[svc.id] ?? 0)}`,
     "",
     l?.active ? "§eSwitching it off makes half of its customers leave; the rest spend less for a few days." : "",
@@ -478,9 +505,11 @@ async function ledger(player, ui, back) {
 
 async function leaderboard(player, ui, back) {
   const list = allEnterprises().sort((a, b) => totalCustomers(b) - totalCustomers(a));
-  const body = list.length
+  const closed = (db.entHist ?? []).slice(0, 8);
+  const body = (list.length
     ? list.map((e, i) => `${i + 1}. §l${e.name}§r (${e.ownerName}) — ${Math.round(totalCustomers(e))} customers, ${GEN_NAME[e.gen]}${e.stage !== "running" ? " §7(setting up)" : ""}`).join("\n")
-    : "No enterprises yet.";
+    : "No enterprises yet.") +
+    (closed.length ? `\n\n§7Closed by the bank:\n${closed.map((e) => `§8${e.name} (${e.ownerName}), day ${e.founded}-${e.closed}: ${e.reason}`).join("\n")}` : "");
   await ui.list(player, { title: "Enterprises", body, items: [] });
   return back;
 }
@@ -488,12 +517,14 @@ async function leaderboard(player, ui, back) {
 async function settings(player, ui, back) {
   const ent = enterpriseOf(player.id);
   if (!ent) return null;
-  const r = await ui.list(player, { title: "Settings & help", body: `${ent.name}, founded on day ${ent.founded}.\n\nFeedback: ${FEEDBACK.email} • ${FEEDBACK.discord}`, items: [
+  const r = await ui.list(player, { title: "Settings", body: `${ent.name}, founded on day ${ent.founded}.`, items: [
     { label: "Rename enterprise", icon: "settings" }, { label: "How the business works", icon: "guide" },
+    { label: "Suggest features & help", icon: "mail" },
   ] });
   if (r === null) return null;
   if (r === -1) return back;
   if (r === 1) return () => howItWorks(player, ui, () => settings(player, ui, back));
+  if (r === 2) return () => suggest(player, ui, () => settings(player, ui, back));
   if (ui === BRICK) {
     player.sendMessage("§7Rename your enterprise from the Telecom Craft Menu item.");
     return () => settings(player, ui, back);
@@ -505,6 +536,135 @@ async function settings(player, ui, back) {
     else renameEnterprise(ent, name);
   }
   return () => settings(player, ui, back);
+}
+
+// ---------------------------------------------------------------------------
+// Bank, loans and credit score
+// ---------------------------------------------------------------------------
+
+async function bank(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const c = creditOf(player.id);
+  const l = c.loan;
+  const tier = loanTier(c.score);
+  const body = [
+    `§lCredit score: ${c.score}§r ${scoreBand(c.score)}§r`,
+    `Bank: ${fmtCr(balance(player.id))}`,
+    l
+      ? `§eLoan: ${fmtCr(l.owed)} owed§r, ${fmtCr(Math.min(l.installment, l.owed))} a day (${l.left} day(s) left). Missed: ${l.missed}/${LOANS.missesToBankrupt}.`
+      : tier ? `Loans offered: up to ${fmtCr(loanLimit(ent))} (${tier.name}, ${Math.round(tier.rate * 100)}% interest).` : `§cNo loans: the bank lends from a score of ${LOANS.tiers[LOANS.tiers.length - 1].minScore}.`,
+    "",
+    "§7Raise your score: pay all bills on time (+2/day), have profitable days (+1 to +3, more for bigger profits) and repay loans on time (+20). Unpaid bills and missed installments lower it.",
+    `§7Miss ${LOANS.missesToBankrupt} installments and the bank closes your business for good and seizes your equipment, Credits and gear.`,
+    "",
+    ...c.hist.slice(0, 6).map((h) => `${h.d > 0 ? "§a+" : h.d < 0 ? "§c" : "§7"}${h.d || "•"}§r ${h.why} §8day ${h.day}`),
+  ].join("\n");
+  const items = [];
+  if (!l) items.push({ label: "Take a loan", icon: "bank" });
+  else items.push({ label: `Repay in full (${fmtCr(l.owed)})`, icon: "ok" });
+  items.push({ label: "§cDeclare bankruptcy", icon: "close" });
+  const r = await ui.list(player, { title: "TeleCraft Bank", body, items });
+  if (r === null) return null;
+  if (r === -1) return back;
+  const self = () => bank(player, ui, back);
+  const label = items[r]?.label ?? "";
+  if (label.startsWith("Take")) return () => loanOffer(player, ui, self);
+  if (label.startsWith("Repay")) {
+    const err = repayLoan(ent, player);
+    if (err) player.sendMessage(`§c[TeleCraft Bank] ${err}`);
+    return self;
+  }
+  return () => bankruptcyConfirm(player, ui, self);
+}
+
+async function loanOffer(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const why = loanBlockReason(ent);
+  if (why) {
+    await ui.list(player, { title: "Loan", body: why, items: [] });
+    return back;
+  }
+  const limit = loanLimit(ent);
+  const amounts = [...new Set([LOANS.minAmount, Math.round(limit / 4 / 50) * 50, Math.round(limit / 2 / 50) * 50, limit])]
+    .filter((a) => a >= LOANS.minAmount && a <= limit).sort((a, b) => a - b);
+  const offers = [];
+  for (const a of amounts) for (let t = 0; t < LOANS.terms.length; t++) offers.push({ a, t, q: loanQuote(ent, a, t) });
+  const r = await ui.list(player, {
+    title: "Take a loan",
+    body: `You can borrow up to ${fmtCr(limit)} (based on your credit score and yesterday's income).\nThe first installment is due tomorrow. Interest is charged in full, even if you repay early.`,
+    items: offers.map((o) => ({ label: `${fmtCr(o.a)} over ${o.q.days} days\nRepay ${fmtCr(o.q.total)} (${fmtCr(o.q.installment)}/day)`, icon: "bank" })),
+  });
+  if (r === null) return null;
+  if (r === -1) return back;
+  const o = offers[r];
+  const err = takeLoan(ent, player, o.a, o.t);
+  if (err) player.sendMessage(`§c[TeleCraft Bank] ${err}`);
+  else {
+    player.sendMessage(`§a[TeleCraft Bank] Loan approved: ${fmtCr(o.a)}. You repay ${fmtCr(o.q.installment)} a day for ${o.q.days} days. Keep enough Credits in the bank each morning!`);
+    try { player.playSound("random.orb", { volume: 0.8 }); } catch {}
+  }
+  return back;
+}
+
+async function bankruptcyConfirm(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const body = [
+    `§c§lDeclare ${ent.name} bankrupt?§r`,
+    "",
+    "This closes your enterprise for good. The bank seizes:",
+    "• every block you own (towers, racks, generators, cables' machines...)",
+    "• all your Credits",
+    "• the Telecom Craft equipment in your inventory (you keep phones, SIM, laptop, headphones, the menu and the manual)",
+    "",
+    `Your credit score drops to ${CREDIT.afterBankruptcy}. You can found a new enterprise from tomorrow and start from scratch (no startup capital).`,
+  ].join("\n");
+  const r = await ui.list(player, { title: "Bankruptcy", body, items: [{ label: "No, keep my business", icon: "back" }, { label: "§cYes, I'm sure (type the name next)", icon: "close" }] });
+  if (r === null) return null;
+  if (r !== 1) return back;
+  if (ui === BRICK) {
+    player.sendMessage("§7To declare bankruptcy, use the Telecom Craft Menu item (you need to type your enterprise's name).");
+    return back;
+  }
+  const typed = await ask(player, "Confirm bankruptcy", `Type "${ent.name}" to close it for good:`, ent.name);
+  if (typed === undefined || typed.trim().toLowerCase() !== ent.name.toLowerCase()) {
+    player.sendMessage("§7Bankruptcy cancelled.");
+    return back;
+  }
+  declareBankruptcy(ent, player, "declared by the owner");
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// What's next, coming soon, suggestions
+// ---------------------------------------------------------------------------
+
+async function whatsNext(player, ui, back) {
+  const body = [
+    `§lTelecom Craft ${NEXT_UPDATE.version}: ${NEXT_UPDATE.name}§r`,
+    `§dComing ${NEXT_UPDATE.date}. Stay tuned!§r`,
+    "",
+    ...NEXT_UPDATE.items.map((i) => `• ${i}`),
+    "",
+    "ChatGPT is already here on 5G, and it is heavy: it needs a whole data center of today's GPUs, CPUs and RAM. Claude and Grok will need the new Advanced Processors, DDR5 RAM and AI GPUs.",
+    "",
+    "§7Have an idea for the update? Pick \"Suggest features & help\".",
+  ].join("\n");
+  await ui.list(player, { title: `Coming ${NEXT_UPDATE.date}`, body, items: [] });
+  return back;
+}
+
+async function comingSoon(player, ui, svc, back) {
+  await ui.list(player, { title: svc.name, body: `§l${svc.name}§r §d(coming ${NEXT_UPDATE.date})§r\n\n${svc.desc}\n\nThis licence arrives with Telecom Craft ${NEXT_UPDATE.version} "${NEXT_UPDATE.name}". Stay tuned!`, items: [] });
+  return back;
+}
+
+async function suggest(player, ui, back) {
+  await ui.list(player, { title: "Suggest features", body: SUGGEST_TEXT, items: [] });
+  try { player.sendMessage(`§6[Telecom Craft]§r Suggest features or get help: §bDiscord ${FEEDBACK.discord}§r (also on our CurseForge page) or §e${FEEDBACK.email}`); } catch {}
+  return back;
 }
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 //   { title, body, links: [{ label, url } | { label, run(player, ctx) -> address? }] }
 import { world } from "@minecraft/server";
 import { ModalFormData, MessageFormData } from "@minecraft/server-ui";
-import { NETWORK_NAME, PLANS, STORM, VERSION, CODENAME, ECONOMY, RACK } from "../config.js";
+import { NETWORK_NAME, PLANS, STORM, VERSION, CODENAME, ECONOMY, RACK, SUGGEST_TEXT, NEXT_UPDATE } from "../config.js";
 import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
 import { parseKey, posKey, clockText, dayNumber, blockAt, dimension, cleanText } from "../lib/util.js";
 import { live, tierOf, fmtKbps } from "../net/sim.js";
@@ -13,7 +13,7 @@ import { ACHIEVEMENTS, earned, award } from "../achievements.js";
 import { showForm } from "../phone/ui.js";
 import { activeCalls } from "../phone/calls.js";
 import {
-  account, balance, pay, transfer, fmtCr, planOf, setPlan, dataLeft, fmtMb,
+  account, balance, pay, transfer, transferHooks, fmtCr, planOf, setPlan, dataLeft, fmtMb,
 } from "./economy.js";
 import { CATALOG, SELL_PRICES, buy, sellAll, sellable } from "./market.js";
 
@@ -68,6 +68,7 @@ export async function route(player, ctx, url) {
     case "achievements": return achievementsPage(player);
     case "chat": return chat(player, arg);
     case "maps": return maps(player, arg);
+    case "feedback": return feedbackPage();
     default: {
       const s = db.sites?.[site];
       if (s) return userSite(player, site, s);
@@ -103,7 +104,17 @@ function home(player, ctx) {
       ...(ctx.device === "pc" || ctx.device === "laptop" ? [{ label: "My site (publish)", url: "craft://my-site" }] : []),
       { label: "Telecom Wiki", url: "craft://wiki" },
       { label: "Achievements", url: "craft://achievements" },
+      { label: `News: ${NEXT_UPDATE.name} update on ${NEXT_UPDATE.date}`, url: "craft://feedback" },
+      { label: "Suggest features & get help", url: "craft://feedback" },
     ],
+  };
+}
+
+function feedbackPage() {
+  return {
+    title: "Suggest features & help",
+    body: `${SUGGEST_TEXT}\n\nComing ${NEXT_UPDATE.date}: Telecom Craft ${NEXT_UPDATE.version} "${NEXT_UPDATE.name}"\n${NEXT_UPDATE.items.map((i) => `• ${i}`).join("\n")}\nStay tuned!`,
+    links: [{ label: "Back to Home", url: "craft://home" }],
   };
 }
 
@@ -300,6 +311,8 @@ async function sendCredits(player) {
   const to = people[Number(res.formValues[0])];
   const amount = Math.floor(Number(res.formValues[1]));
   if (!to || !(amount > 0)) { player.onScreenDisplay.setActionBar("§cEnter an amount above 0."); return undefined; }
+  const blocked = transferHooks.block(player.id);
+  if (blocked) { player.sendMessage(`§c[Bank] ${blocked}`); return undefined; }
   if (!transfer(player.id, to.id, amount, player.name, to.name)) {
     player.onScreenDisplay.setActionBar("§cNot enough Credits.");
     return undefined;
@@ -377,7 +390,7 @@ function mySite(player, ctx) {
   };
 }
 
-const RESERVED = new Set(["home", "search", "wiki", "mail", "market", "bank", "isp", "sites", "my-site", "noc", "weather", "achievements", "chat", "maps"]);
+const RESERVED = new Set(["feedback", "home", "search", "wiki", "mail", "market", "bank", "isp", "sites", "my-site", "noc", "weather", "achievements", "chat", "maps"]);
 
 async function editSite(player, ctx) {
   const mine = siteOf(player.id);
@@ -633,6 +646,7 @@ function maps(player, arg) {
     links: [
       { label: "Save this place", run: savePlace },
       { label: "Refresh", url: "" },
+      { label: "Missing a place or feature? Suggest it", url: "craft://feedback" },
       ...saved.map((p, i) => ({ label: `Forget "${p.name}"`, run: async (pl) => {
         const list = places(pl);
         list.splice(i, 1);
