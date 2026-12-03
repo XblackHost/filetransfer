@@ -1,18 +1,18 @@
 // Author: HumanlyInfinite
 import { SIDES, blockAt } from "../lib/util.js";
-import { ID, POWER_BLOCKS, DATA_BLOCKS } from "./defs.js";
+import { CABLE_LINKS } from "./defs.js";
 
 /**
  * Recomputes the arm states of a cable block from its six neighbours.
+ * Power cables join power blocks, copper lines join DSL blocks, fiber joins fiber blocks.
  * @param {import("@minecraft/server").Dimension} dim
  * @param {{x:number,y:number,z:number}} p
  */
 export function refreshCable(dim, p) {
   const block = blockAt(dim, p);
   if (!block) return;
-  const type = block.typeId;
-  if (type !== ID.powerCable && type !== ID.copperLine) return;
-  const allowed = type === ID.powerCable ? POWER_BLOCKS : DATA_BLOCKS;
+  const allowed = CABLE_LINKS[block.typeId];
+  if (!allowed) return;
   let perm = block.permutation;
   let changed = false;
   for (const s of SIDES) {

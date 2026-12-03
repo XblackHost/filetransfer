@@ -45,8 +45,24 @@ def face_frame(o, s, face):
         return (x0, y0, z1), (s[0], 0, 0), (0, 0, -s[2]), (0, -1, 0)
 
 
-def render(geo_path, tex_path, size=220, view=(-1, 1, -1), hidden=()):
+def unmirror(geo):
+    """Block geometry renders with X mirrored (model +X = world west). Flip it back so the
+    preview shows world space: +X = east."""
+    for bone in geo["bones"]:
+        if "pivot" in bone:
+            bone["pivot"][0] = -bone["pivot"][0]
+        for c in bone.get("cubes", []):
+            c["origin"][0] = -(c["origin"][0] + c["size"][0])
+            if "pivot" in c:
+                c["pivot"][0] = -c["pivot"][0]
+            if "rotation" in c:
+                c["rotation"] = [c["rotation"][0], -c["rotation"][1], -c["rotation"][2]]
+
+
+def render(geo_path, tex_path, size=220, view=(-1, 1, -1), hidden=(), block=True):
     geo = json.load(open(geo_path))["minecraft:geometry"][0]
+    if block:
+        unmirror(geo)
     tex = Image.open(tex_path).convert("RGBA")
     tw, th = geo["description"]["texture_width"], geo["description"]["texture_height"]
     sx, sy = tex.width / tw, tex.height / th

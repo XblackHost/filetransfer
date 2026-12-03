@@ -91,6 +91,24 @@
         }
       ]
     },
+    "tc.dialup": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/dialup",
+          "volume": 0.7
+        }
+      ]
+    },
+    "tc.pc_boot": {
+      "category": "player",
+      "sounds": [
+        {
+          "name": "sounds/tc/pc_boot",
+          "volume": 0.7
+        }
+      ]
+    },
     "tc.generator": {
       "category": "block",
       "min_distance": 3,
@@ -132,6 +150,28 @@
         {
           "name": "sounds/tc/mast_fault",
           "volume": 0.9
+        }
+      ]
+    },
+    "tc.chiller": {
+      "category": "block",
+      "min_distance": 2,
+      "max_distance": 16,
+      "sounds": [
+        {
+          "name": "sounds/tc/chiller",
+          "volume": 0.8
+        }
+      ]
+    },
+    "tc.drone": {
+      "category": "block",
+      "min_distance": 4,
+      "max_distance": 32,
+      "sounds": [
+        {
+          "name": "sounds/tc/drone",
+          "volume": 1.0
         }
       ]
     }

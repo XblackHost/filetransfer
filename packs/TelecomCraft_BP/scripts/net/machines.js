@@ -1,14 +1,19 @@
 // Author: HumanlyInfinite
 import { world, system, ItemStack, EquipmentSlot, GameMode } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { POWER, RACK, MAST } from "../config.js";
+import { POWER, RACK, MAST, COOLING } from "../config.js";
 import { SIDES, posKey, parseKey, blockAt, bar, fmtTE, fmtDuration } from "../lib/util.js";
 import { db, markDirty } from "../lib/store.js";
-import { ID, KIND_BLOCK, NICE_NAME } from "./defs.js";
+import { ID, KIND_BLOCK, NICE_NAME, TOWER_BY_KIND, TOWER_BY_BLOCK, isTowerKind } from "./defs.js";
 import { registerNode, unregisterNode, getNode } from "./registry.js";
 import { refreshAround } from "./connections.js";
-import { live, rackLoad, rackCapacity, mastComplete, lampFor } from "./sim.js";
+import { live, rackLoad, rackCapacity, towerComplete, tierOf, lampFor } from "./sim.js";
 import { chargePhoneFromBank } from "../phone/profile.js";
+import { award } from "../achievements.js";
+
+/** Set by main.js: opens Craftnet on a Desktop PC. */
+let openPc = (player, key) => {};
+export function setPcOpener(fn) { openPc = fn; }
 
 let suppressMastCascade = false;
 
@@ -25,10 +30,10 @@ export function registerBlockComponents(registry) {
       const dim = e.dimension;
       const key = posKey(dim.id, block.location);
       if (KIND_BLOCK[kind]) registerNode(key, kind);
-      if (kind === "mast_base") {
+      if (isTowerKind(kind)) {
         system.run(() => {
-          const ok = buildMast(dim, block.location);
-          if (!ok) notifyNearby(dim, block.location, "§eThe mast needs 4 clear blocks above its base. Clear the space, then use the base to raise it.");
+          const ok = buildMast(dim, block.location, kind);
+          if (!ok) notifyNearby(dim, block.location, `§eThis tower needs ${tierOf(kind).segments + 1} clear blocks above its base. Clear the space, then use the base to raise it.`);
         });
       }
       refreshAround(dim, block.location);
@@ -48,7 +53,7 @@ export function registerBlockComponents(registry) {
           dropItems(dim, center, [["minecraft:coal", Math.floor(state.fuel / 80)]]);
         }
       }
-      if (kind === "mast_base" || kind === "mast_part") {
+      if (isTowerKind(kind) || kind === "mast_part") {
         const typeId = e.brokenBlockPermutation.type.id;
         system.run(() => cascadeMast(dim, loc, typeId));
       }
@@ -129,56 +134,74 @@ function sound(player, id, pitch = 1, volume = 0.8) {
 // Mast structure
 // ---------------------------------------------------------------------------
 
-/** Raises the mast sections and antenna above a base. */
-export function buildMast(dim, base) {
-  const parts = MAST.segments + 1;
+/** Raises the sections and antenna of a tower (any tier) above its base. */
+export function buildMast(dim, base, kind = "mast_base") {
+  const t = tierOf(kind);
+  const parts = t.segments + 1;
   for (let i = 1; i <= parts; i++) {
     const b = blockAt(dim, { x: base.x, y: base.y + i, z: base.z });
     if (!b) return false;
-    const t = b.typeId;
-    if (!(b.isAir || t === ID.mastSegment || t === ID.mastAntenna)) return false;
+    const id = b.typeId;
+    if (!(b.isAir || id === t.segment || id === t.antenna)) return false;
   }
   suppressMastCascade = true;
   try {
-    for (let i = 1; i <= MAST.segments; i++) blockAt(dim, { x: base.x, y: base.y + i, z: base.z })?.setType(ID.mastSegment);
-    blockAt(dim, { x: base.x, y: base.y + parts, z: base.z })?.setType(ID.mastAntenna);
+    for (let i = 1; i <= t.segments; i++) blockAt(dim, { x: base.x, y: base.y + i, z: base.z })?.setType(t.segment);
+    blockAt(dim, { x: base.x, y: base.y + parts, z: base.z })?.setType(t.antenna);
   } finally {
     suppressMastCascade = false;
   }
   const node = getNode(posKey(dim.id, base));
   if (node) { node.built = true; markDirty(); }
-  try { dim.playSound("random.anvil_use", { x: base.x + 0.5, y: base.y + 2, z: base.z + 0.5 }, { volume: 0.6, pitch: 1.4 }); } catch {}
+  try { dim.playSound("random.anvil_use", { x: base.x + 0.5, y: base.y + 2, z: base.z + 0.5 }, { volume: 0.6, pitch: 1.2 + t.tier * 0.1 }); } catch {}
   return true;
 }
 
-/** When any piece of a mast breaks, the whole mast comes down and the kit drops once. */
+/** Finds the base below any tower block. */
+export function towerBaseOf(dim, loc, typeId) {
+  const t = TOWER_BY_BLOCK[typeId];
+  if (!t) return undefined;
+  if (typeId === t.base) return loc;
+  for (let d = 1; d <= t.segments + 1; d++) {
+    const p = { x: loc.x, y: loc.y - d, z: loc.z };
+    const b = blockAt(dim, p);
+    if (!b) break;
+    if (b.typeId === t.base) return p;
+    if (b.typeId !== t.segment) break;
+  }
+  return undefined;
+}
+
+/** When any piece of a tower breaks, the whole tower comes down and the base drops once. */
 function cascadeMast(dim, loc, brokenType) {
   if (suppressMastCascade) return;
+  const t = TOWER_BY_BLOCK[brokenType];
+  if (!t) return;
   let base;
-  if (brokenType === ID.mastBase) {
+  if (brokenType === t.base) {
     base = loc;
   } else {
-    for (let d = 1; d <= MAST.segments + 1; d++) {
+    for (let d = 1; d <= t.segments + 1; d++) {
       const p = { x: loc.x, y: loc.y - d, z: loc.z };
       const b = blockAt(dim, p);
       if (!b) break;
-      if (b.typeId === ID.mastBase) { base = p; break; }
-      if (b.typeId !== ID.mastSegment) break;
+      if (b.typeId === t.base) { base = p; break; }
+      if (b.typeId !== t.segment) break;
     }
   }
   if (!base) return;
   suppressMastCascade = true;
   try {
-    for (let i = 1; i <= MAST.segments + 1; i++) {
+    for (let i = 1; i <= t.segments + 1; i++) {
       const b = blockAt(dim, { x: base.x, y: base.y + i, z: base.z });
-      if (b && (b.typeId === ID.mastSegment || b.typeId === ID.mastAntenna)) b.setType("minecraft:air");
+      if (b && (b.typeId === t.segment || b.typeId === t.antenna)) b.setType("minecraft:air");
     }
-    if (brokenType !== ID.mastBase) {
+    if (brokenType !== t.base) {
       const b = blockAt(dim, base);
-      if (b && b.typeId === ID.mastBase) {
+      if (b && b.typeId === t.base) {
         b.setType("minecraft:air");
         unregisterNode(posKey(dim.id, base));
-        dropItems(dim, { x: base.x + 0.5, y: base.y + 0.5, z: base.z + 0.5 }, [[ID.mastBase, 1]]);
+        dropItems(dim, { x: base.x + 0.5, y: base.y + 0.5, z: base.z + 0.5 }, [[t.base, 1]]);
         refreshAround(dim, base);
       }
     }
@@ -223,13 +246,29 @@ function handleInteract(player, dim, loc, typeId, key, held) {
     case "server_rack":
       if (heldId === ID.cpu || heldId === ID.ram || heldId === ID.fan) return installPart(player, node, heldId);
       return openRackMenu(player, dim, loc, key);
-    case "mast_base":
-      if (!mastComplete(dim, loc)) {
-        if (buildMast(dim, loc)) player.onScreenDisplay.setActionBar("§aMast raised!");
-        else player.onScreenDisplay.setActionBar("§eClear 4 blocks of space above the base first.");
+    case "desktop_pc":
+      return openPc(player, key);
+  }
+  if (isTowerKind(node.k)) {
+    const t = tierOf(node.k);
+    if (node.outage) {
+      if (heldId === ID.repairKit) {
+        node.outage = false;
+        markDirty();
+        consumeHeld(player, 1);
+        sound(player, "random.anvil_use", 1.4, 0.7);
+        player.onScreenDisplay.setActionBar(`§aThe ${t.name} is repaired!`);
+        award(player, "repairman");
         return;
       }
-      break;
+      player.onScreenDisplay.setActionBar("§cOFF AIR after a lightning strike. Use a Repair Kit on the base.");
+      return;
+    }
+    if (!towerComplete(dim, loc, node.k)) {
+      if (buildMast(dim, loc, node.k)) player.onScreenDisplay.setActionBar(`§a${t.name} raised!`);
+      else player.onScreenDisplay.setActionBar(`§eClear ${t.segments + 1} blocks of space above the base first.`);
+      return;
+    }
   }
   showStatus(player, dim, loc, typeId);
 }
@@ -308,7 +347,7 @@ function lineSummary(dim, start) {
       seen.add(nk);
       const node = db.nodes[nk];
       if (node?.k === "modem") { modems++; if (live.modemOnline.get(nk)) modemsOnline++; continue; }
-      if (node?.k === "mast_base") { masts++; continue; }
+      if (node && (isTowerKind(node.k) || node.k === "desktop_pc")) { masts++; continue; }
       const b = blockAt(dim, np);
       if (b?.typeId === ID.copperLine) { lines++; queue.push(np); }
     }
@@ -316,11 +355,32 @@ function lineSummary(dim, start) {
   return { lines: lines + 1, modems, modemsOnline, masts };
 }
 
+function fiberSummary(dim, start) {
+  const seen = new Set([posKey(dim.id, start)]);
+  const queue = [start];
+  let lines = 0, olts = 0, oltsOnline = 0, ends = 0;
+  while (queue.length && lines < 1024) {
+    const p = queue.shift();
+    for (const s of SIDES) {
+      const np = { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz };
+      const nk = posKey(dim.id, np);
+      if (seen.has(nk)) continue;
+      seen.add(nk);
+      const node = db.nodes[nk];
+      if (node?.k === "olt") { olts++; if (live.oltOnline.get(nk)) oltsOnline++; continue; }
+      if (node && (node.k === "ont" || isTowerKind(node.k))) { ends++; continue; }
+      const b = blockAt(dim, np);
+      if (b?.typeId === ID.fiberCable) { lines++; queue.push(np); }
+    }
+  }
+  return { lines: lines + 1, olts, oltsOnline, ends };
+}
+
 const LAMP_NAME = ["§cRED", "§eYELLOW", "§aGREEN"];
 
 /** Plain-language reason for the machine's status lamp. */
 function lampReason(kind, lamp, n, info, key) {
-  const st = live.mastStatus.get(key);
+  const st = live.towerStatus.get(key);
   const noSource = !info || info.members < 2 || info.generators + info.solars + info.batteries === 0;
   if (lamp === 2) return "Everything it needs is connected and working.";
   switch (kind) {
@@ -337,9 +397,28 @@ function lampReason(kind, lamp, n, info, key) {
     case "modem":
       if (lamp === 0) return noSource ? "Not wired to a power source." : "No Server Rack touching it.";
       return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "The Server Rack next to it is offline.";
-    case "mast_base":
-      if (lamp === 0) return noSource ? "Not wired to a power source." : "No copper line to a modem.";
-      return !st?.complete ? "The mast is incomplete. Use the base to raise it." : !st?.powered ? "Low voltage: the network is short on power." : "The modem is offline (check the rack).";
+    case "olt":
+      if (lamp === 0) return noSource ? "Not wired to a power source." : "No Server Rack touching it.";
+      return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "The Server Rack next to it is offline.";
+    case "ont":
+      if (lamp === 0) return noSource ? "Not wired to a power source." : "No Fiber Optic Cable to an OLT.";
+      return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "The OLT at the other end is offline.";
+    case "chiller":
+      if (lamp === 0) return "Not wired to a power source.";
+      return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : `No Server Rack within ${COOLING.chillerRadius} blocks to cool.`;
+    case "desktop_pc":
+      if (lamp === 0) return noSource ? "Not wired to a power source." : "Low voltage: the network is short on power.";
+      return live.pcLink.get(key)?.why || "Offline.";
+  }
+  if (isTowerKind(kind)) {
+    if (lamp === 0) {
+      if (n.outage) return "Knocked out by lightning! Use a Repair Kit on the base.";
+      if (noSource) return "Not wired to a power source.";
+      return tierOf(kind).backhaul.includes("copper") ? "No data line: run Copper Line to a Modem or Fiber to an OLT." : "No data line: run Fiber Optic Cable to an OLT.";
+    }
+    if (!st?.complete) return "The tower is incomplete. Use the base to raise it.";
+    if (!st?.powered) return "Low voltage: the network is short on power.";
+    return st?.copperOnly ? "This tier needs FIBER. Copper is too slow for it." : "The Modem/OLT at the other end is offline (check the rack).";
   }
   return "";
 }
@@ -392,33 +471,62 @@ export function statusLines(dim, loc, typeId) {
       lines.push(...powerLines(info));
       break;
     }
+    case ID.olt:
     case ID.modem: {
       const powered = live.powered.get(key);
-      const online = live.modemOnline.get(key);
+      const online = typeId === ID.olt ? live.oltOnline.get(key) : live.modemOnline.get(key);
       lines.push(online ? "§aOnline — linked to a server rack" : !powered ? "§cNo power" : "§ePlace it next to a working Server Rack");
-      lines.push("§8The modem sends the rack's data down the copper line to a mast.", "");
+      lines.push(typeId === ID.olt
+        ? "§8The OLT is the head end of a fiber network. Run Fiber Optic Cable from it to ONTs and Tier III/IV towers."
+        : "§8The modem sends the rack's data down copper lines to Tier I/II towers and to Desktop PCs (DSL).", "");
       lines.push(...powerLines(info));
       break;
     }
-    case ID.mastBase:
-    case ID.mastSegment:
-    case ID.mastAntenna: {
-      let base = loc;
-      if (typeId !== ID.mastBase) {
-        for (let d = 1; d <= MAST.segments + 1; d++) {
-          const b = blockAt(dim, { x: loc.x, y: loc.y - d, z: loc.z });
-          if (b?.typeId === ID.mastBase) { base = { x: loc.x, y: loc.y - d, z: loc.z }; break; }
-        }
-      }
-      const bk = posKey(dim.id, base);
-      const st = live.mastStatus.get(bk) ?? {};
-      lines.push(st.online ? "§aON AIR — broadcasting 2G" : "§cOff air");
-      lines.push(`${st.complete ? "§a[OK]" : "§c[--]"} §fStructure ${st.complete ? "complete" : "incomplete — use the base to raise it"}`);
-      lines.push(`${st.powered ? "§a[OK]" : "§c[--]"} §fPower (${POWER.load.mast} TE/t)`);
-      lines.push(`${st.linked ? "§a[OK]" : "§c[--]"} §fCopper line to an online modem ${st.modems ? `(${st.modems} modem(s), ${st.lineLength} blocks)` : ""}`);
-      lines.push(`§7Range: ${MAST.tier1Range} blocks   Network capacity: ${live.capacity} call(s)`);
-      lines.push("", ...powerLines(live.netInfo.get(bk)));
+    case ID.ont: {
+      const st = live.pcLink.get("ont:" + key) ?? {};
+      lines.push(live.ontOnline.get(key) ? "§aFiber link UP — 1 Gbps" : !live.powered.get(key) ? "§cNo power" : st.olts ? "§eThe OLT is offline" : "§cNo fiber to an OLT");
+      lines.push(`§7Fiber run: ${st.length ?? 0} block(s), ${st.olts ?? 0} OLT(s)`);
+      lines.push("§8Put a Desktop PC next to the ONT to give it fiber internet.", "");
+      lines.push(...powerLines(info));
       break;
+    }
+    case ID.chiller: {
+      const active = live.chillerActive.get(key);
+      lines.push(active ? "§bChilling nearby racks" : !live.powered.get(key) ? "§cNo power" : `§eNo Server Rack within ${COOLING.chillerRadius} blocks`);
+      lines.push(`§7Removes ${COOLING.chillerCool} heat/s from every rack within ${COOLING.chillerRadius} blocks (x${COOLING.waterBonus} when touching water).`);
+      lines.push(`§7Power draw: ${POWER.load.chiller} TE/t`, "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.desktopPc: {
+      const link = live.pcLink.get(key);
+      lines.push(link?.online ? `§aOnline — ${link.type === "fiber" ? "Fiber 1 Gbps" : "DSL 2 Mbps"}` : `§c${link?.why || "Offline"}`);
+      lines.push("§8Use the PC to open Craftnet.", "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    default: {
+      const t = TOWER_BY_BLOCK[typeId];
+      if (!t) break;
+      lines.length = 0;
+      const base = towerBaseOf(dim, loc, typeId) ?? loc;
+      const bk = posKey(dim.id, base);
+      const st = live.towerStatus.get(bk) ?? {};
+      const users = live.towerUsers.get(bk) ?? 0;
+      const bn = getNode(bk);
+      const bl = bn ? lampFor(dim, bk, bn) : undefined;
+      if (bl !== undefined) lines.push(`§fStatus light: ${LAMP_NAME[bl]}`, `§7${lampReason(bn.k, bl, bn, live.netInfo.get(bk), bk)}`, "");
+      lines.push(st.outage ? "§cOFF AIR — struck by lightning" : st.online ? `§aON AIR — broadcasting ${t.gen}` : "§cOff air");
+      lines.push(`${st.complete ? "§a[OK]" : "§c[--]"} §fStructure ${st.complete ? "complete" : "incomplete — use the base to raise it"}`);
+      lines.push(`${st.powered ? "§a[OK]" : "§c[--]"} §fPower (${t.load} TE/t)`);
+      const need = t.backhaul.includes("copper") ? "Copper line to a Modem or fiber to an OLT" : "Fiber to an OLT";
+      lines.push(`${st.linked ? "§a[OK]" : "§c[--]"} §f${need} ${st.linked ? `(${st.backhaul}, ${st.lineLength} blocks)` : ""}`);
+      if (st.copperOnly) lines.push("§e  Copper found, but this tier needs fiber.");
+      lines.push(`${st.outage ? "§c[--]" : "§a[OK]"} §fNo storm damage`);
+      lines.push(`§7Range: ${t.range} blocks   Phones connected: ${users}   Network capacity: ${live.capacity} call(s)`);
+      lines.push("§8Keep a Lightning Rod within 6 blocks of the antenna to survive storms.");
+      lines.push("", ...powerLines(live.netInfo.get(bk)));
+      return { title: NICE_NAME[t.base] ?? title, lines };
     }
     case ID.powerCable:
       lines.push(...powerLines(info));
@@ -429,8 +537,7 @@ export function statusLines(dim, loc, typeId) {
       lines.push("§8Copper lines carry 56 kbps — enough for 2G calls and texts.");
       break;
     }
-    default:
-      lines.push("§7Nothing to report.");
   }
+  if (!lines.length) lines.push("§7Nothing to report.");
   return { title, lines };
 }

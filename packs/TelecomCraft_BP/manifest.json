@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Telecom Craft [BP] §7Alpha 0.1.1",
-    "description": "Telecom Craft Alpha 0.1 \"First Signal\" — power, copper lines, Tier I masts and Brick Phones.",
+    "name": "Telecom Craft [BP] §a1.0 Connected World",
+    "description": "Telecom Craft 1.0 \"Connected World\" by HumanlyInfinite: 2G-5G towers, copper and fiber, server racks and data centers, Brick Phones, Desktop PCs with Craftnet, drone delivery and storms.",
     "uuid": "d4cceb2e-0f08-40fc-9cb9-46fa4e575f8a",
     "version": [
-      0,
       1,
-      1
+      0,
+      0
     ],
     "min_engine_version": [
       1,
@@ -20,9 +20,9 @@
       "type": "data",
       "uuid": "3455abda-818e-4856-a9d9-8d57f03f93f4",
       "version": [
-        0,
         1,
-        1
+        0,
+        0
       ]
     },
     {
@@ -30,9 +30,9 @@
       "language": "javascript",
       "uuid": "0a60a557-7983-49d2-9f71-7eb77e84e303",
       "version": [
-        0,
         1,
-        1
+        0,
+        0
       ],
       "entry": "scripts/main.js"
     }
@@ -41,9 +41,9 @@
     {
       "uuid": "d1fc6616-1675-41bb-bc98-6766f84868f3",
       "version": [
-        0,
         1,
-        1
+        0,
+        0
       ]
     },
     {

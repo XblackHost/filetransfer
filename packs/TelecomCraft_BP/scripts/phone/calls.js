@@ -4,7 +4,8 @@ import { PHONE, SIGNAL } from "../config.js";
 import { getPlayerJSON, setPlayerJSON } from "../lib/store.js";
 import { clockText, dayNumber, fmtDuration, cleanText } from "../lib/util.js";
 import { live } from "../net/sim.js";
-import { barsOf } from "./signal.js";
+import { barsOf, tierNow } from "./signal.js";
+import { award } from "../achievements.js";
 import { getProfile, saveProfile, findByNumber, onlinePlayer, drainBattery, hasPhone, RINGTONES } from "./profile.js";
 
 /**
@@ -56,7 +57,7 @@ export function callLog(player) {
 export function startCall(player, number) {
   const me = getProfile(player);
   if (me.battery <= 0) return { ok: false, reason: "Battery empty." };
-  if (barsOf(player) <= 0) return { ok: false, reason: "No service. Move closer to a mast." };
+  if (barsOf(player) <= 0) return { ok: false, reason: "No service. Move closer to a tower." };
   if (inCall(player)) return { ok: false, reason: "You are already in a call." };
   const target = findByNumber(number);
   if (!target) return { ok: false, reason: `The number ${number} is not in service.` };
@@ -114,6 +115,8 @@ export function answer(player) {
   sound(player, "tc.connect");
   sound(caller, "tc.connect");
   caller?.sendMessage(`§2[Brick Phone] §a${player.name} §fanswered.`);
+  award(player, "first_call");
+  if (caller) award(caller, "first_call");
   return true;
 }
 
@@ -152,9 +155,12 @@ export function hangup(player, reason = "") {
   finish(call, reason);
 }
 
-/** 2G voice is just text here: letters get lost when the signal is weak. */
-function garble(text, bars) {
-  const p = SIGNAL.garble[Math.max(0, Math.min(5, bars))];
+/** Voice is text here: on 2G letters get lost when the signal is weak, 3G loses
+ * half as many, 4G/5G are crystal clear (except with no signal at all). */
+function garble(text, bars, tier) {
+  let p = SIGNAL.garble[Math.max(0, Math.min(5, bars))];
+  if (bars > 0 && tier >= 3) p = 0;
+  else if (bars > 0 && tier === 2) p /= 2;
   if (p <= 0) return text;
   let out = "";
   for (const ch of text) out += ch !== " " && Math.random() < p ? (Math.random() < 0.5 ? "~" : "-") : ch;
@@ -168,7 +174,8 @@ export function say(player, raw) {
   if (!text) return;
   const peer = onlinePlayer(peerOf(call, player).id);
   const bars = Math.min(barsOf(player), peer ? barsOf(peer) : 0);
-  const heard = garble(text, bars);
+  const tier = Math.min(tierNow(player), peer ? tierNow(peer) : 0);
+  const heard = garble(text, bars, tier);
   player.sendMessage(`§7[Call] §fYou: ${text}`);
   if (peer) {
     peer.sendMessage(`§7[Call] §a${player.name}§f: ${heard}`);

@@ -1,0 +1,42 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:spire_base"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "QEQ",
+      "FPF",
+      "QNQ"
+    ],
+    "key": {
+      "Q": {
+        "item": "minecraft:quartz_block"
+      },
+      "E": {
+        "item": "minecraft:end_rod"
+      },
+      "F": {
+        "item": "tc:fiber_cable"
+      },
+      "P": {
+        "item": "tc:prism_base"
+      },
+      "N": {
+        "item": "minecraft:netherite_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:prism_base"
+      }
+    ],
+    "result": {
+      "item": "tc:spire_base",
+      "count": 1
+    }
+  }
+}

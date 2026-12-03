@@ -1,18 +1,23 @@
 // Author: HumanlyInfinite
 import { db, markDirty } from "../lib/store.js";
-import { POWER } from "../config.js";
+import { POWER, TOWERS } from "../config.js";
 
 // Every machine (not cables) is registered here with its saved state.
 // Cables are found by walking the world, so they never need registering.
 
+/** @type {Record<string, () => any>} */
 const DEFAULTS = {
   coal_generator: () => ({ fuel: 0 }),
   solar_panel: () => ({}),
   battery_bank: () => ({ stored: 0 }),
   modem: () => ({}),
   server_rack: () => ({ cpu: 0, ram: 0, fans: 0, heat: 0, overheated: false }),
-  mast_base: () => ({ built: false }),
+  olt: () => ({}),
+  ont: () => ({}),
+  chiller: () => ({}),
+  desktop_pc: () => ({}),
 };
+for (const t of TOWERS) DEFAULTS[t.kind] = () => ({ built: false, outage: false });
 
 /** @param {string} key @param {string} kind */
 export function registerNode(key, kind) {

@@ -1,4 +1,5 @@
 // Author: HumanlyInfinite
+import { award } from "../achievements.js";
 import { world } from "@minecraft/server";
 import { PHONE } from "../config.js";
 import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
@@ -37,7 +38,7 @@ export function sendSms(player, toNumber, rawText) {
   if (!text) return { ok: false, reason: "The message is empty." };
   const me = getProfile(player);
   if (me.battery <= 0) return { ok: false, reason: "Battery empty." };
-  if (barsOf(player) <= 0) return { ok: false, reason: "No service. Move closer to a mast." };
+  if (barsOf(player) <= 0) return { ok: false, reason: "No service. Move closer to a tower." };
   const target = findByNumber(toNumber);
   if (!target) return { ok: false, reason: `${toNumber} is not in service.` };
   if (target.id === player.id) return { ok: false, reason: "You can't text yourself." };
@@ -55,6 +56,7 @@ export function sendSms(player, toNumber, rawText) {
     status: "sent",
   };
   drainBattery(player, PHONE.drainPerSms);
+  award(player, "first_text");
 
   const recipient = onlinePlayer(target.id);
   /** @type {"queued"|"delivered"} */

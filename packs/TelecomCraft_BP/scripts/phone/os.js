@@ -1,12 +1,12 @@
 // Author: HumanlyInfinite
 import { system } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { NETWORK_NAME, PHONE, MAST, VERSION } from "../config.js";
+import { NETWORK_NAME, PHONE, VERSION, CODENAME } from "../config.js";
 import { clockText, dayNumber, fmtDuration } from "../lib/util.js";
 import { live } from "../net/sim.js";
 import { GUIDE_PAGES } from "../guide.js";
 import { screen, keyTone, showForm } from "./ui.js";
-import { phoneState, barsOf } from "./signal.js";
+import { phoneState, barsOf, genOf, tierNow } from "./signal.js";
 import {
   ensureNumber, getProfile, saveProfile, directory, onlinePlayer, normaliseNumber, nameForNumber, RINGTONES,
 } from "./profile.js";
@@ -71,14 +71,14 @@ async function home(player) {
   const unread = unreadCount(player);
   const missed = prof.missed ?? 0;
   const lines = [`${clockText()}   Day ${dayNumber()}`];
-  lines.push(bars > 0 ? `${NETWORK_NAME} 2G` : "Searching for network...");
+  lines.push(bars > 0 ? `${NETWORK_NAME} ${genOf(player)}` : "Searching for network...");
   if (unread) lines.push(`${unread} new message${unread > 1 ? "s" : ""}`);
   if (missed) lines.push(`${missed} missed call${missed > 1 ? "s" : ""}`);
   const r = await screen(player, {
     title: bars > 0 ? NETWORK_NAME : "No service",
     body: lines.join("\n"),
     green: "Dial", red: "Exit", digits: true,
-    items: [`Messages${unread ? ` (${unread})` : ""}`, "Contacts", `Call log${missed ? ` (${missed})` : ""}`, "Settings", "Guide"],
+    items: [`Messages${unread ? ` (${unread})` : ""}`, "Contacts", `Call log${missed ? ` (${missed})` : ""}`, "Craftnet", "Settings", "Guide"],
   });
   switch (r.type) {
     case "green": return () => dialer(player, "", "call");
@@ -86,9 +86,21 @@ async function home(player) {
       keyTone(player, r.key);
       return () => dialer(player, r.key === "*" || r.key === "#" ? "" : r.key, "call");
     case "item":
-      return [() => messages(player), () => contacts(player), () => calls(player), () => settings(player), () => guide(player)][r.index] ?? (() => home(player));
+      return [() => messages(player), () => contacts(player), () => calls(player), () => craftnet(player), () => settings(player), () => guide(player)][r.index] ?? (() => home(player));
     default: return null;
   }
+}
+
+/** Hook set by main.js so the phone can open the Craftnet browser without an import cycle. */
+let wapBrowser = async (player) => {};
+export function setWapBrowser(fn) { wapBrowser = fn; }
+
+async function craftnet(player) {
+  if (tierNow(player) < 2) {
+    return note(player, "Craftnet", "No data service.\n\nCraftnet needs 3G or better: get near a Tier II Relay, Tier III Prism or Tier IV Spire.", () => home(player));
+  }
+  await wapBrowser(player);
+  return () => home(player);
 }
 
 function fmtDigits(d) {
@@ -372,10 +384,10 @@ async function settings(player) {
   if (i === 3) {
     const st = phoneState.get(player.id);
     const d = st && Number.isFinite(st.distance) ? `${Math.round(st.distance)} blocks` : "none in range";
-    const body = `Network: ${st?.bars ? `${NETWORK_NAME} 2G` : "none"}\nSignal: ${st?.bars ?? 0}/5\nNearest mast: ${d}\nMast range: ${MAST.tier1Range}\nMasts on air: ${live.masts.length}\nCall capacity: ${live.capacity}`;
+    const body = `Network: ${st?.bars ? `${NETWORK_NAME} ${st.gen}` : "none"}\nSignal: ${st?.bars ?? 0}/5\nTower: ${d}\nTowers on air: ${live.towers.length}\nCall capacity: ${live.capacity}\nData: ${(st?.tier ?? 0) >= 2 ? "Craftnet WAP" : "needs 3G+"}`;
     return note(player, "Network info", body, () => settings(player));
   }
-  return note(player, "About", `Brick Phone\nTelecom Craft ${VERSION}\n"First Signal"`, () => settings(player));
+  return note(player, "About", `Brick Phone\nTelecom Craft ${VERSION}\n"${CODENAME}"`, () => settings(player));
 }
 
 async function guide(player) {

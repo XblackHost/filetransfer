@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "tc:technician",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/tc/technician"
+      },
+      "geometry": {
+        "default": "geometry.tc_technician"
+      },
+      "animations": {
+        "walk": "animation.tc_technician.walk",
+        "look": "animation.tc_technician.look",
+        "idle": "animation.tc_technician.idle"
+      },
+      "scripts": {
+        "animate": [
+          "walk",
+          "look",
+          "idle"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.tc_default"
+      ],
+      "spawn_egg": {
+        "base_color": "#ff8a1e",
+        "overlay_color": "#1d3f86"
+      }
+    }
+  }
+}

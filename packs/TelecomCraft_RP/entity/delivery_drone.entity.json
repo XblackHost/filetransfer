@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "tc:delivery_drone",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/tc/delivery_drone"
+      },
+      "geometry": {
+        "default": "geometry.tc_delivery_drone"
+      },
+      "animations": {
+        "fly": "animation.tc_drone.fly"
+      },
+      "scripts": {
+        "animate": [
+          "fly"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.tc_drone"
+      ]
+    }
+  }
+}

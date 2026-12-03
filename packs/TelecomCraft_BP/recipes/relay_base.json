@@ -1,0 +1,45 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:relay_base"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "CAC",
+      "RMR",
+      "IBI"
+    ],
+    "key": {
+      "C": {
+        "item": "minecraft:copper_block"
+      },
+      "A": {
+        "item": "tc:ram_stick"
+      },
+      "R": {
+        "item": "minecraft:red_concrete"
+      },
+      "M": {
+        "item": "tc:mast_base"
+      },
+      "I": {
+        "item": "minecraft:iron_block"
+      },
+      "B": {
+        "item": "minecraft:redstone_block"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:mast_base"
+      }
+    ],
+    "result": {
+      "item": "tc:relay_base",
+      "count": 1
+    }
+  }
+}

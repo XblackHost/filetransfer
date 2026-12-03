@@ -1,17 +1,36 @@
-## Telecom Craft — Alpha 0.1 "First Signal"
+## Telecom Craft — Release 1.0 "Connected World" (Author: HumanlyInfinite)
 tile.tc.coal_generator.name=Coal Generator
 tile.tc.solar_panel.name=Solar Panel
 tile.tc.battery_bank.name=Battery Bank
 tile.tc.power_cable.name=Power Cable
 tile.tc.copper_line.name=Copper Telephone Line
+tile.tc.fiber_cable.name=Fiber Optic Cable
 tile.tc.modem.name=Modem
+tile.tc.olt.name=Optical Line Terminal (OLT)
+tile.tc.ont.name=Optical Network Terminal (ONT)
 tile.tc.server_rack.name=Server Rack
+tile.tc.chiller.name=Chiller
+tile.tc.desktop_pc.name=Desktop PC
 tile.tc.mast_base.name=Tier I Mast (2G)
 tile.tc.mast_segment.name=Mast Section
 tile.tc.mast_antenna.name=Mast Antenna
+tile.tc.relay_base.name=Tier II Relay (3G)
+tile.tc.relay_segment.name=Relay Section
+tile.tc.relay_antenna.name=Relay Antenna
+tile.tc.prism_base.name=Tier III Prism (4G)
+tile.tc.prism_segment.name=Prism Section
+tile.tc.prism_antenna.name=Prism Antenna
+tile.tc.spire_base.name=Tier IV Spire (5G)
+tile.tc.spire_segment.name=Spire Section
+tile.tc.spire_antenna.name=Spire Antenna
 item.tc.brick_phone.name=Brick Phone
 item.tc.line_tester.name=Line Tester
 item.tc.redstone_cpu.name=Redstone Core CPU
 item.tc.ram_stick.name=RAM Stick (1 GB)
 item.tc.cooling_fan.name=Cooling Fan
 item.tc.telecom_manual.name=Telecom Manual
+item.tc.repair_kit.name=Repair Kit
+entity.tc:technician.name=TeleCraft Technician
+entity.tc:delivery_drone.name=Delivery Drone
+item.spawn_egg.entity.tc:technician.name=Spawn TeleCraft Technician
+action.interact.tc_talk=Talk

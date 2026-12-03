@@ -276,9 +276,21 @@ class Model:
                 uvs[(ci, face)] = {"uv": [px, py], "uv_size": [w, h]}
 
         shift = 8 if self.block_space else 0
+        # Bedrock block geometry has a mirrored X axis: model +X renders toward world WEST,
+        # while the face named "east" is drawn on the model's -X side (Blockbench negates X
+        # on export for the same reason). We design in world terms (x=16 is the east edge),
+        # so block models are mirrored on export. Face names stay as they are.
+        mirror = self.block_space
+
+        def ox(x0, w=0.0):  # exported x origin for a span starting at design x0 with width w
+            return round((shift - x0 - w) if mirror else (x0 - shift), 4)
+
+        def rot(r):
+            return [r[0], -r[1], -r[2]] if mirror else list(r)
+
         bones_out = []
         for name, info in self.bones.items():
-            bone = {"name": name, "pivot": [info["pivot"][0] - shift, info["pivot"][1], info["pivot"][2] - shift]}
+            bone = {"name": name, "pivot": [ox(info["pivot"][0]), info["pivot"][1], info["pivot"][2] - shift]}
             if info.get("parent"):
                 bone["parent"] = info["parent"]
             if info.get("binding"):
@@ -288,14 +300,14 @@ class Model:
                 if cube.bone != name:
                     continue
                 c = {
-                    "origin": [round(cube.origin[0] - shift, 4), round(cube.origin[1], 4), round(cube.origin[2] - shift, 4)],
+                    "origin": [ox(cube.origin[0], cube.size[0]), round(cube.origin[1], 4), round(cube.origin[2] - shift, 4)],
                     "size": [round(s, 4) for s in cube.size],
                     "uv": {f: uvs[(ci, f)] for f in cube.faces if (ci, f) in uvs},
                 }
                 if cube.rotation:
-                    c["rotation"] = list(cube.rotation)
+                    c["rotation"] = rot(cube.rotation)
                     p = cube.pivot or tuple(cube.origin[k] + cube.size[k] / 2 for k in range(3))
-                    c["pivot"] = [p[0] - shift, p[1], p[2] - shift]
+                    c["pivot"] = [ox(p[0]), p[1], p[2] - shift]
                 cubes.append(c)
             if cubes:
                 bone["cubes"] = cubes

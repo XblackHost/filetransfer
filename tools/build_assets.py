@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Author: HumanlyInfinite
-"""Builds every generated asset for Telecom Craft (Alpha 0.1 "First Signal").
+"""Builds every generated asset for Telecom Craft (Release 1.0 "Connected World").
 
 Run from the repository root:  python3 tools/build_assets.py
 
@@ -316,6 +316,9 @@ def model_cable(kind: str) -> Model:
     if kind == "power":
         m = Model("geometry.tc_power_cable")
         lo, s, body, stripe, cond = 6, 4, RUBBER, RED, COPPER
+    elif kind == "fiber":
+        m = Model("geometry.tc_fiber_cable")
+        lo, s, body, stripe, cond = 7, 2, rgb("e8c21e"), None, rgb("ff9a3d")
     else:
         m = Model("geometry.tc_copper_line")
         lo, s, body, stripe, cond = 7, 2, COPPER, None, COPPER_L
@@ -326,6 +329,8 @@ def model_cable(kind: str) -> Model:
         if kind == "power":
             c.noise(STEEL, 0.05)
             c.frame(0, 0, c.w, c.h, STEEL_D)
+        elif kind == "fiber":
+            c.noise(rgb("3b7fd8"), 0.04)  # blue SC connector body
         else:
             c.noise(rgb("e9e2d0"), 0.04)  # ceramic insulator knot
 
@@ -988,6 +993,60 @@ def mast_fault():
     return out
 
 
+def chiller_loop(seconds=2.0):
+    """Compressor drone with a big slow fan: low, steady and cold."""
+    import random
+    rng = random.Random(19)
+    n = int(SR * seconds) + 600
+    noise = [rng.uniform(-1, 1) for _ in range(n)]
+    air = lowpass(noise, 0.93)
+    out = []
+    for i in range(n):
+        t = i / SR
+        comp = math.sin(2 * math.pi * 50 * t) * 0.45 + math.sin(2 * math.pi * 100 * t) * 0.2
+        blade = 0.8 + 0.2 * math.sin(2 * math.pi * 3 * t)
+        out.append((comp * 0.5 + air[i] * 1.5 * blade) * 0.5)
+    return loop_fade(out)
+
+
+def drone_buzz(seconds=1.5):
+    """Four small rotors: a buzzy saw tone with a slight beat."""
+    n = int(SR * seconds)
+    out = []
+    for i in range(n):
+        t = i / SR
+        v = 0.0
+        for f in (180, 186, 360, 371):
+            v += ((t * f) % 1.0 - 0.5)
+        env = min(1.0, i / 2000, (n - i) / 3000)
+        out.append(v * 0.12 * env)
+    return lowpass(out, 0.5)
+
+
+def dialup():
+    """An original modem handshake: dial tones, a carrier whistle and static."""
+    import random
+    rng = random.Random(3)
+    out = []
+    for f in (697, 770, 852, 941, 770):
+        out += tone([f, f * 1.7], 0.08, 0.22) + [0.0] * int(SR * 0.03)
+    out += tone([2100], 0.35, 0.18)
+    for i in range(int(SR * 0.6)):
+        t = i / SR
+        out.append((math.sin(2 * math.pi * (1200 + 600 * math.sin(t * 40)) * t) * 0.12 + rng.uniform(-1, 1) * 0.08))
+    out += tone([980, 1180], 0.25, 0.15)
+    return out
+
+
+def pc_boot():
+    """Short power-on: a click and a cheerful rising chime."""
+    out = [math.sin(i * 0.4) * math.exp(-i / 120) * 0.4 for i in range(int(SR * 0.05))]
+    out += [0.0] * int(SR * 0.08)
+    for f in (523.25, 659.25, 783.99, 1046.5):
+        out += tone([f, f * 2], 0.12, 0.2)
+    return out
+
+
 def build_sounds():
     d = os.path.join(RP, "sounds", "tc")
     # An original two-bar ringtone (not based on any existing tune)
@@ -1009,14 +1068,20 @@ def build_sounds():
     write_wav(os.path.join(d, "rack_hum.wav"), rack_hum())
     write_wav(os.path.join(d, "mast_ping.wav"), mast_ping())
     write_wav(os.path.join(d, "mast_fault.wav"), mast_fault())
+    write_wav(os.path.join(d, "chiller.wav"), chiller_loop())
+    write_wav(os.path.join(d, "drone.wav"), drone_buzz())
+    write_wav(os.path.join(d, "dialup.wav"), dialup())
+    write_wav(os.path.join(d, "pc_boot.wav"), pc_boot())
     defs = {}
     for key, fname, vol in (("ring.classic", "ring_classic", 0.9), ("ring.retro", "ring_retro", 0.9),
                             ("ring.beep", "ring_beep", 0.9), ("sms", "sms", 0.8), ("key", "key", 0.5),
                             ("connect", "connect", 0.8), ("hangup", "hangup", 0.8), ("ringback", "ringback", 0.6),
-                            ("no_service", "no_service", 0.8), ("alarm", "alarm", 0.8)):
+                            ("no_service", "no_service", 0.8), ("alarm", "alarm", 0.8),
+                            ("dialup", "dialup", 0.7), ("pc_boot", "pc_boot", 0.7)):
         defs["tc." + key] = {"category": "player", "sounds": [{"name": "sounds/tc/" + fname, "volume": vol}]}
     for key, fname, vol, lo, hi in (("generator", "generator_loop", 1.0, 3, 24), ("rack_hum", "rack_hum", 0.8, 2, 16),
-                                    ("mast_ping", "mast_ping", 0.9, 8, 40), ("mast_fault", "mast_fault", 0.9, 6, 24)):
+                                    ("mast_ping", "mast_ping", 0.9, 8, 40), ("mast_fault", "mast_fault", 0.9, 6, 24),
+                                    ("chiller", "chiller", 0.8, 2, 16), ("drone", "drone", 1.0, 4, 32)):
         defs["tc." + key] = {"category": "block", "min_distance": lo, "max_distance": hi,
                              "sounds": [{"name": "sounds/tc/" + fname, "volume": vol}]}
     write_json(os.path.join(RP, "sounds", "sound_definitions.json"),
@@ -1053,7 +1118,10 @@ def block_json(ident, geo, texture, *, kind, hardness=2.0, collision=None, selec
                states=None, perms=None, light=0, render="opaque", menu=True, loot=None, extra=None, interact=False,
                lamp=False):
     if lamp:
-        geo = lamp_geo(geo)
+        if isinstance(geo, dict):
+            geo = {**geo, "bone_visibility": {**geo.get("bone_visibility", {}), **LAMP_BONES}}
+        else:
+            geo = lamp_geo(geo)
         states = {**(states or {}), "tc:lamp": [0, 1, 2]}
         perms = [{"condition": f"q.block_state('tc:lamp') == {k}", "components": {"minecraft:light_emission": v}}
                  for k, v in LAMP_LIGHT.items()] + list(perms or [])
@@ -1129,7 +1197,7 @@ def build_bp_blocks():
                perms=[{"condition": f"q.block_state('tc:level') == {i}", "components": mat(f"tc_battery_bank_{i}")} for i in range(1, 5)])
     sides = ["north", "south", "east", "west", "up", "down"]
     cable_states = {f"tc:{s}": [False, True] for s in sides}
-    for ident, kind in (("power_cable", "power_cable"), ("copper_line", "copper_line")):
+    for ident, kind in (("power_cable", "power_cable"), ("copper_line", "copper_line"), ("fiber_cable", "fiber_cable")):
         geo = {"identifier": f"geometry.tc_{ident}",
                "bone_visibility": {"core": True, **{s: f"q.block_state('tc:{s}')" for s in sides}}}
         core = box(5, 5, 5, 6, 6, 6)
@@ -1149,6 +1217,30 @@ def build_bp_blocks():
                menu=False, loot="loot_tables/tc/empty.json", states={"tc:online": [False, True]},
                perms=[{"condition": "q.block_state('tc:online')", "components": {**mat("tc_mast_antenna_on", "alpha_test"), "minecraft:light_emission": 10}}])
     write_json(os.path.join(BP, "loot_tables", "tc", "empty.json"), {"pools": []})
+
+    # ---- Release 1.0: higher tower tiers -------------------------------------
+    for stem, seg_box, ant_box, light, on_light in (
+            ("relay", box(3, 0, 3, 10, 16, 10), box(1, 0, 1, 14, 16, 14), 0, 10),
+            ("prism", box(3, 0, 4, 10, 16, 10), box(3, 0, 3, 10, 16, 10), 0, 11),
+            ("spire", box(5, 0, 5, 6, 16, 6), box(4, 0, 4, 8, 16, 8), 0, 12)):
+        block_json(f"{stem}_base", f"geometry.tc_{stem}_base", f"tc_{stem}_base", kind=f"{stem}_base", hardness=4,
+                   rotate=True, interact=True, lamp=True, render="alpha_test")
+        block_json(f"{stem}_segment", f"geometry.tc_{stem}_segment", f"tc_{stem}_segment", kind="mast_part", hardness=3,
+                   collision=seg_box, selection=seg_box, render="alpha_test", menu=False, loot="loot_tables/tc/empty.json")
+        block_json(f"{stem}_antenna", f"geometry.tc_{stem}_antenna", f"tc_{stem}_antenna", kind="mast_part", hardness=3,
+                   collision=ant_box, selection=ant_box, render="alpha_test", menu=False, loot="loot_tables/tc/empty.json",
+                   states={"tc:online": [False, True]},
+                   perms=[{"condition": "q.block_state('tc:online')", "components": {**mat(f"tc_{stem}_antenna_on", "alpha_test"), "minecraft:light_emission": on_light}}])
+
+    # ---- fiber equipment, cooling, PC ------------------------------------------
+    block_json("olt", "geometry.tc_olt", "tc_olt", kind="olt", hardness=2, rotate=True, interact=True, lamp=True,
+               collision=box(1, 0, 3, 14, 6, 10), selection=box(1, 0, 1, 14, 6, 12))
+    block_json("ont", "geometry.tc_ont", "tc_ont", kind="ont", hardness=1, rotate=True, interact=True, lamp=True,
+               collision=box(4, 0, 5, 8, 9, 5), selection=box(4, 0, 5, 8, 9, 5))
+    block_json("chiller", "geometry.tc_chiller", "tc_chiller", kind="chiller", hardness=3, rotate=True, interact=True, lamp=True)
+    pc_geo = {"identifier": "geometry.tc_desktop_pc", "bone_visibility": dict(R.SCREEN_BONES)}
+    block_json("desktop_pc", pc_geo, "tc_desktop_pc", kind="desktop_pc", hardness=1.5, rotate=True, interact=True, lamp=True,
+               collision=box(1, 0, 1, 14, 10, 13), selection=box(1, 0, 1, 14, 10, 13))
 
 
 def item_json(ident, icon_name, stack=64, equipped=False, extra=None, category="items"):
@@ -1174,6 +1266,7 @@ def build_bp_items():
     item_json("ram_stick", "tc_ram_stick", 16)
     item_json("cooling_fan", "tc_cooling_fan", 16)
     item_json("telecom_manual", "tc_telecom_manual", 1)
+    item_json("repair_kit", "tc_repair_kit", 16)
 
 
 def shaped(name, pattern, key, result, count=1, unlock=("minecraft:copper_ingot",)):
@@ -1205,6 +1298,16 @@ def build_bp_recipes():
     shaped("mast_base", ["CLC", "IRI", "BBB"], {"C": "minecraft:copper_ingot", "L": "minecraft:lightning_rod", "I": "minecraft:iron_ingot", "R": "minecraft:redstone_block", "B": "minecraft:iron_block"}, "tc:mast_base", unlock=("minecraft:lightning_rod",))
     shaped("line_tester", ["C", "T", "S"], {"C": "minecraft:copper_ingot", "T": "minecraft:redstone_torch", "S": "minecraft:stick"}, "tc:line_tester")
     shaped("telecom_manual", ["C", "B"], {"C": "minecraft:copper_ingot", "B": "minecraft:book"}, "tc:telecom_manual", unlock=("minecraft:book", "minecraft:copper_ingot"))
+    # Release 1.0
+    shaped("fiber_cable", ["GGG", "YQY", "GGG"], {"G": "minecraft:glass_pane", "Y": "minecraft:yellow_dye", "Q": "minecraft:quartz"}, "tc:fiber_cable", 16, unlock=("minecraft:quartz",))
+    shaped("olt", ["FFF", "IRI", "ICI"], {"F": "tc:fiber_cable", "I": "minecraft:iron_ingot", "R": "tc:redstone_cpu", "C": "minecraft:comparator"}, "tc:olt", unlock=("tc:fiber_cable",))
+    shaped("ont", ["QFQ", "IRI"], {"Q": "minecraft:quartz", "F": "tc:fiber_cable", "I": "minecraft:iron_ingot", "R": "minecraft:redstone"}, "tc:ont", unlock=("tc:fiber_cable",))
+    shaped("chiller", ["IFI", "BWB", "IRI"], {"I": "minecraft:iron_ingot", "F": "tc:cooling_fan", "B": "minecraft:blue_ice", "W": "minecraft:water_bucket", "R": "minecraft:redstone_block"}, "tc:chiller", unlock=("tc:cooling_fan",))
+    shaped("desktop_pc", ["SGS", "SRS", "KKK"], {"S": "minecraft:smooth_stone", "G": "minecraft:glass_pane", "R": "tc:redstone_cpu", "K": "minecraft:stone_button"}, "tc:desktop_pc", unlock=("tc:redstone_cpu",))
+    shaped("relay_base", ["CAC", "RMR", "IBI"], {"C": "minecraft:copper_block", "A": "tc:ram_stick", "R": "minecraft:red_concrete", "M": "tc:mast_base", "I": "minecraft:iron_block", "B": "minecraft:redstone_block"}, "tc:relay_base", unlock=("tc:mast_base",))
+    shaped("prism_base", ["APA", "FRF", "IDI"], {"A": "minecraft:amethyst_shard", "P": "tc:redstone_cpu", "F": "tc:fiber_cable", "R": "tc:relay_base", "I": "minecraft:iron_block", "D": "minecraft:diamond"}, "tc:prism_base", unlock=("tc:relay_base",))
+    shaped("spire_base", ["QEQ", "FPF", "QNQ"], {"Q": "minecraft:quartz_block", "E": "minecraft:end_rod", "F": "tc:fiber_cable", "P": "tc:prism_base", "N": "minecraft:netherite_ingot"}, "tc:spire_base", unlock=("tc:prism_base",))
+    shaped("repair_kit", ["ICI", "RWR"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "R": "minecraft:redstone", "W": "minecraft:white_wool"}, "tc:repair_kit", unlock=("minecraft:iron_ingot",))
 
 
 # ---------------------------------------------------------------------------
@@ -1227,6 +1330,21 @@ def build_rp():
         "mast_base": [("tc_mast_base", model_mast_base())],
         "mast_segment": [("tc_mast_segment", model_mast_segment())],
         "mast_antenna": [("tc_mast_antenna", model_mast_antenna(False)), ("tc_mast_antenna_on", model_mast_antenna(True))],
+        # Release 1.0
+        "fiber_cable": [("tc_fiber_cable", model_cable("fiber"))],
+        "relay_base": [("tc_relay_base", R.model_relay_base())],
+        "relay_segment": [("tc_relay_segment", R.model_relay_segment())],
+        "relay_antenna": [("tc_relay_antenna", R.model_relay_antenna(False)), ("tc_relay_antenna_on", R.model_relay_antenna(True))],
+        "prism_base": [("tc_prism_base", R.model_prism_base())],
+        "prism_segment": [("tc_prism_segment", R.model_prism_segment())],
+        "prism_antenna": [("tc_prism_antenna", R.model_prism_antenna(False)), ("tc_prism_antenna_on", R.model_prism_antenna(True))],
+        "spire_base": [("tc_spire_base", R.model_spire_base())],
+        "spire_segment": [("tc_spire_segment", R.model_spire_segment())],
+        "spire_antenna": [("tc_spire_antenna", R.model_spire_antenna(False)), ("tc_spire_antenna_on", R.model_spire_antenna(True))],
+        "olt": [("tc_olt", R.model_olt())],
+        "ont": [("tc_ont", R.model_ont())],
+        "chiller": [("tc_chiller", R.model_chiller())],
+        "desktop_pc": [("tc_desktop_pc", R.model_desktop_pc())],
     }
     for name, variants in models.items():
         geo_written = False
@@ -1240,7 +1358,9 @@ def build_rp():
             terrain[tex_name] = {"textures": path}
     sounds = {"coal_generator": "metal", "solar_panel": "glass", "battery_bank": "metal", "power_cable": "cloth",
               "copper_line": "copper", "modem": "stone", "server_rack": "metal", "mast_base": "stone",
-              "mast_segment": "metal", "mast_antenna": "metal"}
+              "mast_segment": "metal", "mast_antenna": "metal", "fiber_cable": "cloth", "olt": "metal", "ont": "stone",
+              "chiller": "metal", "desktop_pc": "stone",
+              **{f"{t}_{p}": ("stone" if p == "base" else "metal") for t in ("relay", "prism", "spire") for p in ("base", "segment", "antenna")}}
     write_json(os.path.join(RP, "blocks.json"), {"format_version": [1, 1, 0], **{f"tc:{k}": {"sound": v} for k, v in sounds.items()}})
     write_json(os.path.join(RP, "textures", "terrain_texture.json"), {
         "resource_pack_name": "telecom_craft", "texture_name": "atlas.terrain", "padding": 8, "num_mip_levels": 4,
@@ -1248,7 +1368,7 @@ def build_rp():
 
     # items
     icons = {"brick_phone": ic_brick_phone, "line_tester": ic_line_tester, "redstone_cpu": ic_cpu,
-             "ram_stick": ic_ram, "cooling_fan": ic_fan, "telecom_manual": ic_manual}
+             "ram_stick": ic_ram, "cooling_fan": ic_fan, "telecom_manual": ic_manual, "repair_kit": R.ic_repair_kit}
     item_tex = {}
     for name, fn in icons.items():
         path = f"textures/items/tc/{name}"
@@ -1303,9 +1423,121 @@ def build_rp():
     for b in range(5):
         save_png(ui_battery(b), os.path.join(ui, f"battery_{b}.png"))
 
+    R.build_pc_ui(RP)
+    build_entities()
+
     save_png(pack_icon(), os.path.join(RP, "pack_icon.png"))
     save_png(pack_icon(), os.path.join(BP, "pack_icon.png"))
 
+
+def build_entities():
+    """Delivery drone and field technician: client entities, geometry, textures,
+    animations, render controller and behavior files."""
+    # geometry + textures
+    for name, model in (("delivery_drone", R.model_drone()), ("technician", R.model_technician())):
+        geo, img = model.build(atlas_w=64 if name == "technician" else 64)
+        write_json(os.path.join(RP, "models", "entity", f"tc_{name}.geo.json"), geo)
+        save_png(img, os.path.join(RP, "textures", "entity", "tc", f"{name}.png"))
+    write_json(os.path.join(RP, "render_controllers", "tc_entities.render_controllers.json"), {
+        "format_version": "1.10.0",
+        "render_controllers": {
+            "controller.render.tc_default": {"geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"]},
+            "controller.render.tc_drone": {"geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"],
+                                           "part_visibility": [{"package": "q.property('tc:carrying')"}]},
+        }})
+    write_json(os.path.join(RP, "animations", "tc_entities.animation.json"), {
+        "format_version": "1.10.0",
+        "animations": {
+            "animation.tc_drone.fly": {"loop": True, "bones": {
+                **{f"rotor{i}": {"rotation": [0, f"q.anim_time * {1440 if i % 2 == 0 else -1440}", 0]} for i in range(4)},
+                "body": {"position": [0, "math.sin(q.anim_time * 180) * 0.4", 0], "rotation": ["math.sin(q.anim_time * 90) * 3", 0, "math.cos(q.anim_time * 120) * 2"]},
+            }},
+            "animation.tc_technician.walk": {"loop": True, "bones": {
+                "leftArm": {"rotation": ["math.cos(q.anim_time * 38.17) * 40 * q.modified_move_speed", 0, 0]},
+                "rightArm": {"rotation": ["-math.cos(q.anim_time * 38.17) * 40 * q.modified_move_speed", 0, 0]},
+                "leftLeg": {"rotation": ["-math.cos(q.anim_time * 38.17) * 50 * q.modified_move_speed", 0, 0]},
+                "rightLeg": {"rotation": ["math.cos(q.anim_time * 38.17) * 50 * q.modified_move_speed", 0, 0]},
+            }},
+            "animation.tc_technician.look": {"loop": True, "bones": {"head": {"rotation": ["q.target_x_rotation", "q.target_y_rotation", 0]}}},
+            "animation.tc_technician.idle": {"loop": True, "bones": {
+                "leftArm": {"rotation": [0, 0, "-2 - math.sin(q.life_time * 60) * 2"]},
+                "rightArm": {"rotation": [0, 0, "2 + math.sin(q.life_time * 60) * 2"]},
+            }},
+        }})
+    write_json(os.path.join(RP, "entity", "delivery_drone.entity.json"), {
+        "format_version": "1.10.0",
+        "minecraft:client_entity": {"description": {
+            "identifier": "tc:delivery_drone",
+            "materials": {"default": "entity_alphatest"},
+            "textures": {"default": "textures/entity/tc/delivery_drone"},
+            "geometry": {"default": "geometry.tc_delivery_drone"},
+            "animations": {"fly": "animation.tc_drone.fly"},
+            "scripts": {"animate": ["fly"]},
+            "render_controllers": ["controller.render.tc_drone"],
+        }}})
+    write_json(os.path.join(RP, "entity", "technician.entity.json"), {
+        "format_version": "1.10.0",
+        "minecraft:client_entity": {"description": {
+            "identifier": "tc:technician",
+            "materials": {"default": "entity_alphatest"},
+            "textures": {"default": "textures/entity/tc/technician"},
+            "geometry": {"default": "geometry.tc_technician"},
+            "animations": {"walk": "animation.tc_technician.walk", "look": "animation.tc_technician.look", "idle": "animation.tc_technician.idle"},
+            "scripts": {"animate": ["walk", "look", "idle"]},
+            "render_controllers": ["controller.render.tc_default"],
+            "spawn_egg": {"base_color": "#ff8a1e", "overlay_color": "#1d3f86"},
+        }}})
+
+    # behavior files
+    write_json(os.path.join(BP, "entities", "delivery_drone.json"), {
+        "format_version": "1.21.90",
+        "minecraft:entity": {
+            "description": {"identifier": "tc:delivery_drone", "is_spawnable": False, "is_summonable": True,
+                            "properties": {"tc:carrying": {"type": "bool", "default": True, "client_sync": True}}},
+            "components": {
+                "minecraft:type_family": {"family": ["tc_drone", "inanimate"]},
+                "minecraft:collision_box": {"width": 0.8, "height": 0.5},
+                "minecraft:health": {"value": 20, "max": 20},
+                "minecraft:damage_sensor": {"triggers": [{"deals_damage": "no"}]},
+                "minecraft:physics": {"has_gravity": False, "has_collision": False},
+                "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
+                "minecraft:knockback_resistance": {"value": 1},
+                "minecraft:fire_immune": {},
+            },
+        }})
+    write_json(os.path.join(BP, "entities", "technician.json"), {
+        "format_version": "1.21.90",
+        "minecraft:entity": {
+            "description": {"identifier": "tc:technician", "is_spawnable": True, "is_summonable": True},
+            "components": {
+                "minecraft:type_family": {"family": ["tc_technician", "mob"]},
+                "minecraft:collision_box": {"width": 0.6, "height": 1.9},
+                "minecraft:health": {"value": 20, "max": 20},
+                "minecraft:damage_sensor": {"triggers": [{"cause": "fall", "deals_damage": "no"}]},
+                "minecraft:movement": {"value": 0.5},
+                "minecraft:navigation.walk": {"can_path_over_water": False, "avoid_water": True, "can_open_doors": True, "avoid_damage_blocks": True},
+                "minecraft:movement.basic": {},
+                "minecraft:jump.static": {},
+                "minecraft:can_climb": {},
+                "minecraft:physics": {},
+                "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
+                "minecraft:nameable": {},
+                "minecraft:persistent": {},
+                "minecraft:behavior.float": {"priority": 0},
+                "minecraft:behavior.panic": {"priority": 1, "speed_multiplier": 0.7},
+                "minecraft:behavior.look_at_player": {"priority": 6, "look_distance": 8, "probability": 0.04},
+                "minecraft:behavior.random_stroll": {"priority": 7, "speed_multiplier": 0.6, "xz_dist": 8},
+                "minecraft:behavior.random_look_around": {"priority": 8},
+                "minecraft:interact": {"interactions": [{
+                    "on_interact": {"filters": {"all_of": [{"test": "is_family", "subject": "other", "value": "player"}]}, "event": "tc:talked"},
+                    "interact_text": "action.interact.tc_talk",
+                }]},
+            },
+            "events": {"tc:talked": {}},
+        }})
+
+
+import assets_release as R  # noqa: E402  (needs the helpers above)
 
 if __name__ == "__main__":
     build_rp()

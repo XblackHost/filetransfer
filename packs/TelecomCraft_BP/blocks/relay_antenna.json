@@ -1,0 +1,79 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "tc:relay_antenna",
+      "menu_category": {
+        "category": "none"
+      },
+      "states": {
+        "tc:online": [
+          false,
+          true
+        ]
+      }
+    },
+    "components": {
+      "minecraft:display_name": "tile.tc.relay_antenna.name",
+      "minecraft:geometry": {
+        "identifier": "geometry.tc_relay_antenna"
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "tc_relay_antenna",
+          "render_method": "alpha_test"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 3
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:map_color": "#6f757e",
+      "tc:node": {
+        "kind": "mast_part"
+      },
+      "minecraft:collision_box": {
+        "origin": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          16,
+          14
+        ]
+      },
+      "minecraft:selection_box": {
+        "origin": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          16,
+          14
+        ]
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:loot": "loot_tables/tc/empty.json"
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('tc:online')",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "tc_relay_antenna_on",
+              "render_method": "alpha_test"
+            }
+          },
+          "minecraft:light_emission": 10
+        }
+      }
+    ]
+  }
+}

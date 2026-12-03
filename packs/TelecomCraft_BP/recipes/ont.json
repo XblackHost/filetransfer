@@ -1,0 +1,38 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:ont"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "QFQ",
+      "IRI"
+    ],
+    "key": {
+      "Q": {
+        "item": "minecraft:quartz"
+      },
+      "F": {
+        "item": "tc:fiber_cable"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:fiber_cable"
+      }
+    ],
+    "result": {
+      "item": "tc:ont",
+      "count": 1
+    }
+  }
+}

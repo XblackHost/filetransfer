@@ -1,10 +1,14 @@
 // Author: HumanlyInfinite
+// The once-a-second network solve: power grids, racks and cooling, modems, fiber,
+// towers (all tiers), desktop PCs, storms, status lamps and machine ambience.
 import { world } from "@minecraft/server";
-import { POWER, RACK, MAST } from "../config.js";
+import { POWER, RACK, MAST, COOLING, STORM } from "../config.js";
 import { SIDES, posKey, parseKey, blockAt, dimension } from "../lib/util.js";
 import { db, markDirty } from "../lib/store.js";
-import { ID, KIND_BLOCK } from "./defs.js";
+import { ID, KIND_BLOCK, TOWER_BY_KIND, isTowerKind } from "./defs.js";
 import { unregisterNode, batteryLevel } from "./registry.js";
+import { walkLine } from "./lines.js";
+import { awardNear } from "../achievements.js";
 
 /**
  * Live (not saved) results of the last network solve. Other modules read it.
@@ -16,24 +20,53 @@ export const live = {
   powered: new Map(),
   rackOnline: new Map(),
   rackThrottled: new Map(),
+  /** rack key -> heat removed by chillers this second */
+  chilled: new Map(),
+  /** modem/olt key -> rack key it serves (only while online) */
   modemOnline: new Map(),
+  oltOnline: new Map(),
+  /** ont key -> olt key (only while online) */
+  ontOnline: new Map(),
+  /** desktop pc key -> { online, type: "fiber"|"dsl"|"", kbps, rack, why } */
+  pcLink: new Map(),
+  chillerActive: new Map(),
   /** generator node key -> burning this second */
   burning: new Map(),
   /** solar node key -> 0..1 sunlight factor this second */
   solarNow: new Map(),
-  /** node key -> { complete, powered, linked, online, lineLength } */
-  mastStatus: new Map(),
-  /** online masts: { key, dim, x, y, z } (antenna centre) */
-  masts: [],
+  /** tower base key -> status (see towerStep) */
+  towerStatus: new Map(),
+  /** online towers: { key, dim, x, y, z, range, gen, tier } (antenna centre) */
+  towers: [],
+  /** tower key -> phones using it (filled by the signal tick) */
+  towerUsers: new Map(),
   /** concurrent calls the whole network can carry */
   capacity: 0,
   raining: false,
+  thunder: false,
   solves: 0,
 };
 
+/** Kept for older callers: masts == towers. */
+Object.defineProperty(live, "masts", { get: () => live.towers });
+
+function applyWeather(w) {
+  const s = String(w);
+  live.raining = s !== "Clear";
+  live.thunder = s === "Thunder";
+}
+
 world.afterEvents.weatherChange.subscribe((ev) => {
-  if (ev.dimension === "minecraft:overworld") live.raining = String(ev.newWeather) !== "Clear";
+  if (ev.dimension === "minecraft:overworld") applyWeather(ev.newWeather);
 });
+
+export function readWeather() {
+  // getWeather() is not in every stable API version: use it only when present.
+  try {
+    const dim = /** @type {any} */ (world.getDimension("minecraft:overworld"));
+    if (typeof dim.getWeather === "function") applyWeather(dim.getWeather());
+  } catch {}
+}
 
 // ---------------------------------------------------------------------------
 
@@ -47,15 +80,27 @@ export function rackCapacity(n, throttled) {
   return throttled ? Math.floor(cap / 2) : cap;
 }
 
-/** @param {import("@minecraft/server").Dimension} dim */
-export function mastComplete(dim, p) {
-  for (let i = 1; i <= MAST.segments; i++) {
-    const b = blockAt(dim, { x: p.x, y: p.y + i, z: p.z });
-    if (!b || b.typeId !== ID.mastSegment) return false;
-  }
-  const top = blockAt(dim, { x: p.x, y: p.y + MAST.segments + 1, z: p.z });
-  return !!top && top.typeId === ID.mastAntenna;
+/** Tier info for a tower node kind (Tier I for unknown). */
+export function tierOf(kind) {
+  return TOWER_BY_KIND[kind] ?? TOWER_BY_KIND.mast_base;
 }
+
+/**
+ * Is the tower above `p` fully built (all sections + antenna of its tier)?
+ * @param {import("@minecraft/server").Dimension} dim
+ */
+export function towerComplete(dim, p, kind = "mast_base") {
+  const t = tierOf(kind);
+  for (let i = 1; i <= t.segments; i++) {
+    const b = blockAt(dim, { x: p.x, y: p.y + i, z: p.z });
+    if (!b || b.typeId !== t.segment) return false;
+  }
+  const top = blockAt(dim, { x: p.x, y: p.y + t.segments + 1, z: p.z });
+  return !!top && top.typeId === t.antenna;
+}
+
+/** Back-compat name used by the Alpha code. */
+export const mastComplete = (dim, p) => towerComplete(dim, p, "mast_base");
 
 function solarFactor(dim, p) {
   const t = world.getTimeOfDay();
@@ -76,6 +121,24 @@ function setState(block, state, value) {
   } catch {}
 }
 
+function neighbours(dimId, p) {
+  return SIDES.map((s) => posKey(dimId, { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz }));
+}
+
+function nodeLoad(n, key) {
+  switch (n.k) {
+    case "server_rack": return rackLoad(n);
+    case "modem": return POWER.load.modem;
+    case "olt": return POWER.load.olt;
+    case "ont": return POWER.load.ont;
+    case "desktop_pc": return POWER.load.pc;
+    case "chiller": return POWER.load.chiller;
+    default:
+      if (isTowerKind(n.k)) return live.towerStatus.get(key)?.complete && !n.outage ? tierOf(n.k).load : 0;
+      return 0;
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 function solvePowerNetwork(dim, startKey, visited) {
@@ -86,8 +149,8 @@ function solvePowerNetwork(dim, startKey, visited) {
   const queue = [start];
   visited.add(startKey);
   let guard = 0;
-  while (queue.length && guard++ < 6000) {
-    const p = queue.pop();
+  while (queue.length && guard++ < 8000) {
+    const p = /** @type {{x:number,y:number,z:number}} */ (queue.pop());
     for (const s of SIDES) {
       const np = { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz };
       const nk = posKey(dim.id, np);
@@ -113,36 +176,25 @@ function solvePowerNetwork(dim, startKey, visited) {
   for (const k of nodes) {
     const n = db.nodes[k];
     if (!n) continue;
-    switch (n.k) {
-      case "coal_generator": gens.push(k); break;
-      case "solar_panel": solars.push(k); break;
-      case "battery_bank": batteries.push(k); break;
-      case "server_rack": {
-        const l = rackLoad(n);
-        if (l > 0) { consumers.push([k, l]); demand += l; }
-        break;
-      }
-      case "modem": consumers.push([k, POWER.load.modem]); demand += POWER.load.modem; break;
-      case "mast_base": {
-        if (live.mastStatus.get(k)?.complete) { consumers.push([k, POWER.load.mast]); demand += POWER.load.mast; }
-        break;
-      }
+    if (n.k === "coal_generator") gens.push(k);
+    else if (n.k === "solar_panel") solars.push(k);
+    else if (n.k === "battery_bank") batteries.push(k);
+    else {
+      const l = nodeLoad(n, k);
+      consumers.push([k, l]);
+      demand += l;
     }
   }
 
   let solar = 0;
   for (const k of solars) {
-    const p = parseKey(k);
-    const f = solarFactor(dim, p);
+    const f = solarFactor(dim, parseKey(k));
     live.solarNow.set(k, f);
     solar += POWER.solarOutput * f;
   }
 
-  let room = 0, stored = 0;
-  for (const k of batteries) {
-    room += POWER.batteryCapacity - db.nodes[k].stored;
-    stored += db.nodes[k].stored;
-  }
+  let room = 0;
+  for (const k of batteries) room += POWER.batteryCapacity - db.nodes[k].stored;
   const needFuel = demand > solar || room > 1;
   let coal = 0;
   for (const k of gens) {
@@ -158,10 +210,9 @@ function solvePowerNetwork(dim, startKey, visited) {
   }
 
   const supply = solar + coal;
-  let balance = supply - demand; // TE/t
+  const balance = supply - demand; // TE/t
   let powered = true;
   if (balance >= 0 && batteries.length) {
-    // charge evenly
     let left = balance * 20;
     const share = left / batteries.length;
     for (const k of batteries) {
@@ -184,7 +235,7 @@ function solvePowerNetwork(dim, startKey, visited) {
       powered = false;
     }
   }
-  stored = 0;
+  let stored = 0;
   for (const k of batteries) {
     const n = db.nodes[k];
     stored += n.stored;
@@ -200,36 +251,7 @@ function solvePowerNetwork(dim, startKey, visited) {
   };
   for (const k of nodes) live.netInfo.set(k, info);
   for (const k of cables) live.netInfo.set(k, info);
-  for (const [k] of consumers) live.powered.set(k, powered);
-}
-
-function findLink(dim, base) {
-  // Walk copper lines from the mast base to find a modem.
-  const startKey = posKey(dim.id, base);
-  const seen = new Set([startKey]);
-  const queue = [{ ...base, d: 0 }];
-  let modems = [];
-  let length = 0;
-  while (queue.length) {
-    const p = queue.shift();
-    for (const s of SIDES) {
-      const np = { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz };
-      const nk = posKey(dim.id, np);
-      if (seen.has(nk)) continue;
-      seen.add(nk);
-      const node = db.nodes[nk];
-      if (node && node.k === "modem") {
-        modems.push(nk);
-        continue;
-      }
-      const b = blockAt(dim, np);
-      if (b && b.typeId === ID.copperLine && p.d < MAST.maxLineRun) {
-        length = Math.max(length, p.d + 1);
-        queue.push({ ...np, d: p.d + 1 });
-      }
-    }
-  }
-  return { modems, length };
+  for (const [k, load] of consumers) live.powered.set(k, powered && (load > 0 || hasSource(info)));
 }
 
 // ---------------------------------------------------------------------------
@@ -240,20 +262,18 @@ function findLink(dim, base) {
 // ---------------------------------------------------------------------------
 
 /** A consumer is "wired" when its power network contains at least one source. */
-function hasSource(info) {
+export function hasSource(info) {
   return !!info && info.members > 1 && info.generators + info.solars + info.batteries > 0;
 }
 
-function isRackNear(dimId, p) {
-  for (const s of SIDES) {
-    if (db.nodes[posKey(dimId, { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz })]?.k === "server_rack") return true;
-  }
-  return false;
+function kindNear(dimId, p, kind) {
+  return neighbours(dimId, p).some((k) => db.nodes[k]?.k === kind);
 }
 
 export function lampFor(dim, key, n) {
   const info = live.netInfo.get(key);
   const p = parseKey(key);
+  const on = live.powered.get(key) === true;
   switch (n.k) {
     case "coal_generator":
       if (!info || info.members < 2 || n.fuel <= 0) return 0;
@@ -266,15 +286,29 @@ export function lampFor(dim, key, n) {
       return n.stored / POWER.batteryCapacity < 0.1 || !info.powered ? 1 : 2;
     case "server_rack":
       if (!hasSource(info) || n.overheated) return 0;
-      return live.powered.get(key) !== true || n.cpu <= 0 || n.ram <= 0 || live.rackThrottled.get(key) ? 1 : 2;
+      return !on || n.cpu <= 0 || n.ram <= 0 || live.rackThrottled.get(key) ? 1 : 2;
     case "modem":
-      if (!hasSource(info) || !isRackNear(dim.id, p)) return 0;
-      return live.powered.get(key) !== true || !live.modemOnline.get(key) ? 1 : 2;
-    case "mast_base": {
-      const st = live.mastStatus.get(key);
-      if (!hasSource(info) || !st || !st.modems) return 0;
-      return !st.complete || !st.powered || !st.linked ? 1 : 2;
+      if (!hasSource(info) || !kindNear(dim.id, p, "server_rack")) return 0;
+      return !on || !live.modemOnline.get(key) ? 1 : 2;
+    case "olt":
+      if (!hasSource(info) || !kindNear(dim.id, p, "server_rack")) return 0;
+      return !on || !live.oltOnline.get(key) ? 1 : 2;
+    case "ont": {
+      const st = live.pcLink.get("ont:" + key);
+      if (!hasSource(info) || !st?.olts) return 0;
+      return !on || !live.ontOnline.get(key) ? 1 : 2;
     }
+    case "chiller":
+      if (!hasSource(info)) return 0;
+      return !on || !live.chillerActive.get(key) ? 1 : 2;
+    case "desktop_pc":
+      if (!hasSource(info) || !on) return 0;
+      return live.pcLink.get(key)?.online ? 2 : 1;
+  }
+  if (isTowerKind(n.k)) {
+    const st = live.towerStatus.get(key);
+    if (!hasSource(info) || !st || n.outage || !st.endpoints) return 0;
+    return !st.complete || !st.powered || !st.linked ? 1 : 2;
   }
   return undefined;
 }
@@ -311,12 +345,20 @@ function ambience(dim, key, n, p) {
       if (every(2)) dim.playSound("tc.rack_hum", loc, { volume: hot ? 1 : 0.8, pitch: hot ? 1.18 : 1 });
       if (hot) puff(dim, "minecraft:basic_smoke_particle", { x: loc.x, y: p.y + 1.05, z: loc.z });
     }
-  } else if (n.k === "mast_base") {
-    const st = live.mastStatus.get(key);
+  } else if (n.k === "chiller" && live.chillerActive.get(key)) {
+    if (every(2)) dim.playSound("tc.chiller", loc, { volume: 0.9 });
+    if (every(3)) puff(dim, "minecraft:white_smoke_particle", { x: loc.x, y: p.y + 1.1, z: loc.z });
+  } else if (isTowerKind(n.k)) {
+    const st = live.towerStatus.get(key);
     if (!st || !st.complete) return;
-    const top = { x: loc.x, y: p.y + MAST.segments + 1.8, z: loc.z };
-    if (st.online) {
-      if (every(3)) dim.playSound("tc.mast_ping", top, { volume: 1 });
+    const t2 = tierOf(n.k);
+    const top = { x: loc.x, y: p.y + t2.segments + 1.8, z: loc.z };
+    if (n.outage) {
+      if (every(2)) puff(dim, "minecraft:lava_particle", top);
+      if (every(5)) dim.playSound("tc.mast_fault", top, { volume: 1, pitch: 0.8 });
+      puff(dim, "minecraft:basic_smoke_particle", top);
+    } else if (st.online) {
+      if (every(3)) dim.playSound("tc.mast_ping", top, { volume: 1, pitch: 0.9 + t2.tier * 0.1 });
       puff(dim, "minecraft:endrod", top);
     } else if (st.powered && !st.linked) {
       if (every(6)) dim.playSound("tc.mast_fault", top, { volume: 1 });
@@ -324,15 +366,61 @@ function ambience(dim, key, n, p) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Storms
+// ---------------------------------------------------------------------------
+
+function findRod(dim, top) {
+  const r = STORM.rodRadius;
+  for (let dy = -r; dy <= 2; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      for (let dz = -r; dz <= r; dz++) {
+        const b = blockAt(dim, { x: top.x + dx, y: top.y + dy, z: top.z + dz });
+        if (b && b.typeId === "minecraft:lightning_rod") return b.location;
+      }
+    }
+  }
+  return undefined;
+}
+
+function strike(dim, key, n) {
+  const p = parseKey(key);
+  const t = tierOf(n.k);
+  const top = { x: p.x, y: p.y + t.segments + 1, z: p.z };
+  const rod = findRod(dim, top);
+  const at = rod ?? top;
+  try { dim.spawnEntity("minecraft:lightning_bolt", { x: at.x + 0.5, y: at.y + 1, z: at.z + 0.5 }); } catch {}
+  if (rod) {
+    awardNear(dim, top, "storm_proof", 48);
+    return;
+  }
+  n.outage = true;
+  markDirty();
+  try { dim.playSound("tc.alarm", { x: p.x + 0.5, y: p.y + 1, z: p.z + 0.5 }, { volume: 1 }); } catch {}
+  const msg = `§c[TeleCraft NOC] Lightning hit the ${t.name} at ${p.x}, ${p.z}. It is OFF AIR. §7Fix it with a Repair Kit, and put a Lightning Rod near the antenna.`;
+  for (const pl of world.getAllPlayers()) {
+    try { pl.sendMessage(msg); } catch {}
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The solve
+// ---------------------------------------------------------------------------
+
+const prev = { racks: new Set(), towers: new Set(), onts: new Set(), burning: new Set() };
+
 export function solve() {
   live.netInfo.clear();
   live.powered.clear();
-  const nextMasts = [];
+  live.chilled.clear();
+  live.pcLink.clear();
+  const nextTowers = [];
   let capacity = 0;
+  const now = { racks: new Set(), towers: new Set(), onts: new Set(), burning: new Set() };
 
-  // group nodes by dimension, drop nodes whose block has gone
+  // group nodes by dimension
   const byDim = new Map();
-  for (const [key, n] of Object.entries(db.nodes)) {
+  for (const key of Object.keys(db.nodes)) {
     const p = parseKey(key);
     if (!byDim.has(p.dim)) byDim.set(p.dim, []);
     byDim.get(p.dim).push(key);
@@ -354,13 +442,12 @@ export function solve() {
       loaded.push(key);
     }
 
-    // mast structure first (it decides the mast's power draw)
+    // tower structure first (it decides the tower's power draw)
     for (const key of loaded) {
       const n = db.nodes[key];
-      if (n.k !== "mast_base") continue;
-      const complete = mastComplete(dim, parseKey(key));
-      const prev = live.mastStatus.get(key) ?? {};
-      live.mastStatus.set(key, { ...prev, complete });
+      if (!isTowerKind(n.k)) continue;
+      const complete = towerComplete(dim, parseKey(key), n.k);
+      live.towerStatus.set(key, { ...(live.towerStatus.get(key) ?? {}), complete });
     }
 
     const visited = new Set();
@@ -368,16 +455,45 @@ export function solve() {
       if (!visited.has(key) && db.nodes[key]) solvePowerNetwork(dim, key, visited);
     }
 
+    // chillers: cool every rack within range
+    for (const key of loaded) {
+      const n = db.nodes[key];
+      if (!n || n.k !== "chiller") continue;
+      const p = parseKey(key);
+      let active = false;
+      if (live.powered.get(key) === true) {
+        let water = false;
+        for (const s of SIDES) {
+          const b = blockAt(dim, { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz });
+          if (b && (b.typeId === "minecraft:water" || b.typeId === "minecraft:flowing_water")) water = true;
+        }
+        const cool = COOLING.chillerCool * (water ? COOLING.waterBonus : 1);
+        const r = COOLING.chillerRadius;
+        for (const rk of loaded) {
+          const rn = db.nodes[rk];
+          if (!rn || rn.k !== "server_rack") continue;
+          const rp = parseKey(rk);
+          if (Math.abs(rp.x - p.x) <= r && Math.abs(rp.y - p.y) <= r && Math.abs(rp.z - p.z) <= r) {
+            live.chilled.set(rk, (live.chilled.get(rk) ?? 0) + cool);
+            active = true;
+          }
+        }
+      }
+      live.chillerActive.set(key, active);
+    }
+
     // server racks
+    let racksOnlineHere = [];
     for (const key of loaded) {
       const n = db.nodes[key];
       if (!n || n.k !== "server_rack") continue;
       const powered = live.powered.get(key) === true;
       const working = powered && n.cpu > 0;
+      const chill = live.chilled.get(key) ?? 0;
       if (working) {
-        n.heat += RACK.heatPerCpu * n.cpu - (RACK.coolPerFan * n.fans + RACK.passiveCool);
+        n.heat += RACK.heatPerCpu * n.cpu - (RACK.coolPerFan * n.fans + RACK.passiveCool + chill);
       } else {
-        n.heat -= RACK.unpoweredCool;
+        n.heat -= RACK.unpoweredCool + chill;
       }
       n.heat = Math.max(0, Math.min(RACK.shutdownAt, n.heat));
       const b = blockAt(dim, parseKey(key));
@@ -392,39 +508,99 @@ export function solve() {
       const throttled = online && n.heat >= RACK.throttleAt;
       live.rackOnline.set(key, online);
       live.rackThrottled.set(key, throttled);
-      if (online) capacity += rackCapacity(n, throttled);
-    }
-
-    // modems
-    for (const key of loaded) {
-      const n = db.nodes[key];
-      if (!n || n.k !== "modem") continue;
-      const p = parseKey(key);
-      let rackOk = false;
-      for (const s of SIDES) {
-        const nk = posKey(dimId, { x: p.x + s.dx, y: p.y + s.dy, z: p.z + s.dz });
-        if (live.rackOnline.get(nk)) rackOk = true;
+      if (online) {
+        capacity += rackCapacity(n, throttled);
+        now.racks.add(key);
+        racksOnlineHere.push(key);
       }
-      const online = live.powered.get(key) === true && rackOk;
-      live.modemOnline.set(key, online);
     }
 
-    // masts
+    // modems and OLTs: online when powered and touching an online rack
     for (const key of loaded) {
       const n = db.nodes[key];
-      if (!n || n.k !== "mast_base") continue;
+      if (!n || (n.k !== "modem" && n.k !== "olt")) continue;
       const p = parseKey(key);
-      const st = live.mastStatus.get(key) ?? { complete: false };
+      const rack = neighbours(dimId, p).find((k) => live.rackOnline.get(k));
+      const online = live.powered.get(key) === true && !!rack;
+      (n.k === "modem" ? live.modemOnline : live.oltOnline).set(key, online ? rack : undefined);
+    }
+
+    // ONTs: online when powered and fiber reaches an online OLT
+    const OLT = new Set(["olt"]);
+    for (const key of loaded) {
+      const n = db.nodes[key];
+      if (!n || n.k !== "ont") continue;
+      const p = parseKey(key);
+      const walk = walkLine(dim, p, ID.fiberCable, OLT, MAST.maxFiberRun);
+      const olt = walk.found.find((f) => live.oltOnline.get(f.key));
+      const online = live.powered.get(key) === true && !!olt;
+      live.ontOnline.set(key, online ? olt?.key : undefined);
+      live.pcLink.set("ont:" + key, { olts: walk.found.length, length: walk.length });
+      if (online) now.onts.add(key);
+    }
+
+    // desktop PCs
+    const MODEM = new Set(["modem"]);
+    for (const key of loaded) {
+      const n = db.nodes[key];
+      if (!n || n.k !== "desktop_pc") continue;
+      const p = parseKey(key);
       const powered = live.powered.get(key) === true;
-      const link = findLink(dim, p);
-      const linked = link.modems.some((m) => live.modemOnline.get(m));
-      const online = st.complete && powered && linked;
-      live.mastStatus.set(key, { complete: st.complete, powered, linked, online, lineLength: link.length, modems: link.modems.length });
-      if (st.complete) {
-        const top = blockAt(dim, { x: p.x, y: p.y + MAST.segments + 1, z: p.z });
-        if (top) setState(top, "tc:online", online);
+      /** @type {{online:boolean, type:string, kbps:number, rack?:string, why:string}} */
+      let link = { online: false, type: "", kbps: 0, why: powered ? "No internet: connect an ONT (fiber) or a Modem (DSL)." : "No power." };
+      if (powered) {
+        const near = neighbours(dimId, p);
+        const ont = near.find((k) => live.ontOnline.get(k));
+        const modem = near.find((k) => live.modemOnline.get(k));
+        if (ont) {
+          const olt = live.ontOnline.get(ont);
+          link = { online: true, type: "fiber", kbps: 1000000, rack: live.oltOnline.get(olt), why: "" };
+        } else if (modem) {
+          link = { online: true, type: "dsl", kbps: 2000, rack: live.modemOnline.get(modem), why: "" };
+        } else {
+          const walk = walkLine(dim, p, ID.copperLine, MODEM, MAST.maxLineRun);
+          const m = walk.found.find((f) => live.modemOnline.get(f.key));
+          if (m) link = { online: true, type: "dsl", kbps: 2000, rack: live.modemOnline.get(m.key), why: "" };
+          else if (walk.found.length) link.why = "The modem at the end of the line is offline (check its rack).";
+          else if (near.some((k) => db.nodes[k]?.k === "ont")) link.why = "The ONT next to it has no fiber link to an online OLT.";
+        }
       }
-      if (online) nextMasts.push({ key, dim: dimId, x: p.x + 0.5, y: p.y + MAST.segments + 1.5, z: p.z + 0.5 });
+      live.pcLink.set(key, link);
+    }
+
+    // towers (every tier)
+    const MODEMS = new Set(["modem"]);
+    for (const key of loaded) {
+      const n = db.nodes[key];
+      if (!n || !isTowerKind(n.k)) continue;
+      const t = tierOf(n.k);
+      const p = parseKey(key);
+      const st = live.towerStatus.get(key) ?? { complete: false };
+      const powered = live.powered.get(key) === true;
+      const copper = walkLine(dim, p, ID.copperLine, MODEMS, MAST.maxLineRun);
+      const fiber = walkLine(dim, p, ID.fiberCable, OLT, MAST.maxFiberRun);
+      const copperOk = t.backhaul.includes("copper") && copper.found.some((f) => live.modemOnline.get(f.key));
+      const fiberOk = t.backhaul.includes("fiber") && fiber.found.some((f) => live.oltOnline.get(f.key));
+      const linked = copperOk || fiberOk;
+      const online = st.complete && powered && linked && !n.outage;
+      const endpoints = (t.backhaul.includes("copper") ? copper.found.length : 0) + (t.backhaul.includes("fiber") ? fiber.found.length : 0);
+      live.towerStatus.set(key, {
+        complete: st.complete, powered, linked, online, outage: !!n.outage,
+        backhaul: fiberOk ? "fiber" : copperOk ? "copper" : "",
+        endpoints, copperOnly: !t.backhaul.includes("copper") && copper.found.length > 0 && fiber.found.length === 0,
+        lineLength: fiberOk ? fiber.length : copper.length, modems: copper.found.length, olts: fiber.found.length,
+      });
+      if (st.complete) {
+        const top = blockAt(dim, { x: p.x, y: p.y + t.segments + 1, z: p.z });
+        if (top) setState(top, "tc:online", online);
+        if (live.thunder && dimId === "minecraft:overworld" && !n.outage && Math.random() < STORM.strikeChancePerSecond) {
+          strike(dim, key, n);
+        }
+      }
+      if (online) {
+        nextTowers.push({ key, dim: dimId, x: p.x + 0.5, y: p.y + t.segments + 1.5, z: p.z + 0.5, range: t.range, gen: t.gen, tier: t.tier });
+        now.towers.add(key);
+      }
     }
 
     // status lamps + ambience (sound and particles) for every machine
@@ -436,11 +612,37 @@ export function solve() {
       if (!b) continue;
       const lamp = lampFor(dim, key, n);
       if (lamp !== undefined) setState(b, "tc:lamp", lamp);
+      if (live.burning.get(key)) now.burning.add(key);
       try { ambience(dim, key, n, p); } catch {}
     }
+
+    // achievements for things that just came online (players nearby earn them)
+    try {
+      for (const k of now.burning) if (!prev.burning.has(k)) awardNear(dim, parseKey(k), "first_power");
+      for (const k of now.racks) if (!prev.racks.has(k)) awardNear(dim, parseKey(k), "rack_online");
+      for (const k of now.onts) if (!prev.onts.has(k)) awardNear(dim, parseKey(k), "fiber_lit");
+      for (const k of now.towers) {
+        if (prev.towers.has(k)) continue;
+        const t = tierOf(db.nodes[k].k);
+        awardNear(dim, parseKey(k), "on_air");
+        if (t.tier >= 2) awardNear(dim, parseKey(k), "gen_3g");
+        if (t.tier >= 3) awardNear(dim, parseKey(k), "gen_4g");
+        if (t.tier >= 4) awardNear(dim, parseKey(k), "gen_5g");
+      }
+      for (const [ck, active] of live.chillerActive) {
+        if (!active || parseKey(ck).dim !== dimId) continue;
+        const cp = parseKey(ck);
+        const racks = racksOnlineHere.filter((rk) => {
+          const rp = parseKey(rk);
+          return Math.abs(rp.x - cp.x) <= COOLING.chillerRadius && Math.abs(rp.y - cp.y) <= COOLING.chillerRadius && Math.abs(rp.z - cp.z) <= COOLING.chillerRadius;
+        });
+        if (racks.length >= 3 && live.solves % 10 === 0) awardNear(dim, cp, "data_center");
+      }
+    } catch {}
   }
 
-  live.masts = nextMasts;
+  prev.racks = now.racks; prev.towers = now.towers; prev.onts = now.onts; prev.burning = now.burning;
+  live.towers = nextTowers;
   live.capacity = capacity;
   live.solves++;
   if (byDim.size) markDirty(); // fuel, stored energy and heat changed

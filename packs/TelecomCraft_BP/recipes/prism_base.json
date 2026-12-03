@@ -1,0 +1,45 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:prism_base"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "APA",
+      "FRF",
+      "IDI"
+    ],
+    "key": {
+      "A": {
+        "item": "minecraft:amethyst_shard"
+      },
+      "P": {
+        "item": "tc:redstone_cpu"
+      },
+      "F": {
+        "item": "tc:fiber_cable"
+      },
+      "R": {
+        "item": "tc:relay_base"
+      },
+      "I": {
+        "item": "minecraft:iron_block"
+      },
+      "D": {
+        "item": "minecraft:diamond"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:relay_base"
+      }
+    ],
+    "result": {
+      "item": "tc:prism_base",
+      "count": 1
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:desktop_pc"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "SGS",
+      "SRS",
+      "KKK"
+    ],
+    "key": {
+      "S": {
+        "item": "minecraft:smooth_stone"
+      },
+      "G": {
+        "item": "minecraft:glass_pane"
+      },
+      "R": {
+        "item": "tc:redstone_cpu"
+      },
+      "K": {
+        "item": "minecraft:stone_button"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:redstone_cpu"
+      }
+    ],
+    "result": {
+      "item": "tc:desktop_pc",
+      "count": 1
+    }
+  }
+}

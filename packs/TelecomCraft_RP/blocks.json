@@ -33,5 +33,47 @@
   },
   "tc:mast_antenna": {
     "sound": "metal"
+  },
+  "tc:fiber_cable": {
+    "sound": "cloth"
+  },
+  "tc:olt": {
+    "sound": "metal"
+  },
+  "tc:ont": {
+    "sound": "stone"
+  },
+  "tc:chiller": {
+    "sound": "metal"
+  },
+  "tc:desktop_pc": {
+    "sound": "stone"
+  },
+  "tc:relay_base": {
+    "sound": "stone"
+  },
+  "tc:relay_segment": {
+    "sound": "metal"
+  },
+  "tc:relay_antenna": {
+    "sound": "metal"
+  },
+  "tc:prism_base": {
+    "sound": "stone"
+  },
+  "tc:prism_segment": {
+    "sound": "metal"
+  },
+  "tc:prism_antenna": {
+    "sound": "metal"
+  },
+  "tc:spire_base": {
+    "sound": "stone"
+  },
+  "tc:spire_segment": {
+    "sound": "metal"
+  },
+  "tc:spire_antenna": {
+    "sound": "metal"
   }
 }

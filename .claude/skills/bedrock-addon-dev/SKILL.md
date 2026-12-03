@@ -50,6 +50,10 @@ packs/<Name>_RP/  manifest.json  models/{blocks,entity}/  textures/  attachables
 - Simulation: solve networks once per second (`system.runInterval(fn, 20)`), not per tick, and rebuild graphs only from what is registered plus a bounded flood fill. Skip nodes whose chunk is unloaded (`dimension.getBlock` returns `undefined` or throws) and keep their saved state.
 - Wrap every `getBlock`, `getComponent`, `playSound` and `setPermutation` in a safe helper: chunks unload, players leave, and entities become invalid mid-tick.
 - Block states: declare them in the block `description.states`, switch visuals with `permutations` and `material_instances`, and use `minecraft:geometry` with `bone_visibility` driven by `q.block_state(...)` for connectable parts such as cables. Rotate machines with the `minecraft:placement_direction` trait plus `minecraft:transformation` permutations.
+- Make tiered content data-driven: one table in `config.js` (tier, range, load, segments, backhaul types), block ids derived from it (`<stem>_base/_segment/_antenna`), and a single generic build, cascade, solve and status path. Adding a tier is then a table row plus models, with no new code paths.
+- Graph walks for data lines (copper, fiber): one bounded BFS helper that takes the cable id, the target node kinds and the maximum run, and returns the endpoints and the run length. Reuse it for towers, PCs, ONTs and the Line Tester.
+- Entities moved purely by script (delivery drones): `physics` without gravity or collision, a damage sensor that blocks damage, `is_summonable`, teleport every tick toward the target, and a client-synced bool entity property to toggle a bone (`part_visibility` with `q.property(...)`). Remove leftover ones on world load and hand the items over directly if anything fails.
+- NPCs that open a script UI: add `minecraft:interact` with `interact_text` and an empty event, then handle `world.afterEvents.playerInteractWithEntity` and show forms from `system.run`.
 - Multi-block structures: have one base block validate and build the rest, and cascade removal when any piece breaks (guard with a re-entrancy flag so your own `setType` calls do not recurse).
 - Forms: `ActionFormData` and `ModalFormData`. When a form returns `canceled` with `FormCancelationReason.UserBusy`, wait a few ticks and retry. Avoid exotic Unicode in form text.
 
@@ -62,6 +66,8 @@ To give a script form a custom look, override `server_form.json` and branch on t
 - Buttons come through the `form_buttons` collection by `collection_index`. Reserve the first indexes for fixed hardware-style keys (back/call) and use the rest for list rows or keypad digits. Hide rows with a marker prefix in the button text (for example `##`) and compare with string subtraction.
 - Body text arrives as `#form_text`. Use a scrolling panel for long content.
 - Register every UI file in `ui/_ui_defs.json`.
+- Several skins can share the one override: add one branch per title prefix (`TCB:`/`TCK:` phone, `TCP:` PC browser), and hide the vanilla branch only when none of the prefixes match.
+- Fixed bars (toolbar, address bar, status bar) work best as fixed-index buttons whose text carries a marker (`tcnav:`, `tcurl:`, `tcsts:`). Labels show `(#form_button_text - 'marker')`, and the factory rows hide anything with a marker. The address bar is a real button, and clicking it opens a `ModalFormData` text field.
 - This replaces a shared vanilla screen, so it conflicts with any other add-on that overrides the same file. Say so in the README.
 
 ### JSON UI pitfalls that cost real debugging time
@@ -87,6 +93,7 @@ To give a script form a custom look, override `server_form.json` and branch on t
 Write the assets as code so they can be tuned and rebuilt:
 
 - A small Python toolkit (Pillow) with a canvas (rect, frame, bevel, noise, line, circle, tiny pixel font) and a model class that takes cubes plus per-face painters, packs a texture atlas, and writes Bedrock geometry (`format_version 1.16.0`, per-face `uv`/`uv_size`, `down` faces use a negative `uv_size` height). Use a deterministic seed (do not use Python's randomized `hash()`).
+- **Bedrock block geometry has a mirrored X axis.** Model +X renders toward world WEST, while the face named `east` is drawn on the model's -X side (Blockbench negates X on export for this reason). Design in world terms (x = 16 is the east edge) and mirror X on export: `origin_x = 8 - x - width`, `pivot_x = 8 - px`, and negate the Y and Z rotations. Face names stay the same. If you skip this, a cable's `east` arm (shown when the east neighbour connects) appears on the west side, and a cable placed between two others looks connected to only one of them. Make the previewer un-mirror too, so it shows the real in-game result.
 - Block models live in 0..16 space with x/z shifted by -8 for block geometry; held items use an attachable plus `rightItem` bone binding (`q.item_slot_to_bone_name(c.item_slot)`) and separate first- and third-person animations.
 - Write a tiny renderer that draws the geometry from two angles into a contact sheet. Read the PNG, look for stray faces, z-fighting, noisy lattices and unreadable details, and fix before shipping. Thin lattices need a deliberate pattern (one diagonal per bay), not random lines.
 - Ringtones and UI sounds can be generated with square/sine waves into `.wav`, defined in `sounds/sound_definitions.json`. Compose original melodies rather than reproducing existing tunes.
@@ -106,6 +113,7 @@ Write the assets as code so they can be tuned and rebuilt:
 4. **Render the models and UI** and look at them (see above).
 5. **Build the `.mcaddon`** and confirm it unzips with both packs at the top level.
 6. **Read the output of each tool.** A silent success is not proof; check counts and listings.
+7. **Lint the JSON UI in the package script**: fail the build when `collection_name` sits on a control that is not a `stack_panel`/`grid`, when `collection_index` sits on a control whose parent is not one, or when a quoted literal in a binding expression contains `#`.
 
 ## Phasing (Alpha, Beta, release, updates)
 

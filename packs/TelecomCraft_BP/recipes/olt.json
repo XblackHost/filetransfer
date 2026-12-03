@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:olt"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "FFF",
+      "IRI",
+      "ICI"
+    ],
+    "key": {
+      "F": {
+        "item": "tc:fiber_cable"
+      },
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "R": {
+        "item": "tc:redstone_cpu"
+      },
+      "C": {
+        "item": "minecraft:comparator"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:fiber_cable"
+      }
+    ],
+    "result": {
+      "item": "tc:olt",
+      "count": 1
+    }
+  }
+}

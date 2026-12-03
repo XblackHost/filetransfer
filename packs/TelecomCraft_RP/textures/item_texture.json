@@ -19,6 +19,9 @@
     },
     "tc_telecom_manual": {
       "textures": "textures/items/tc/telecom_manual"
+    },
+    "tc_repair_kit": {
+      "textures": "textures/items/tc/repair_kit"
     }
   }
 }

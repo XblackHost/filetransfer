@@ -51,6 +51,57 @@
     },
     "tc_mast_antenna_on": {
       "textures": "textures/blocks/tc/tc_mast_antenna_on"
+    },
+    "tc_fiber_cable": {
+      "textures": "textures/blocks/tc/tc_fiber_cable"
+    },
+    "tc_relay_base": {
+      "textures": "textures/blocks/tc/tc_relay_base"
+    },
+    "tc_relay_segment": {
+      "textures": "textures/blocks/tc/tc_relay_segment"
+    },
+    "tc_relay_antenna": {
+      "textures": "textures/blocks/tc/tc_relay_antenna"
+    },
+    "tc_relay_antenna_on": {
+      "textures": "textures/blocks/tc/tc_relay_antenna_on"
+    },
+    "tc_prism_base": {
+      "textures": "textures/blocks/tc/tc_prism_base"
+    },
+    "tc_prism_segment": {
+      "textures": "textures/blocks/tc/tc_prism_segment"
+    },
+    "tc_prism_antenna": {
+      "textures": "textures/blocks/tc/tc_prism_antenna"
+    },
+    "tc_prism_antenna_on": {
+      "textures": "textures/blocks/tc/tc_prism_antenna_on"
+    },
+    "tc_spire_base": {
+      "textures": "textures/blocks/tc/tc_spire_base"
+    },
+    "tc_spire_segment": {
+      "textures": "textures/blocks/tc/tc_spire_segment"
+    },
+    "tc_spire_antenna": {
+      "textures": "textures/blocks/tc/tc_spire_antenna"
+    },
+    "tc_spire_antenna_on": {
+      "textures": "textures/blocks/tc/tc_spire_antenna_on"
+    },
+    "tc_olt": {
+      "textures": "textures/blocks/tc/tc_olt"
+    },
+    "tc_ont": {
+      "textures": "textures/blocks/tc/tc_ont"
+    },
+    "tc_chiller": {
+      "textures": "textures/blocks/tc/tc_chiller"
+    },
+    "tc_desktop_pc": {
+      "textures": "textures/blocks/tc/tc_desktop_pc"
     }
   }
 }

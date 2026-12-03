@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Telecom Craft [RP] §7Alpha 0.1.1",
-    "description": "Models, textures, Brick Phone UI and sounds for Telecom Craft.",
+    "name": "Telecom Craft [RP] §a1.0 Connected World",
+    "description": "Models, textures, Brick Phone and Craftnet PC UI, entities and sounds for Telecom Craft 1.0 by HumanlyInfinite.",
     "uuid": "d1fc6616-1675-41bb-bc98-6766f84868f3",
     "version": [
-      0,
       1,
-      1
+      0,
+      0
     ],
     "min_engine_version": [
       1,
@@ -20,9 +20,9 @@
       "type": "resources",
       "uuid": "332ad60d-f715-4792-82d4-f9b367e5f1aa",
       "version": [
-        0,
         1,
-        1
+        0,
+        0
       ]
     }
   ],
@@ -30,9 +30,9 @@
     {
       "uuid": "d4cceb2e-0f08-40fc-9cb9-46fa4e575f8a",
       "version": [
-        0,
         1,
-        1
+        0,
+        0
       ]
     }
   ],
