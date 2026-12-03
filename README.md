@@ -1,4 +1,4 @@
-# Telecom Craft — Release 1.0.1 "Connected World + Going Mobile"
+# Telecom Craft — 1.1.0 "Tycoon"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -9,6 +9,17 @@ Targets **Minecraft Bedrock 1.26.60+** and uses only stable Script API modules
 experimental toggles.
 
 Author: **HumanlyInfinite**
+
+## What's new in 1.1.0 "Tycoon"
+
+| Area | Content |
+| --- | --- |
+| Enterprise (tycoon) | **Telecom Craft Menu** item (second hotbar slot, optional). Name a company (saved in the world's enterprise list), get a starter kit, follow a 7-step setup checklist, and earn a Brick Phone and starting credits. Customers ("vbots") join where your towers have signal and capacity, buy talk and data bundles and use licensed services (Chat, Music, Store, Games, Video, Cloud). Recurring sales show in the action bar. Daily licence fees and tower upkeep. Turning a service off makes half its users leave and the rest spend less. Heavy services overload old generations. Build 3 towers of a generation to unlock the next, then use **Upgrade Kits** (3G/4G/5G) on a tower base. Promotions (flyers, billboard, TV) give a short boost for a fee. **Electricity Grid connection** from 4G. A leaderboard and a daily report. Only runs while the owner is online. All numbers are in `TYCOON`/`SERVICES`/`PROMOTIONS` in `config.js` |
+| Smartphone | New phone OS (imported from HumanlyInfinite's *Actual Mobile Phone*): home screens with wallpapers, lock screen, Camera, Gallery, Notes, Calculator, Clock (timers, alarms), Flashlight, Notifications, Themes, games. Calls, texts and contacts use the Telecom Craft network. Bank and Market open Craftnet, Play Store became **Browser**, and a new **Telecom** app runs your enterprise. **Online apps** (Maps, Music, News, Bank, Market, Browser, TicTac, Telecom) need Wi-Fi or 3G+ data and use plan data. When the speed is below what an app needs, it loads slowly, can fail to open and can crash at random (`SMART_APPS` in `config.js`). The add-on's cheat features (free emeralds, items, potions, gamemode, weather, instant charging) were removed |
+| Headphones | Basic / Studio / Pro headphones (150 / 650 / 2200 cr on the Market, or craft them). They cut machine noise for the wearer only (60% / 30% / silent) |
+| Racks | The rack menu shows used/max slots per part, with install-from-inventory and remove |
+| UI | Icons on the PC toolbar, links, Brick/Flip phone menus and the Telecom Craft Menu. Weather was merged into **Telecom Management** (craft://noc) |
+| Fixes | Air Conditioner recipe (snow block), Desktop PC lamp bones, Brick Phone skin binding |
 
 ## What's in 1.0.1
 
@@ -70,6 +81,8 @@ packs/TelecomCraft_RP/      resource pack (models, textures, UI, entities, sound
 tools/build_assets.py       generates models, textures, icons, UI art, sounds and block/item/recipe JSON
 tools/assets_release.py     1.0 models (towers, fiber, chiller, PC), entities and the PC browser UI
 tools/assets_beta.py        1.0.1 models (home network, turbines, poles, devices), Flip frame, Smartphone UI, wire particle
+tools/assets_tycoon.py      1.1 headphones, menu, upgrade kits, grid connection, worn models, UI icons
+tools/import_amp.py         imports the phone OS UI/textures/sounds from tools/vendor/amp and merges server_form.json
 tools/pixlib.py             pixel-art + Bedrock geometry helpers (handles Bedrock's mirrored X axis)
 tools/preview.py            renders models to PNG, for checking them without the game
 tools/package.py            rebuilds, validates JSON and UI rules, writes dist/*.mcaddon
@@ -85,6 +98,10 @@ scripts/net/                registry, cables, line walking, the network solve, m
 scripts/phone/              devices & batteries, signal & bandwidth, Brick/Flip OS, Smartphone OS, calls, texts
 scripts/craftnet/           browser, sites, economy, market, delivery drones
 scripts/world/technician.js the TeleCraft Technician NPC
+scripts/world/headphones.js per-player machine sound volume (headphones)
+scripts/tycoon/             enterprise simulation (enterprise.js) and the Telecom Craft Menu screens (menu.js)
+scripts/amp/                smartphone OS (core/, apps/) and the Telecom Craft bridge (tc/bridge.js: network, battery, online-app gate)
+scripts/lib/icons.js        button icon lookup
 scripts/guide.js            shared guide pages (Manual, phone Guide, Craftnet Wiki)
 ```
 
@@ -101,6 +118,10 @@ python3 tools/package.py                   # build the .mcaddon
 - The Brick Phone and PC skins replace the game's `server_form` long form. Forms whose title
   starts with `TCB:`, `TCK:`, `TCP:` or `TCS:` get a Telecom Craft skin, and every other form keeps the
   normal look. Another add-on that also replaces the long form will conflict.
+- The smartphone OS also overrides `hud_screen.json` (minimap, camera HUD) and adds its own branches
+  (`AMP_` and `phoneScreen` titles) to `server_form.json`. Other add-ons that override either file
+  will conflict.
+- The enterprise only simulates while its owner is online, by design (no offline income).
 - Calls are text-based, because Bedrock has no voice API.
 - Smartphone and Laptop "touch screens" are styled forms: Bedrock forms are the only stable UI.
 - Feedback contacts live in `scripts/config.js`.

@@ -1,0 +1,2115 @@
+{
+  "namespace": "server_form",
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "mybackground_seter": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "main_content_bg0": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_1",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen1') or (#title_text = 'phoneScreen2_1'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg1": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_2",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen2') or (#title_text = 'phoneScreen2_2'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg2": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_3",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen3') or (#title_text = 'phoneScreen2_3'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg3": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_4",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen4') or (#title_text = 'phoneScreen2_4'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg4": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_5",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen5') or (#title_text = 'phoneScreen2_5'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg5": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_6",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen6') or (#title_text = 'phoneScreen2_6'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg6": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_7",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen7') or (#title_text = 'phoneScreen2_7'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg7": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_8",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen8') or (#title_text = 'phoneScreen2_8'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg8": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_9",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen9') or (#title_text = 'phoneScreen2_9'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "main_content_bg9": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/wallpaper/wallpaper_10",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen10') or (#title_text = 'phoneScreen2_10'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "application_bg_get": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "camer_app": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/camera_app/background_camera",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'camera_application')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "theme_bg_get": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/theme_app/background_app",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'theme_application')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "camer_photos": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/button_background/background_app",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'photo_camera'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "calculator_theme": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/calculator/calbgk",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'Calculator_app') or (#title_text = 'www_websites') or (#title_text = 'postion_276') or (#title_text = 'www_websites1'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "game_mines_bgk": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/mines_game/bgk",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'game_main_screen') or (#title_text = 'game_start_play') or (#title_text = 'game_over_screen'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "web_test_bgk": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/website/bkg",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'web_edge')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "blue_test_bgk": {
+          "type": "image",
+          "layer": 2,
+          "texture": "textures/phone/website/search_bkg",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'profile_steve')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "camerdata_shorter": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "mytest_camer_app@camera_application.camera_app_installation": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'camera_application')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mytest_camer_app@camera_application.camera_app_photos": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'photo_camera')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "default_application": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "postion_276@other_application.postion_content_267": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'postion_276')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mytest_calculator_app@main_calculator.main_calculator_data_page": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'Calculator_app')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mytest_game_app@game_mines_main_screen.game_play_screen": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'game_start_play')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mytest_gameover_app@game_mines_main_screen.game_over_screen": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'game_over_screen')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "mytest_gamepage_app@game_mines_main_screen.main_game_screen_items": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'game_main_screen')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "websites_all@www_websites_open.www_websites_content": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'www_websites')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "websites_all1@www_websites_open1.www_websites_content1": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'www_websites1')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "web_edge@web_edge.web_edge_content": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'web_edge')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "profile_view@profile_view.profile_view_content": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'profile_steve')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "theme_app@theme_application.theme_app_installation": {
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'theme_application')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "screen_exit_animation_push_alpha": {
+    "anim_type": "alpha",
+    "scale_from_starting_alpha": false,
+    "easing": "linear",
+    "duration": 0.1,
+    "from": 0.0,
+    "to": 0.0,
+    "play_event": "screen.exit_push",
+    "end_event": "screen.exit_end"
+  },
+  "screen_exit_animation_pop_alpha": {
+    "anim_type": "alpha",
+    "scale_from_starting_alpha": false,
+    "easing": "linear",
+    "duration": 0.1,
+    "from": 0.0,
+    "to": 0.0,
+    "play_event": "screen.exit_pop",
+    "end_event": "screen.exit_end"
+  },
+  "screen_entrance_animation_push_alpha": {
+    "anim_type": "alpha",
+    "scale_from_starting_alpha": false,
+    "easing": "linear",
+    "duration": 0.1,
+    "from": 0.0,
+    "to": 0.0,
+    "play_event": "screen.entrance_push",
+    "end_event": "screen.entrance_end"
+  },
+  "screen_entrance_animation_pop_alpha": {
+    "anim_type": "alpha",
+    "scale_from_starting_alpha": false,
+    "easing": "linear",
+    "duration": 0.1,
+    "from": 0.0,
+    "to": 0.0,
+    "play_event": "screen.entrance_pop",
+    "end_event": "screen.entrance_end"
+  },
+  "third_party_server_screen@common.base_screen": {
+    "$screen_content": "server_form.main_screen_content",
+    "$screen_animations": [],
+    "$background_animations": [
+      "@server_form.screen_exit_animation_push_alpha",
+      "@server_form.screen_exit_animation_pop_alpha",
+      "@server_form.screen_entrance_animation_push_alpha",
+      "@server_form.screen_entrance_animation_pop_alpha"
+    ],
+    "button_mappings": [
+      {
+        "from_button_id": "button.menu_cancel",
+        "to_button_id": "button.menu_exit",
+        "mapping_type": "global"
+      }
+    ]
+  },
+  "main_screen_content": {
+    "type": "panel",
+    "size": [
+      0,
+      0
+    ],
+    "controls": [
+      {
+        "server_form_factory": {
+          "type": "factory",
+          "control_ids": {
+            "long_form": "@server_form.long_form",
+            "custom_form": "@custom_by_agl.custom_form"
+          }
+        }
+      }
+    ]
+  },
+  "long_form": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "long_form@common_dialogs.main_panel_no_buttons": {
+          "$title_panel": "common_dialogs.standard_title_label",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            225,
+            200
+          ],
+          "$text_name": "#title_text",
+          "$title_text_binding_type": "none",
+          "$child_control": "server_form.long_form_panel",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((((#title_text = (#title_text - 'phoneScreen1')) and (not ((#title_text = 'phoneScreen2') or (#title_text = 'postion_276') or  (#title_text = 'gamer_changer') or (#title_text = 'dep+with') or (#title_text = 'send_money_bank') or (#title_text = 'profile_steve') or (#title_text = 'my_tom') or (#title_text = 'Weather_app') or (#title_text = 'bank_app') or (#title_text = 'Musico2Ai_12') or (#title_text = 'Musico2Ai_12_b') or (#title_text = 'web_edge') or (#title_text = 'sett_app') or (#title_text = 'www_websites') or (#title_text = 'game_main_screen') or (#title_text = 'www_websites1') or (#title_text = 'camera_application') or (#title_text = 'photo_camera') or (#title_text = 'phoneScreen3') or (#title_text = 'phoneScreen4') or (#title_text = 'Calculator_app') or (#title_text = 'phoneScreen5') or (#title_text = 'phoneScreen6') or (#title_text = 'phoneScreen7') or (#title_text = 'phoneScreen8') or (#title_text = 'phoneScreen2_1') or (#title_text = 'phoneScreen2_2') or (#title_text = 'phoneScreen2_3') or (#title_text = 'phoneScreen2_4') or (#title_text = 'phoneScreen2_5') or (#title_text = 'phoneScreen2_6') or (#title_text = 'phoneScreen2_7') or (#title_text = 'phoneScreen2_8') or (#title_text = 'phoneScreen9') or (#title_text = 'phoneScreen2_9') or (#title_text = 'phoneScreen10') or (#title_text = 'phoneScreen2_10') or (#title_text = 'theme_application') or (#title_text = 'game_start_play') or (#title_text = 'game_over_screen') or (#title_text = 'items_get_data') or (#title_text = 'search_shop_system') or (#title_text = 'Order') or (#title_text = 'shop_com_app') )) )) and (#title_text = (#title_text - 'AMP_')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "long_form@common_dialogs.main_panel_no_buttons": {
+          "$custom_background": "server_form.mybackground_seter",
+          "$title_panel": "none",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            150,
+            200
+          ],
+          "$text_name": "",
+          "$title_text_binding_type": "none",
+          "$child_control": "server_form.phone_app_application",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen1') or (#title_text = 'phoneScreen2') or (#title_text = 'phoneScreen3') or (#title_text = 'phoneScreen4') or (#title_text = 'phoneScreen5') or (#title_text = 'phoneScreen6') or (#title_text = 'phoneScreen7') or (#title_text = 'phoneScreen8') or (#title_text = 'phoneScreen9') or (#title_text = 'phoneScreen10'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "long_form@common_dialogs.main_panel_no_buttons": {
+          "$custom_background": "server_form.mybackground_seter",
+          "$title_panel": "none",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            150,
+            200
+          ],
+          "$text_name": "",
+          "$title_text_binding_type": "none",
+          "$child_control": "server_form.phone_app_application2",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'phoneScreen2_1') or (#title_text = 'phoneScreen2_2') or (#title_text = 'phoneScreen2_3') or (#title_text = 'phoneScreen2_4') or (#title_text = 'phoneScreen2_5') or (#title_text = 'phoneScreen2_6') or (#title_text = 'phoneScreen2_7') or (#title_text = 'phoneScreen2_8') or (#title_text = 'phoneScreen2_9') or (#title_text = 'phoneScreen2_10'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "long_form@common_dialogs.main_panel_no_buttons": {
+          "$custom_background": "server_form.application_bg_get",
+          "$title_panel": "none",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            150,
+            200
+          ],
+          "$text_name": "",
+          "$title_text_binding_type": "none",
+          "$child_control": "server_form.camerdata_shorter",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'camera_application') or (#title_text = 'photo_camera'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "long_form@common_dialogs.main_panel_no_buttons": {
+          "$custom_background": "server_form.application_bg_get",
+          "$title_panel": "none",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            150,
+            200
+          ],
+          "$text_name": "",
+          "$title_text_binding_type": "none",
+          "$child_control": "server_form.default_application",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'Calculator_app') or (#title_text = 'postion_276') or (#title_text = 'web_edge') or (#title_text = 'profile_steve') or (#title_text = 'www_websites') or (#title_text = 'www_websites1') or (#title_text = 'game_over_screen') or (#title_text = 'game_start_play') or (#title_text = 'game_main_screen') or (#title_text = 'theme_application'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "long_form@common_dialogs.main_panel_no_buttons": {
+          "$custom_background": "new_form.app_bgk",
+          "$title_panel": "none",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            150,
+            200
+          ],
+          "$text_name": "",
+          "$title_text_binding_type": "none",
+          "$child_control": "new_form.default_application",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = 'Musico2Ai_12') or  (#title_text = 'gamer_changer') or (#title_text = 'sett_app') or  (#title_text = 'send_money_bank') or (#title_text = 'my_tom') or (#title_text = 'Musico2Ai_12_b') or (#title_text = 'dep+with') or (#title_text = 'bank_app') or (#title_text = 'Weather_app') or (#title_text = 'items_get_data') or (#title_text = 'search_shop_system') or (#title_text = 'Order') or (#title_text = 'shop_com_app'))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "amp_long_form@common_dialogs.main_panel_no_buttons": {
+          "$custom_background": "amp_ui.phone_theme_background",
+          "$title_panel": "none",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            150,
+            200
+          ],
+          "$text_name": "",
+          "$title_text_binding_type": "none",
+          "$child_control": "amp_ui.phone_app_container",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#title_text = (#title_text - 'AMP_')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "phone_app_application": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "orientation": "vertical",
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "phone_version": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "controls": [
+            {
+              "application_bar_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "bar_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        7,
+                        -84
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "bar_button@bar_button": {
+                            "collection_index": 5,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "time_data_bar": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "controls": [
+                  {
+                    "_time_text": {
+                      "type": "label",
+                      "size": [
+                        70,
+                        30
+                      ],
+                      "offset": [
+                        12,
+                        -40
+                      ],
+                      "layer": 25,
+                      "color": "white",
+                      "text": "#text",
+                      "font_type": "MinecraftTen",
+                      "font_size": "large",
+                      "bindings": [
+                        {
+                          "binding_name": "#form_text"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "#form_text",
+                          "target_property_name": "#text"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "day_data_bar": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "_blank_day_button": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        50
+                      ],
+                      "offset": [
+                        54,
+                        -35
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "blank_form@_blank_form": {
+                            "collection_index": 15,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_1": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        7,
+                        -15
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@app_button": {
+                            "collection_index": 1,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@app_button": {
+                            "collection_index": 2,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@app_button": {
+                            "collection_index": 3,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@app_button": {
+                            "collection_index": 4,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "page_switcher_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "bar_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        25
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "pointer_button@pointer_button": {
+                            "collection_index": 10,
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover",
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "pointer_button1@pointer_button": {
+                            "collection_index": 11,
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover",
+                            "offset": [
+                              7,
+                              18
+                            ]
+                          }
+                        },
+                        {
+                          "pointer_button2@pointer_button": {
+                            "collection_index": 12,
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover",
+                            "offset": [
+                              7,
+                              29
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_2": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        7,
+                        35
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@app_button": {
+                            "collection_index": 6,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@app_button": {
+                            "collection_index": 7,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@app_button": {
+                            "collection_index": 8,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@app_button": {
+                            "collection_index": 9,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "smart_back_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "back_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        152
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "back_button@back_button": {
+                            "collection_index": 0,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "poniter_myphone_l": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        37.5,
+                        155
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "ponit_button_L@back_button": {
+                            "collection_index": 13,
+                            "size": [
+                              17,
+                              17
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/left_point_button",
+                            "$hover_button_texture": "textures/phone/button_background/left_point_button",
+                            "$pressed_button_texture": "textures/phone/button_background/left_point_button_h"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "poniter_myphone_r": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        80,
+                        155
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "ponit_button_R@back_button": {
+                            "collection_index": 14,
+                            "size": [
+                              17,
+                              17
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/right_point_button",
+                            "$hover_button_texture": "textures/phone/button_background/right_point_button",
+                            "$pressed_button_texture": "textures/phone/button_background/right_point_button_h"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "phone_app_application2": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "orientation": "vertical",
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "phone_version": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "controls": [
+            {
+              "page_switcher_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "bar_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        25
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "pointer_button@pointer_button": {
+                            "collection_index": 5,
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover",
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "pointer_button1@pointer_button": {
+                            "collection_index": 6,
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover",
+                            "offset": [
+                              7,
+                              18
+                            ]
+                          }
+                        },
+                        {
+                          "pointer_button2@pointer_button": {
+                            "collection_index": 7,
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover",
+                            "offset": [
+                              7,
+                              29
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_4": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        7,
+                        -82
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@app_button": {
+                            "collection_index": 10,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@app_button": {
+                            "collection_index": 11,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@app_button": {
+                            "collection_index": 12,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@app_button": {
+                            "collection_index": 13,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_3": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        7,
+                        -48.5
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@app_button": {
+                            "collection_index": 14,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@app_button": {
+                            "collection_index": 15,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@app_button": {
+                            "collection_index": 16,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@app_button": {
+                            "collection_index": 17,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_2": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        7,
+                        35
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@app_button": {
+                            "collection_index": 1,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@app_button": {
+                            "collection_index": 2,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@app_button": {
+                            "collection_index": 3,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@app_button": {
+                            "collection_index": 4,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "smart_back_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "back_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        152
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "back_button@back_button": {
+                            "collection_index": 0,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "poniter_myphone_l": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        37.5,
+                        155
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "ponit_button_L@back_button": {
+                            "collection_index": 8,
+                            "size": [
+                              17,
+                              17
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/left_point_button",
+                            "$hover_button_texture": "textures/phone/button_background/left_point_button",
+                            "$pressed_button_texture": "textures/phone/button_background/left_point_button_h"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "poniter_myphone_r": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        80,
+                        155
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "ponit_button_R@back_button": {
+                            "collection_index": 9,
+                            "size": [
+                              17,
+                              17
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/right_point_button",
+                            "$hover_button_texture": "textures/phone/button_background/right_point_button",
+                            "$pressed_button_texture": "textures/phone/button_background/right_point_button_h"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "app_button": {
+    "type": "panel",
+    "size": [
+      30,
+      30
+    ],
+    "layer": 20,
+    "controls": [
+      {
+        "app_buttons": {
+          "type": "panel",
+          "size": [
+            25,
+            25
+          ],
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "size": [
+                  25,
+                  25
+                ],
+                "controls": [
+                  {
+                    "image": {
+                      "type": "image",
+                      "layer": 20,
+                      "size": [
+                        21,
+                        21
+                      ],
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_texture",
+                          "binding_name_override": "#texture",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_name": "#form_button_texture_file_system",
+                          "binding_name_override": "#texture_file_system",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#form_button_text",
+                      "layer": 32,
+                      "color": "white",
+                      "offset": [
+                        0,
+                        2
+                      ],
+                      "shadow": true,
+                      "font_type": "MinecraftTen",
+                      "font_size": "small",
+                      "anchor_from": "bottom_middle",
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_text",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.form_button_click",
+                "$default_button_texture": "textures/phone/button_background/button_default",
+                "$hover_button_texture": "textures/phone/button_background/button_default",
+                "$pressed_button_texture": "textures/phone/button_background/button_hover",
+                "$default_hover_alpha": 1,
+                "$default_pressed_alpha": 0.8,
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  25,
+                  25
+                ],
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#form_button_texture",
+        "binding_name_override": "#texture",
+        "binding_type": "collection",
+        "binding_collection_name": "form_buttons"
+      },
+      {
+        "binding_name": "#form_button_texture_file_system",
+        "binding_name_override": "#texture_file_system",
+        "binding_type": "collection",
+        "binding_collection_name": "form_buttons"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "back_button": {
+    "type": "panel",
+    "layer": 20,
+    "controls": [
+      {
+        "back_buttons": {
+          "type": "panel",
+          "controls": [
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.form_button_click",
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "bar_button": {
+    "type": "panel",
+    "size": [
+      30,
+      30
+    ],
+    "layer": 25,
+    "controls": [
+      {
+        "app_buttons": {
+          "type": "panel",
+          "size": [
+            25,
+            25
+          ],
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "size": [
+                  25,
+                  25
+                ],
+                "controls": [
+                  {
+                    "image": {
+                      "type": "image",
+                      "layer": 20,
+                      "size": [
+                        10,
+                        10
+                      ],
+                      "offset": [
+                        90,
+                        0
+                      ],
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_texture",
+                          "binding_name_override": "#texture",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_name": "#form_button_texture_file_system",
+                          "binding_name_override": "#texture_file_system",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#form_button_text",
+                      "layer": 32,
+                      "color": "grey",
+                      "offset": [
+                        22,
+                        -13
+                      ],
+                      "font_type": "MinecraftTen",
+                      "font_size": "small",
+                      "anchor_from": "bottom_middle",
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_text",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "logo": {
+                      "type": "image",
+                      "layer": 20,
+                      "size": [
+                        13,
+                        13
+                      ],
+                      "texture": "textures/phone/button_background/logo_bar"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.form_button_click",
+                "$default_button_texture": "textures/phone/button_background/google_bar",
+                "$hover_button_texture": "textures/phone/button_background/google_bar",
+                "$pressed_button_texture": "textures/phone/button_background/google_bar",
+                "$default_hover_alpha": 1,
+                "$default_pressed_alpha": 0.8,
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  115,
+                  25
+                ],
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "pointer_button": {
+    "type": "panel",
+    "size": [
+      8,
+      8
+    ],
+    "layer": 20,
+    "controls": [
+      {
+        "pointer_buttons": {
+          "type": "panel",
+          "size": [
+            8,
+            8
+          ],
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "size": [
+                  8,
+                  8
+                ],
+                "controls": [
+                  {
+                    "image": {
+                      "type": "image",
+                      "layer": 20,
+                      "size": [
+                        6,
+                        6
+                      ],
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_texture",
+                          "binding_name_override": "#texture",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_name": "#form_button_texture_file_system",
+                          "binding_name_override": "#texture_file_system",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.form_button_click",
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "size": [
+                  8,
+                  8
+                ],
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "_blank_form": {
+    "type": "panel",
+    "size": [
+      30,
+      30
+    ],
+    "layer": 20,
+    "controls": [
+      {
+        "blank_form_test": {
+          "type": "panel",
+          "size": [
+            25,
+            25
+          ],
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "size": [
+                  25,
+                  25
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#form_button_text",
+                      "layer": 32,
+                      "color": "white",
+                      "offset": [
+                        0,
+                        2
+                      ],
+                      "font_type": "MinecraftTen",
+                      "font_size": "medium",
+                      "anchor_from": "bottom_middle",
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_text",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

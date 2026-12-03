@@ -1,0 +1,283 @@
+{
+  "namespace": "send_money_bank",
+  "send_conts": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%-37px"
+    ],
+    "orientation": "vertical",
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "test_panel_title": {
+          "type": "panel",
+          "size": [
+            "100%",
+            20
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "layer": 1,
+          "controls": [
+            {
+              "titleApp": {
+                "type": "label",
+                "size": [
+                  100,
+                  50
+                ],
+                "offset": [
+                  20,
+                  18
+                ],
+                "font_type": "MinecraftTen",
+                "text": "Online Players",
+                "layer": 2,
+                "font_scale_factor": 0.8
+              }
+            },
+            {
+              "hello_underline": {
+                "type": "image",
+                "size": [
+                  115,
+                  2
+                ],
+                "layer": 32,
+                "offset": [
+                  0,
+                  9
+                ],
+                "texture": "textures/phone/bank_app/banner"
+              }
+            },
+            {
+              "smart_back_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "back_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        152
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "back_button@server_form.back_button": {
+                            "collection_index": 0,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "scrolling_panel@common.scrolling_panel": {
+          "anchor_to": "top_left",
+          "anchor_from": "top_left",
+          "$show_background": false,
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "$scrolling_content": "send_money_bank.mymsg_send_custom_panel",
+          "$scroll_size": [
+            5,
+            "100% - 4px"
+          ],
+          "$scroll_background_image_control": "theme_application.empty_content",
+          "$scroll_track_image_control": "theme_application.empty_content",
+          "$scroll_box_mouse_image_control": "theme_application.empty_content",
+          "$scrolling_pane_size": [
+            "100% - 4px",
+            "100% - 2px"
+          ],
+          "$scroll_box_touch_image_control": "theme_application.empty_content",
+          "$scrolling_pane_offset": [
+            2,
+            0
+          ],
+          "$scroll_bar_right_padding_size": [
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "mymsg_send_custom_panel": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%c + 20px"
+    ],
+    "controls": [
+      {
+        "long_form_dynamic_buttons_panel": {
+          "type": "stack_panel",
+          "size": [
+            "100%c",
+            "100%c"
+          ],
+          "offset": [
+            0,
+            -15
+          ],
+          "orientation": "vertical",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "factory": {
+            "name": "buttons",
+            "control_name": "send_money_bank.custom_button"
+          },
+          "collection_name": "form_buttons",
+          "bindings": [
+            {
+              "binding_name": "#form_button_length",
+              "binding_name_override": "#collection_length"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "custom_button": {
+    "type": "panel",
+    "size": [
+      0,
+      20
+    ],
+    "controls": [
+      {
+        "mainUi": {
+          "type": "panel",
+          "size": [
+            120,
+            20
+          ],
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "size": [
+                  120,
+                  20
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "size": [
+                        120,
+                        15
+                      ],
+                      "type": "label",
+                      "text": "#form_button_text",
+                      "layer": 32,
+                      "color": "white",
+                      "offset": [
+                        7,
+                        -7
+                      ],
+                      "shadow": false,
+                      "font_size": "normal",
+                      "anchor_from": "bottom_middle",
+                      "font_scale_factor": 0.8,
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_text",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "Newbuttons": {
+                      "type": "label",
+                      "text": ">",
+                      "color": "white",
+                      "layer": 33,
+                      "offset": [
+                        50,
+                        0
+                      ],
+                      "font_size": "normal",
+                      "anchor_to": "left_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.form_button_click",
+                "anchor_from": "top_left",
+                "$default_button_texture": "textures/_blank",
+                "$hover_button_texture": "textures/phone/bank_app/hover_btn",
+                "$pressed_button_texture": "textures/phone/bank_app/hover_btn",
+                "$default_hover_alpha": 1,
+                "$default_pressed_alpha": 0.8,
+                "$border_alpha": 0.0,
+                "anchor_to": "top_left",
+                "size": [
+                  120,
+                  20
+                ],
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ],
+          "bindings": [
+            {
+              "binding_type": "view",
+              "source_control_name": "text",
+              "resolve_sibling_scope": true,
+              "source_property_name": "((#form_button_text = (#form_button_text - 'buttonId1982')) and (not(#form_button_text = '')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

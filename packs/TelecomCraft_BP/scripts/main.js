@@ -1,5 +1,5 @@
 // Author: HumanlyInfinite
-// Telecom Craft — Release 1.0 "Connected World"
+// Telecom Craft — 1.1 "Tycoon"
 // Entry point: wires events, block components and the once-a-second network solve.
 
 import { world, system, ItemStack, Player, GameMode, EquipmentSlot } from "@minecraft/server";
@@ -7,12 +7,14 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { loadDb, saveDb, isLoaded, db, markDirty } from "./lib/store.js";
 import { posKey, parseKey, blockAt, dimension } from "./lib/util.js";
 import { ID, KIND_BLOCK, isTowerKind, isStructKind } from "./net/defs.js";
-import { registerBlockComponents, showStatus, setPcOpener } from "./net/machines.js";
+import { registerBlockComponents, showStatus, setPcOpener, towerHooks } from "./net/machines.js";
 import { getNode, registerNode } from "./net/registry.js";
 import { solve, readWeather, live, drawWires } from "./net/sim.js";
 import { tickSignal } from "./phone/signal.js";
 import { openPhone, setWapBrowser } from "./phone/os.js";
-import { openSmart, setSmartBrowser } from "./phone/smart.js";
+import { setSmartBrowser } from "./phone/smart.js";
+import { openPhoneOS, startPhoneOS } from "./amp/service.js";
+import { award } from "./achievements.js";
 import { showForm } from "./phone/ui.js";
 import { ensureNumber, getProfile, saveProfile, chargeCarried, ownedDevices } from "./phone/profile.js";
 import { tickCalls, inCall, endCallsFor } from "./phone/calls.js";
@@ -22,7 +24,13 @@ import { openBrowser, openPcBrowser } from "./craftnet/browser.js";
 import { account, payOperators } from "./craftnet/economy.js";
 import { deliverQueued, clearStrayDrones } from "./craftnet/drone.js";
 import { dispatchTechnicians } from "./world/technician.js";
-import { VERSION, CODENAME, ECONOMY, DOCK, GREEN } from "./config.js";
+import { VERSION, CODENAME, ECONOMY, DOCK, GREEN, TYCOON } from "./config.js";
+import { openTelecomMenu, giveMenuOnce } from "./tycoon/menu.js";
+import { tickEnterprises, towerLockReason, notePlaced, enterpriseOf, enterpriseSummary } from "./tycoon/enterprise.js";
+import { setEnterpriseLines } from "./craftnet/sites.js";
+import { setEnterpriseOpener } from "./phone/os.js";
+import { TOWER_BY_KIND } from "./net/defs.js";
+import { unregisterNode } from "./net/registry.js";
 
 system.beforeEvents.startup.subscribe((ev) => {
   registerBlockComponents(ev.blockComponentRegistry);
@@ -31,6 +39,7 @@ system.beforeEvents.startup.subscribe((ev) => {
 setPcOpener((player, key) => openPcBrowser(player, key));
 setWapBrowser((player, start) => openBrowser(player, { device: "phone", start }));
 setSmartBrowser((player, start) => openBrowser(player, { device: "smart", start }));
+startPhoneOS();
 
 world.afterEvents.worldLoad.subscribe(() => {
   loadDb();
@@ -56,7 +65,7 @@ function debounce(player, ticks = 8) {
 function openDevice(player, id) {
   if (id === ID.brickPhone) system.run(() => openPhone(player, "brick"));
   else if (id === ID.flipPhone) system.run(() => openPhone(player, "flip"));
-  else if (id === ID.smartphone) system.run(() => openSmart(player));
+  else if (id === ID.smartphone) system.run(() => { ensureNumber(player); award(player, "smartphone_user"); openPhoneOS(player); });
   else if (id === ID.laptop) system.run(() => openBrowser(player, { device: "laptop" }));
   else return false;
   return true;
@@ -104,6 +113,8 @@ world.afterEvents.itemUse.subscribe((ev) => {
     if (debounce(player)) system.run(() => useSim(player));
   } else if (id === ID.manual) {
     if (debounce(player)) system.run(() => openManual(player));
+  } else if (id === ID.telecomMenu) {
+    if (debounce(player)) system.run(() => openTelecomMenu(player, "menu"));
   } else if (id === ID.lineTester) {
     player.onScreenDisplay.setActionBar("§7Use the Line Tester on a Telecom Craft block or cable.");
   } else if (id === ID.repairKit) {
@@ -129,19 +140,47 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
   }
 });
 
-// Remember who built towers and racks: their owners earn network income.
-const OWNED = new Set(["server_rack", "wind_turbine", "hydro_turbine"]);
+// Remember who built towers, racks and power: their owners earn network income, and the
+// Telecom Craft Menu lists them. Enterprise owners can only place unlocked tower generations.
+const OWNED = new Set(["server_rack", "wind_turbine", "hydro_turbine", "coal_generator", "solar_panel", "battery_bank", "grid_connection"]);
 const KIND_BY_BLOCK = Object.fromEntries(Object.entries(KIND_BLOCK).map(([k, v]) => [v, k]));
 world.afterEvents.playerPlaceBlock.subscribe((ev) => {
   const kind = KIND_BY_BLOCK[ev.block.typeId];
   if (!kind || !(OWNED.has(kind) || isTowerKind(kind) || isStructKind(kind))) return;
   const key = posKey(ev.dimension.id, ev.block.location);
+  const player = ev.player;
+  if (isTowerKind(kind)) {
+    const tier = TOWER_BY_KIND[kind].tier;
+    const why = towerLockReason(player.id, tier);
+    if (why) {
+      // undo before the tower raises itself (that happens next tick), and hand the kit back
+      const typeId = ev.block.typeId;
+      unregisterNode(key);
+      try { ev.block.setType("minecraft:air"); } catch {}
+      if (player.getGameMode() !== GameMode.Creative) {
+        try { player.dimension.spawnItem(new ItemStack(typeId, 1), player.location); } catch {}
+      }
+      player.sendMessage(`§c[Telecom Craft] ${why}`);
+      return;
+    }
+    const ent = enterpriseOf(player.id);
+    if (ent) notePlaced(ent, tier, player);
+  }
+  if (kind === "grid_connection") {
+    const ent = enterpriseOf(player.id);
+    if (!ent || ent.gen < TYCOON.gridUnlockGen) player.sendMessage("§e[Telecom Craft] The Electricity Grid only supplies enterprises that unlocked 4G (Telecom Craft Menu).");
+  }
   const node = getNode(key) ?? registerNode(key, kind);
   if (node) {
-    node.owner = ev.player.id;
-    node.ownerName = ev.player.name;
+    node.owner = player.id;
+    node.ownerName = player.name;
   }
 });
+
+setEnterpriseLines((player) => enterpriseSummary(player.id));
+towerHooks.lock = towerLockReason;
+towerHooks.placed = (player, tier) => { const ent = enterpriseOf(player.id); if (ent) notePlaced(ent, tier, player); };
+setEnterpriseOpener((player) => openTelecomMenu(player, "brick"));
 
 // ---- players ----------------------------------------------------------------
 
@@ -154,8 +193,12 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
       ensureNumber(player);
       account(player.id);
       deliverQueued(player);
+      giveMenuOnce(player);
     }
-    player.sendMessage(`§2[Telecom Craft]§r ${VERSION} "${CODENAME}" is active. Craft a §aTelecom Manual§r (book + copper ingot) and open the §eTutorial§r chapter to get started.`);
+    const ent = enterpriseOf(player.id);
+    player.sendMessage(ent
+      ? `§2[Telecom Craft]§r ${VERSION} "${CODENAME}". Welcome back to §6${ent.name}§r.`
+      : `§2[Telecom Craft]§r ${VERSION} "${CODENAME}" is active. Open the §eTelecom Craft Menu§r to start your enterprise, or craft a §aTelecom Manual§r for the guide.`);
   }, 60);
 });
 
@@ -212,6 +255,9 @@ system.runInterval(() => {
   }
   if (seconds % 10 === 0) {
     try { dispatchTechnicians(); } catch (e) { console.warn(`[Telecom Craft] technician dispatch failed: ${e}`); }
+  }
+  if (seconds % TYCOON.tickSeconds === 0) {
+    try { tickEnterprises(); } catch (e) { console.warn(`[Telecom Craft] enterprise tick failed: ${e}`); }
   }
   if (seconds % ECONOMY.payoutEverySeconds === 0) {
     try { payOperators(); } catch (e) { console.warn(`[Telecom Craft] payout failed: ${e}`); }

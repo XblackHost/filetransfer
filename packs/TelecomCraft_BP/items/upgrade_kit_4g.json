@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tc:upgrade_kit_4g",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "tc_upgrade_kit_4g",
+      "minecraft:display_name": {
+        "value": "item.tc.upgrade_kit_4g.name"
+      },
+      "minecraft:max_stack_size": 16
+    }
+  }
+}

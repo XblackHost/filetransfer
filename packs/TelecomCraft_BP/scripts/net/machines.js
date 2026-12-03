@@ -1,7 +1,7 @@
 // Author: HumanlyInfinite
 import { world, system, ItemStack, EquipmentSlot, GameMode } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { POWER, RACK, MAST, COOLING, GREEN, WIRED, DOCK } from "../config.js";
+import { POWER, RACK, MAST, COOLING, GREEN, WIRED, DOCK, TOWERS, UPGRADE_KITS } from "../config.js";
 import { SIDES, posKey, parseKey, blockAt, bar, fmtTE, fmtDuration } from "../lib/util.js";
 import { db, markDirty } from "../lib/store.js";
 import { ID, KIND_BLOCK, NICE_NAME, TOWER_BY_KIND, TOWER_BY_BLOCK, STRUCT_BY_KIND, STRUCT_BY_BLOCK, isTowerKind, isStructKind, RACK_PARTS, RACK_PART_BY_ITEM } from "./defs.js";
@@ -31,10 +31,12 @@ export function registerBlockComponents(registry) {
       const key = posKey(dim.id, block.location);
       if (KIND_BLOCK[kind]) registerNode(key, kind);
       if (isStructKind(kind)) {
+        const loc0 = { ...block.location };
         system.run(() => {
-          const ok = buildMast(dim, block.location, kind);
+          if (blockAt(dim, loc0)?.typeId !== KIND_BLOCK[kind]) return; // placement was undone
+          const ok = buildMast(dim, loc0, kind);
           const t = STRUCT_BY_KIND[kind];
-          if (!ok) notifyNearby(dim, block.location, `§eThe ${t.name} needs ${t.segments + 1} clear blocks above its base. Clear the space, then use the base to raise it.`);
+          if (!ok) notifyNearby(dim, loc0, `§eThe ${t.name} needs ${t.segments + 1} clear blocks above its base. Clear the space, then use the base to raise it.`);
         });
       }
       refreshAround(dim, block.location);
@@ -287,6 +289,7 @@ function handleInteract(player, dim, loc, typeId, key, held) {
     else player.onScreenDisplay.setActionBar(`§eClear ${t.segments + 1} blocks of space above the base first.`);
     return;
   }
+  if (isTowerKind(node.k) && UPGRADE_KITS[heldId]) return upgradeTower(player, dim, loc, node, heldId);
   if (isTowerKind(node.k)) {
     const t = tierOf(node.k);
     if (node.outage) {
@@ -328,27 +331,170 @@ function installPart(player, node, heldId) {
   player.onScreenDisplay.setActionBar(`§aInstalled ${label} §7(${node[field]}/${max})`);
 }
 
+/** What each rack part does, shown in the slot view. */
+const PART_INFO = {
+  cpu: "Runs the rack. Each CPU adds call capacity and heat. At least 1 is needed to boot.",
+  ram: "Needed to boot. Each stick lets the rack carry more calls.",
+  fans: "Blows heat out of the rack.",
+  gpu: "Earns extra Credits every payout, but makes a lot of heat.",
+  storage: `Hosts Craftnet sites (${RACK.sitesPerDrive} per drive). Store and Cloud services need drives.`,
+  psu: `Raises the power budget by ${RACK.psuPerUnit} TE/t and saves ${Math.round(RACK.psuSaving * 100)}% power each.`,
+  nic: `Adds ${RACK.nicMbps} Mbps of throughput for phones and PCs.`,
+  water: "Strong cooling. Needs water within 2 blocks of the rack.",
+};
+const PART_ICON = { cpu: "rack", ram: "rack", fans: "settings", gpu: "game", storage: "sites", psu: "power", nic: "web", water: "weather" };
+const ICON = (n) => `textures/ui/tc_icons/${n}`;
+
+/** Counts an item in the player's inventory. */
+function countItem(player, id) {
+  let n = 0;
+  try {
+    const inv = /** @type {any} */ (player.getComponent("minecraft:inventory")).container;
+    for (let i = 0; i < inv.size; i++) { const it = inv.getItem(i); if (it?.typeId === id) n += it.amount; }
+  } catch {}
+  return n;
+}
+
+/** Takes one item from anywhere in the inventory. */
+function takeItem(player, id) {
+  if (player.getGameMode() === GameMode.Creative) return true;
+  try {
+    const inv = /** @type {any} */ (player.getComponent("minecraft:inventory")).container;
+    for (let i = 0; i < inv.size; i++) {
+      const it = inv.getItem(i);
+      if (it?.typeId !== id) continue;
+      if (it.amount > 1) { it.amount--; inv.setItem(i, it); } else inv.setItem(i, undefined);
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+function slotBar(n, max) {
+  return "§8[§a" + "#".repeat(n) + "§7" + "-".repeat(Math.max(0, max - n)) + "§8]§r";
+}
+
+/** Server Rack menu: every component slot with how many are used and how many are free. */
 async function openRackMenu(player, dim, loc, key) {
   const node = getNode(key);
   if (!node) return;
   const { title, lines } = statusLines(dim, loc, ID.serverRack);
-  const form = new ActionFormData().title(title).body(lines.join("\n"));
-  const actions = [];
+  const used = RACK_PARTS.reduce((a, rp) => a + (node[rp.field] ?? 0), 0);
+  const total = RACK_PARTS.reduce((a, rp) => a + RACK[rp.max], 0);
+  const head = [lines[0], `§fSlots used: §b${used}/${total}§7 — tap a part to install or remove it.`, ""];
+  const form = new ActionFormData().title(title).body(head.join("\n"));
   for (const rp of RACK_PARTS) {
-    const n = node[rp.field] ?? 0;
-    if (n > 0) { form.button(`Remove ${rp.label} (${n})`); actions.push([rp.field, rp.item]); }
+    const n = node[rp.field] ?? 0, max = RACK[rp.max];
+    const free = max - n;
+    const tail = free <= 0 ? "§2FULL" : `§9${free} free`;
+    form.button(`§l${rp.label.replace(/^./, (c) => c.toUpperCase())}§r  ${slotBar(n, max)}\n§0${n}/${max}  ${tail}`, ICON(PART_ICON[rp.field] ?? "rack"));
   }
-  form.button("Close");
+  form.button("§lFull status", ICON("info"));
+  form.button("§lClose", ICON("close"));
   const res = await form.show(player);
-  if (res.canceled || res.selection === undefined || res.selection >= actions.length) return;
-  const [field, item] = actions[res.selection];
+  if (res.canceled || res.selection === undefined) return;
+  if (res.selection === RACK_PARTS.length) {
+    const f2 = new ActionFormData().title(title).body(lines.join("\n")).button("Back", ICON("back"));
+    await f2.show(player);
+    return system.run(() => openRackMenu(player, dim, loc, key));
+  }
+  if (res.selection > RACK_PARTS.length) return;
+  return openRackPart(player, dim, loc, key, RACK_PARTS[res.selection]);
+}
+
+async function openRackPart(player, dim, loc, key, rp) {
+  const node = getNode(key);
+  if (!node) return;
+  const n = node[rp.field] ?? 0, max = RACK[rp.max];
+  const have = countItem(player, rp.item);
+  const body = [
+    `§l${rp.label.replace(/^./, (c) => c.toUpperCase())}§r   ${slotBar(n, max)}  §7${n}/${max}`,
+    "",
+    `§f${PART_INFO[rp.field] ?? ""}`,
+    "",
+    n >= max ? "§2All slots for this part are filled." : `§9${max - n} more can be installed.`,
+    have > 0 ? `§7You have §f${have}§7 in your inventory.` : `§7You don't have any. Craft one or buy it on the Craftnet Market.`,
+  ];
+  const form = new ActionFormData().title(title2(rp)).body(body.join("\n"));
+  const acts = [];
+  if (n < max && have > 0) { form.button("§lInstall one", ICON("ok")); acts.push("add"); }
+  if (n > 0) { form.button("§lRemove one", ICON("close")); acts.push("del"); }
+  form.button("§lBack", ICON("back")); acts.push("back");
+  const res = await form.show(player);
+  if (res.canceled || res.selection === undefined) return;
+  const act = acts[res.selection];
   const fresh = getNode(key);
-  if (!fresh || fresh[field] <= 0) return;
-  fresh[field]--;
-  markDirty();
-  giveItem(player, item, 1);
-  sound(player, "random.pop", 1.2);
-  system.run(() => openRackMenu(player, dim, loc, key));
+  if (!fresh) return;
+  if (act === "add" && (fresh[rp.field] ?? 0) < max && takeItem(player, rp.item)) {
+    fresh[rp.field] = (fresh[rp.field] ?? 0) + 1;
+    markDirty();
+    sound(player, "random.click", 0.8);
+  } else if (act === "del" && (fresh[rp.field] ?? 0) > 0) {
+    fresh[rp.field]--;
+    markDirty();
+    giveItem(player, rp.item, 1);
+    sound(player, "random.pop", 1.2);
+  }
+  system.run(() => (act === "back" ? openRackMenu(player, dim, loc, key) : openRackPart(player, dim, loc, key, rp)));
+}
+
+function title2(rp) {
+  return `Server Rack: ${rp.label}`;
+}
+
+/** Hooks set by main.js (tycoon rules) so machines.js doesn't import the tycoon module. */
+export const towerHooks = {
+  /** @type {(playerId:string, tier:number) => string|undefined} */ lock: () => undefined,
+  /** @type {(player:any, tier:number) => void} */ placed: () => {},
+};
+
+/** Upgrade kit on a tower base: rebuilds it as the next tier in place (owner, wiring kept). */
+function upgradeTower(player, dim, loc, node, kitId) {
+  const from = UPGRADE_KITS[kitId];
+  const t = tierOf(node.k);
+  if (t.tier !== from) {
+    player.onScreenDisplay.setActionBar(`§eThis kit upgrades a ${TOWERS[from - 1].name}. This is a ${t.name}.`);
+    return;
+  }
+  if (node.owner && node.owner !== player.id) {
+    player.onScreenDisplay.setActionBar(`§cOnly ${node.ownerName ?? "the owner"} can upgrade this tower.`);
+    return;
+  }
+  const to = TOWERS[from];
+  const why = towerHooks.lock(player.id, to.tier);
+  if (why) { player.sendMessage(`§c[Telecom Craft] ${why}`); return; }
+  const oldDef = TOWER_BY_KIND[node.k], newDef = TOWER_BY_KIND[to.kind];
+  for (let i = 1; i <= to.segments + 1; i++) {
+    const b = blockAt(dim, { x: loc.x, y: loc.y + i, z: loc.z });
+    if (!b || !(b.isAir || b.typeId === oldDef.segment || b.typeId === oldDef.antenna)) {
+      player.onScreenDisplay.setActionBar(`§eThe ${to.name} is taller: clear ${to.segments + 1} blocks above the base first.`);
+      return;
+    }
+  }
+  const saved = { ...node };
+  const base = blockAt(dim, loc);
+  let dir;
+  try { dir = base?.permutation.getState(/** @type {any} */ ("minecraft:cardinal_direction")); } catch {}
+  const key = posKey(dim.id, loc);
+  suppressMastCascade = true;
+  try {
+    for (let i = 1; i <= oldDef.segments + 1; i++) blockAt(dim, { x: loc.x, y: loc.y + i, z: loc.z })?.setType("minecraft:air");
+    base?.setType(KIND_BLOCK[to.kind]);
+    if (dir) try { const b2 = blockAt(dim, loc); b2?.setPermutation(b2.permutation.withState(/** @type {any} */ ("minecraft:cardinal_direction"), dir)); } catch {}
+  } finally {
+    suppressMastCascade = false;
+  }
+  // keep the owner and history; only the kind changes
+  delete db.nodes[key];
+  const fresh = registerNode(key, to.kind);
+  if (fresh) Object.assign(fresh, { owner: saved.owner ?? player.id, ownerName: saved.ownerName ?? player.name, outage: false });
+  buildMast(dim, loc, to.kind);
+  refreshAround(dim, loc);
+  consumeHeld(player, 1);
+  sound(player, "random.anvil_use", 1.2, 0.8);
+  player.sendMessage(`§a[Telecom Craft] Upgraded to a ${to.name} (${to.gen})!${to.backhaul.includes("copper") ? "" : " §eIt needs Fiber Optic Cable from an OLT now."}`);
+  towerHooks.placed(player, to.tier);
+  void newDef;
 }
 
 export async function showStatus(player, dim, loc, typeId) {
@@ -421,7 +567,7 @@ const LAMP_NAME = ["§cRED", "§eYELLOW", "§aGREEN"];
 /** Plain-language reason for the machine's status lamp. */
 function lampReason(kind, lamp, n, info, key) {
   const st = live.towerStatus.get(key);
-  const noSource = !info || info.members < 2 || info.generators + info.solars + info.batteries === 0;
+  const noSource = !info || info.members < 2 || info.generators + info.solars + info.batteries + (info.greens ?? 0) + (info.grids ?? 0) === 0;
   if (lamp === 2) return "Everything it needs is connected and working.";
   switch (kind) {
     case "coal_generator":
@@ -480,6 +626,8 @@ function lampReason(kind, lamp, n, info, key) {
     case "air_conditioner":
       if (lamp === 0) return "Not wired to a power source.";
       return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : `No Server Rack within ${COOLING.airconRadius} blocks to cool.`;
+    case "grid_connection":
+      return lamp === 0 ? "The owner's enterprise needs 4G unlocked and Credits in the bank." : "Not wired to anything. Connect a Power Cable.";
   }
   if (isTowerKind(kind)) {
     if (lamp === 0) {
@@ -627,6 +775,15 @@ export function statusLines(dim, loc, typeId) {
     case ID.chargingDock: {
       lines.push(live.dockActive.get(key) ? "§aReady to charge" : "§cNo power");
       lines.push(`§8Stand within ${DOCK.radius} blocks to charge every device you carry (${DOCK.chargePerSecond}%/s), or use a device on the dock for +25%.`, "");
+      lines.push(...powerLines(info));
+      break;
+    }
+    case ID.gridConnection: {
+      const draw = live.gridDraw.get(key);
+      const ok = lampFor(dim, key, node ?? { k: "grid_connection" }) > 0;
+      lines.push(draw ? `§aSupplying ${fmtTE(draw)} TE/t` : ok ? "§7Connected — supplies power when your network needs it" : "§cNot supplying: the owner's enterprise needs 4G unlocked and Credits in the bank");
+      lines.push(`§7Owner: ${node?.ownerName ?? "nobody"}. Bought power is billed to the owner's bank every 20 seconds.`);
+      lines.push(`§7Up to ${GREEN.gridMax} TE/t. Used after solar, wind and water, before coal.`, "");
       lines.push(...powerLines(info));
       break;
     }

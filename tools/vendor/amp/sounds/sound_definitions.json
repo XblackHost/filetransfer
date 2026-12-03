@@ -1,0 +1,101 @@
+{
+  "format_version": "1.14.0",
+  "sound_definitions": {
+    "spotify.song1": {
+      "category": "music",
+      "sounds": [
+        {
+          "name": "sounds/music/track1",
+          "volume": 0.65,
+          "pitch": 1.0,
+          "load_on_low_memory": true,
+          "stream": true
+        }
+      ]
+    },
+    "spotify.song2": {
+      "category": "music",
+      "sounds": [
+        {
+          "name": "sounds/music/track2",
+          "volume": 0.65,
+          "pitch": 1.0,
+          "load_on_low_memory": true,
+          "stream": true
+        }
+      ]
+    },
+    "spotify.song3": {
+      "category": "music",
+      "sounds": [
+        {
+          "name": "sounds/music/track3",
+          "volume": 0.65,
+          "pitch": 1.0,
+          "load_on_low_memory": true,
+          "stream": true
+        }
+      ]
+    },
+    "spotify.song4": {
+      "category": "music",
+      "sounds": [
+        {
+          "name": "sounds/music/track4",
+          "volume": 0.65,
+          "pitch": 1.0,
+          "load_on_low_memory": true,
+          "stream": true
+        }
+      ]
+    },
+    "spotify.song5": {
+      "category": "music",
+      "sounds": [
+        {
+          "name": "sounds/music/track5",
+          "volume": 0.65,
+          "pitch": 1.0,
+          "load_on_low_memory": true,
+          "stream": true
+        }
+      ]
+    },
+    "spotify.song6": {
+      "category": "music",
+      "sounds": [
+        {
+          "name": "sounds/music/track6",
+          "volume": 0.65,
+          "pitch": 1.0,
+          "load_on_low_memory": true,
+          "stream": true
+        }
+      ]
+    },
+    "spotify.song7": {
+      "category": "music",
+      "sounds": [
+        {
+          "name": "sounds/music/track7",
+          "volume": 0.65,
+          "pitch": 1.0,
+          "load_on_low_memory": true,
+          "stream": true
+        }
+      ]
+    },
+    "spotify.song8": {
+      "category": "music",
+      "sounds": [
+        {
+          "name": "sounds/music/track8",
+          "volume": 0.65,
+          "pitch": 1.0,
+          "load_on_low_memory": true,
+          "stream": true
+        }
+      ]
+    }
+  }
+}

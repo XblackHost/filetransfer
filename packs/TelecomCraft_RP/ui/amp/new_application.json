@@ -1,0 +1,353 @@
+{
+  "namespace": "other_application",
+  "postion_content_267": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%-37px"
+    ],
+    "orientation": "vertical",
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "test_panel_title": {
+          "type": "panel",
+          "size": [
+            "100%",
+            20
+          ],
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "layer": 1,
+          "controls": [
+            {
+              "titleApp": {
+                "type": "label",
+                "size": [
+                  100,
+                  50
+                ],
+                "offset": [
+                  20,
+                  18
+                ],
+                "font_type": "MinecraftTen",
+                "text": "postion store",
+                "layer": 33,
+                "font_scale_factor": 0.8
+              }
+            },
+            {
+              "hello_derline": {
+                "type": "image",
+                "size": [
+                  120,
+                  140
+                ],
+                "layer": 2,
+                "offset": [
+                  0,
+                  70
+                ],
+                "texture": "textures/phone/shop_application/pink_b"
+              }
+            },
+            {
+              "hello_underline": {
+                "type": "image",
+                "size": [
+                  120,
+                  20
+                ],
+                "layer": 32,
+                "offset": [
+                  0,
+                  0
+                ],
+                "texture": "textures/phone/shop_application/bn"
+              }
+            },
+            {
+              "smart_back_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "back_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        152
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "back_button@server_form.back_button": {
+                            "collection_index": 10,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "scrolling_panel@common.scrolling_panel": {
+          "anchor_to": "top_left",
+          "anchor_from": "top_left",
+          "$show_background": false,
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "$scrolling_content": "other_application.mymsg_send_custom_panel",
+          "$scroll_size": [
+            5,
+            "100% - 4px"
+          ],
+          "$scroll_background_image_control": "theme_application.empty_content",
+          "$scroll_track_image_control": "theme_application.empty_content",
+          "$scroll_box_mouse_image_control": "theme_application.empty_content",
+          "$scrolling_pane_size": [
+            "100% - 4px",
+            "100% - 2px"
+          ],
+          "$scroll_box_touch_image_control": "theme_application.empty_content",
+          "$scrolling_pane_offset": [
+            2,
+            0
+          ],
+          "$scroll_bar_right_padding_size": [
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "mymsg_send_custom_panel": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%c + 20px"
+    ],
+    "controls": [
+      {
+        "long_form_dynamic_buttons_panel": {
+          "type": "stack_panel",
+          "size": [
+            "100%c",
+            "100%c"
+          ],
+          "orientation": "vertical",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "factory": {
+            "name": "buttons",
+            "control_name": "other_application.custom_button"
+          },
+          "offset": [
+            0,
+            2
+          ],
+          "collection_name": "form_buttons",
+          "bindings": [
+            {
+              "binding_name": "#form_button_length",
+              "binding_name_override": "#collection_length"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "custom_button": {
+    "type": "panel",
+    "size": [
+      0,
+      30
+    ],
+    "controls": [
+      {
+        "mainUi": {
+          "type": "panel",
+          "size": [
+            120,
+            30
+          ],
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "size": [
+                  120,
+                  30
+                ],
+                "controls": [
+                  {
+                    "image": {
+                      "type": "image",
+                      "size": [
+                        25,
+                        25
+                      ],
+                      "offset": [
+                        -45,
+                        0
+                      ],
+                      "layer": 20,
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_texture",
+                          "binding_name_override": "#texture",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_name": "#form_button_texture_file_system",
+                          "binding_name_override": "#texture_file_system",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "text": {
+                      "size": [
+                        120,
+                        15
+                      ],
+                      "type": "label",
+                      "text": "#form_button_text",
+                      "layer": 32,
+                      "color": "white",
+                      "offset": [
+                        35,
+                        -17.5
+                      ],
+                      "shadow": false,
+                      "font_size": "normal",
+                      "anchor_from": "bottom_middle",
+                      "font_type": "MinecraftTen",
+                      "font_scale_factor": 0.8,
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_text",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "text77": {
+                      "size": [
+                        120,
+                        15
+                      ],
+                      "type": "label",
+                      "text": "Price 10$",
+                      "layer": 32,
+                      "color": "white",
+                      "offset": [
+                        35,
+                        -7
+                      ],
+                      "shadow": false,
+                      "font_size": "normal",
+                      "anchor_from": "bottom_middle",
+                      "font_type": "MinecraftTen",
+                      "font_scale_factor": 0.6
+                    }
+                  },
+                  {
+                    "Newbuttons": {
+                      "type": "label",
+                      "text": ">",
+                      "color": "white",
+                      "layer": 33,
+                      "offset": [
+                        50,
+                        0
+                      ],
+                      "font_size": "normal",
+                      "anchor_to": "left_middle"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.form_button_click",
+                "anchor_from": "top_left",
+                "$default_button_texture": "textures/phone/shop_application/btn1",
+                "$hover_button_texture": "textures/phone/shop_application/btn1",
+                "$pressed_button_texture": "textures/phone/shop_application/btn1_h",
+                "$default_hover_alpha": 1,
+                "$default_pressed_alpha": 0.8,
+                "$border_alpha": 0.0,
+                "anchor_to": "top_left",
+                "size": [
+                  120,
+                  30
+                ],
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ],
+          "bindings": [
+            {
+              "binding_type": "view",
+              "source_control_name": "text",
+              "resolve_sibling_scope": true,
+              "source_property_name": "((#form_button_text = (#form_button_text - 'back466')) and (not(#form_button_text = '')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1128,9 +1128,11 @@ def lamp_geo(identifier):
 
 def block_json(ident, geo, texture, *, kind, hardness=2.0, collision=None, selection=None, rotate=False,
                states=None, perms=None, light=0, render="opaque", menu=True, loot=None, extra=None, interact=False,
-               lamp=False):
+               lamp=False, lamp_bones=True):
     if lamp:
-        if isinstance(geo, dict):
+        if not lamp_bones:
+            pass  # the model shows tc:lamp its own way (the PC screen)
+        elif isinstance(geo, dict):
             geo = {**geo, "bone_visibility": {**geo.get("bone_visibility", {}), **LAMP_BONES}}
         else:
             geo = lamp_geo(geo)
@@ -1252,7 +1254,7 @@ def build_bp_blocks():
                collision=box(4, 0, 5, 8, 9, 5), selection=box(4, 0, 5, 8, 9, 5))
     block_json("chiller", "geometry.tc_chiller", "tc_chiller", kind="chiller", hardness=3, rotate=True, interact=True, lamp=True)
     pc_geo = {"identifier": "geometry.tc_desktop_pc", "bone_visibility": dict(R.SCREEN_BONES)}
-    block_json("desktop_pc", pc_geo, "tc_desktop_pc", kind="desktop_pc", hardness=1.5, rotate=True, interact=True, lamp=True,
+    block_json("desktop_pc", pc_geo, "tc_desktop_pc", kind="desktop_pc", hardness=1.5, rotate=True, interact=True, lamp=True, lamp_bones=False,
                collision=box(1, 0, 1, 14, 10, 13), selection=box(1, 0, 1, 14, 10, 13))
 
     # ---- Beta content: home networking ------------------------------------------
@@ -1291,6 +1293,9 @@ def build_bp_blocks():
     # ---- cooling ----------------------------------------------------------------------
     block_json("air_conditioner", "geometry.tc_air_conditioner", "tc_air_conditioner", kind="air_conditioner", hardness=3,
                rotate=True, interact=True, lamp=True)
+    # ---- 1.1 Tycoon: Electricity Grid connection -----------------------------------
+    block_json("grid_connection", "geometry.tc_grid_connection", "tc_grid_connection", kind="grid_connection", hardness=4,
+               rotate=True, interact=True, lamp=True, collision=box(1, 0, 2, 14, 15, 12), selection=box(1, 0, 2, 14, 15, 12))
 
 
 def item_json(ident, icon_name, stack=64, equipped=False, extra=None, category="items"):
@@ -1323,6 +1328,13 @@ def build_bp_items():
     item_json("sim_card", "tc_sim_card", 16)
     for part in ("gpu", "storage_drive", "psu", "network_card", "water_cooling_kit"):
         item_json(part, f"tc_{part}", 16)
+    # 1.1 Tycoon items
+    for hp in ("headphones_basic", "headphones_studio", "headphones_pro"):
+        item_json(hp, f"tc_{hp}", 1, category="equipment",
+                  extra={"minecraft:wearable": {"slot": "slot.armor.head", "protection": 0}, "minecraft:tags": {"tags": ["tc:headphones"]}})
+    item_json("telecom_menu", "tc_telecom_menu", 1, True, category="equipment")
+    for g in ("3g", "4g", "5g"):
+        item_json(f"upgrade_kit_{g}", f"tc_upgrade_kit_{g}", 16)
 
 
 def shaped(name, pattern, key, result, count=1, unlock=("minecraft:copper_ingot",)):
@@ -1377,7 +1389,12 @@ def build_bp_recipes():
     shaped("utility_pole", ["LCL", " L ", " L "], {"L": "minecraft:stripped_spruce_log", "C": "minecraft:copper_ingot"}, "tc:utility_pole", 2, unlock=("minecraft:stripped_spruce_log",))
     shaped("transformer", ["CIC", "IRI", "CIC"], {"C": "minecraft:copper_block", "I": "minecraft:iron_ingot", "R": "minecraft:redstone_block"}, "tc:transformer", unlock=("minecraft:copper_block",))
     shaped("breaker", ["ILI", "ICI", "IRI"], {"I": "minecraft:iron_ingot", "L": "minecraft:lever", "C": "tc:power_cable", "R": "minecraft:redstone"}, "tc:breaker", unlock=("tc:power_cable",))
-    shaped("air_conditioner", ["IFI", "SPS", "IRI"], {"I": "minecraft:iron_ingot", "F": "tc:cooling_fan", "S": "minecraft:snow_block", "P": "minecraft:piston", "R": "minecraft:redstone_block"}, "tc:air_conditioner", unlock=("tc:cooling_fan",))
+    # 1.1: headphones get more expensive with each tier (each one is made from the last)
+    shaped("headphones_basic", ["WIW", "S S", "L L"], {"W": "minecraft:white_wool", "I": "minecraft:iron_ingot", "S": "minecraft:string", "L": "minecraft:leather"}, "tc:headphones_basic", unlock=("minecraft:leather",))
+    shaped("headphones_studio", ["GRG", "BHB", "C C"], {"G": "minecraft:gold_ingot", "R": "minecraft:redstone_block", "B": "minecraft:black_wool", "H": "tc:headphones_basic", "C": "minecraft:copper_block"}, "tc:headphones_studio", unlock=("tc:headphones_basic",))
+    shaped("headphones_pro", ["DAD", "NHN", "ECE"], {"D": "minecraft:diamond", "A": "minecraft:amethyst_shard", "N": "minecraft:netherite_scrap", "H": "tc:headphones_studio", "E": "minecraft:echo_shard", "C": "tc:redstone_cpu"}, "tc:headphones_pro", unlock=("tc:headphones_studio",))
+    shaped("telecom_menu", ["PRP", "PBP"], {"P": "minecraft:paper", "R": "minecraft:redstone", "B": "minecraft:book"}, "tc:telecom_menu", unlock=("minecraft:book",))
+    shaped("air_conditioner", ["IFI", "SPS", "IRI"], {"I": "minecraft:iron_ingot", "F": "tc:cooling_fan", "S": "minecraft:snow", "P": "minecraft:piston", "R": "minecraft:redstone_block"}, "tc:air_conditioner", unlock=("tc:cooling_fan",))
     shaped("flip_phone", ["GQG", "IRI", "IBI"], {"G": "minecraft:glass_pane", "Q": "minecraft:quartz", "I": "minecraft:iron_ingot", "R": "tc:redstone_cpu", "B": "minecraft:stone_button"}, "tc:flip_phone", unlock=("tc:redstone_cpu",))
     shaped("smartphone", ["GGG", "PRA", "ICI"], {"G": "minecraft:glass_pane", "P": "tc:redstone_cpu", "R": "tc:ram_stick", "A": "minecraft:amethyst_shard", "I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot"}, "tc:smartphone", unlock=("tc:ram_stick",))
     shaped("laptop", ["GGG", "PRS", "III"], {"G": "minecraft:glass_pane", "P": "tc:redstone_cpu", "R": "tc:ram_stick", "S": "tc:storage_drive", "I": "minecraft:iron_ingot"}, "tc:laptop", unlock=("tc:storage_drive",))
@@ -1443,6 +1460,7 @@ def build_rp():
         "transformer": [("tc_transformer", R_BETA.model_transformer())],
         "breaker": [("tc_breaker", R_BETA.model_breaker())],
         "air_conditioner": [("tc_air_conditioner", R_BETA.model_air_conditioner())],
+        "grid_connection": [("tc_grid_connection", R_TY.model_grid_connection())],
     }
     for name, variants in models.items():
         geo_written = False
@@ -1461,7 +1479,7 @@ def build_rp():
               "coax_cable": "cloth", "ethernet_cable": "cloth", "router": "stone", "network_switch": "metal", "repeater": "metal",
               "wifi_router": "stone", "charging_dock": "stone", "wind_turbine": "stone", "wind_pole": "metal", "wind_head": "metal",
               "hydro_turbine": "metal", "utility_pole": "wood", "pole_segment": "wood", "pole_top": "wood", "transformer": "metal",
-              "breaker": "metal", "air_conditioner": "metal",
+              "breaker": "metal", "air_conditioner": "metal", "grid_connection": "metal",
               **{f"{t}_{p}": ("stone" if p == "base" else "metal") for t in ("relay", "prism", "spire") for p in ("base", "segment", "antenna")}}
     write_json(os.path.join(RP, "blocks.json"), {"format_version": [1, 1, 0], **{f"tc:{k}": {"sound": v} for k, v in sounds.items()}})
     write_json(os.path.join(RP, "textures", "terrain_texture.json"), {
@@ -1471,7 +1489,7 @@ def build_rp():
     # items
     icons = {"brick_phone": ic_brick_phone, "line_tester": ic_line_tester, "redstone_cpu": ic_cpu,
              "ram_stick": ic_ram, "cooling_fan": ic_fan, "telecom_manual": ic_manual, "repair_kit": R.ic_repair_kit,
-             **R_BETA.ICONS}
+             **R_BETA.ICONS, **R_TY.ICONS}
     item_tex = {}
     for name, fn in icons.items():
         path = f"textures/items/tc/{name}"
@@ -1533,6 +1551,7 @@ def build_rp():
     R.build_pc_ui(RP)
     R_BETA.build_ui(RP)
     R_BETA.build_particles(RP)
+    R_TY.build(RP)
     build_entities()
 
     save_png(pack_icon(), os.path.join(RP, "pack_icon.png"))
@@ -1676,6 +1695,7 @@ def build_entities():
 
 import assets_release as R
 import assets_beta as R_BETA  # noqa: E402  (needs the helpers above)
+import assets_tycoon as R_TY  # noqa: E402
 
 if __name__ == "__main__":
     build_rp()
@@ -1683,4 +1703,6 @@ if __name__ == "__main__":
     build_bp_blocks()
     build_bp_items()
     build_bp_recipes()
+    import import_amp
+    import_amp.build(RP)
     print("assets built")

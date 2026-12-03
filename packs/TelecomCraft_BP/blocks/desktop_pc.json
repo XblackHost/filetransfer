@@ -29,10 +29,7 @@
         "bone_visibility": {
           "screen_off": "q.block_state('tc:lamp') == 0",
           "screen_wait": "q.block_state('tc:lamp') == 1",
-          "screen_on": "q.block_state('tc:lamp') == 2",
-          "lamp_red": "q.block_state('tc:lamp') == 0",
-          "lamp_yellow": "q.block_state('tc:lamp') == 1",
-          "lamp_green": "q.block_state('tc:lamp') == 2"
+          "screen_on": "q.block_state('tc:lamp') == 2"
         }
       },
       "minecraft:material_instances": {

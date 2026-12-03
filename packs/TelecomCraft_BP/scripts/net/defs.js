@@ -52,6 +52,11 @@ export const ID = {
   transformer: "tc:transformer",
   breaker: "tc:breaker",
   airConditioner: "tc:air_conditioner",
+  gridConnection: "tc:grid_connection",
+  telecomMenu: "tc:telecom_menu",
+  upgradeKit3g: "tc:upgrade_kit_3g",
+  upgradeKit4g: "tc:upgrade_kit_4g",
+  upgradeKit5g: "tc:upgrade_kit_5g",
   flipPhone: "tc:flip_phone",
   smartphone: "tc:smartphone",
   laptop: "tc:laptop",
@@ -120,6 +125,7 @@ export const KIND_BLOCK = {
   transformer: ID.transformer,
   breaker: ID.breaker,
   air_conditioner: ID.airConditioner,
+  grid_connection: ID.gridConnection,
   ...Object.fromEntries(STRUCTS.map((t) => [t.kind, t.base])),
 };
 
@@ -128,7 +134,7 @@ export const POWER_BLOCKS = new Set([
   ID.powerCable, ID.coalGenerator, ID.solarPanel, ID.batteryBank, ID.serverRack, ID.modem, ID.olt, ID.ont,
   ID.chiller, ID.desktopPc, ...TOWER_BASES,
   ID.router, ID.networkSwitch, ID.repeater, ID.wifiRouter, ID.chargingDock, ID.windTurbine, ID.hydroTurbine,
-  ID.transformer, ID.breaker, ID.airConditioner,
+  ID.transformer, ID.breaker, ID.airConditioner, ID.gridConnection,
 ]);
 
 /** Blocks that take part in the copper data line (DSL). */
@@ -191,6 +197,7 @@ export const NICE_NAME = {
   [ID.transformer]: "Transformer",
   [ID.breaker]: "Circuit Breaker",
   [ID.airConditioner]: "Air Conditioner",
+  [ID.gridConnection]: "Electricity Grid Connection",
   ...Object.fromEntries(TIERS.flatMap((t) => [
     [t.base, `${t.name} (${t.gen})`], [t.segment, `${t.name} Section`], [t.antenna, `${t.name} Antenna`],
   ])),

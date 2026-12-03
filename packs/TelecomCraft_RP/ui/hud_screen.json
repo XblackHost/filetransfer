@@ -1,0 +1,344 @@
+{
+  "namespace": "hud",
+  "amp_radar_wait": {
+    "anim_type": "wait",
+    "duration": 35,
+    "end_event": "hud_actionbar_text_complete"
+  },
+  "hud_actionbar_text": {
+    "type": "image",
+    "anchor_from": "$anchor",
+    "anchor_to": "$anchor",
+    "$atext": "$actionbar_text",
+    "$is_amp_map": "(not (($atext - '§A§M§P§M§A§P') = $atext))",
+    "$zoom": "(not (($atext - '§Z§O§O§M') = $atext))",
+    "$bottom": "(not (($atext - '§B§O§T§T§O§M') = $atext))",
+    "$circle": "(not (($atext - '§C§I§R§C') = $atext))",
+    "$dir0": "(not (($atext - '§#§0') = $atext))",
+    "$dir1": "(not (($atext - '§#§1') = $atext))",
+    "$dir2": "(not (($atext - '§#§2') = $atext))",
+    "$dir3": "(not (($atext - '§#§3') = $atext))",
+    "$dir4": "(not (($atext - '§#§4') = $atext))",
+    "$dir5": "(not (($atext - '§#§5') = $atext))",
+    "$dir6": "(not (($atext - '§#§6') = $atext))",
+    "$dir7": "(not (($atext - '§#§7') = $atext))",
+    "$anchor|default": "center",
+    "$size|default": [
+      "90%c + 12px",
+      "50%c + 5px"
+    ],
+    "$offset|default": [
+      0,
+      "25%"
+    ],
+    "$texture|default": "textures/ui/hud_tip_text_background",
+    "$balpha|default": 0.5,
+    "$nine|default": 0,
+    "$fg_tex|default": "textures/radar/hud_square_fg",
+    "$fg_nine|default": 8,
+    "$dir_scale|default": 0.78,
+    "variables": [
+      {
+        "requires": "($is_amp_map and (not $bottom))",
+        "$anchor": "top_right",
+        "$offset": [
+          -5,
+          5
+        ]
+      },
+      {
+        "requires": "($is_amp_map and $bottom)",
+        "$anchor": "bottom_right",
+        "$offset": [
+          -5,
+          -5
+        ]
+      },
+      {
+        "requires": "$is_amp_map",
+        "$balpha": 1.0
+      },
+      {
+        "requires": "($is_amp_map and (not $circle))",
+        "$texture": "textures/radar/hud_square_bg",
+        "$nine": 8
+      },
+      {
+        "requires": "($is_amp_map and $circle)",
+        "$texture": "textures/radar/hud_circle_bg",
+        "$nine": 0
+      },
+      {
+        "requires": "($is_amp_map and ((not $circle) and (not $zoom)))",
+        "$size": [
+          96,
+          92
+        ],
+        "$fg_tex": "textures/radar/hud_square_fg",
+        "$fg_nine": 8,
+        "$dir_scale": 0.78
+      },
+      {
+        "requires": "($is_amp_map and ((not $circle) and $zoom))",
+        "$size": [
+          136,
+          130
+        ],
+        "$fg_tex": "textures/radar/hud_square_fg",
+        "$fg_nine": 8,
+        "$dir_scale": 1.05
+      },
+      {
+        "requires": "($is_amp_map and ($circle and (not $zoom)))",
+        "$size": [
+          96,
+          96
+        ],
+        "$fg_tex": "textures/radar/hud_circle_fg",
+        "$fg_nine": 0,
+        "$dir_scale": 0.78
+      },
+      {
+        "requires": "($is_amp_map and ($circle and $zoom))",
+        "$size": [
+          136,
+          136
+        ],
+        "$fg_tex": "textures/radar/hud_circle_fg",
+        "$fg_nine": 0,
+        "$dir_scale": 1.05
+      }
+    ],
+    "size": "$size",
+    "offset": "$offset",
+    "texture": "$texture",
+    "alpha": "$balpha",
+    "nineslice_size": "$nine",
+    "controls": [
+      {
+        "amp_locator": {
+          "type": "image",
+          "visible": "$is_amp_map",
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "$loc_tex": "textures/radar/arrow_0",
+          "variables": [
+            {
+              "requires": "$dir0",
+              "$loc_tex": "textures/radar/arrow_0"
+            },
+            {
+              "requires": "$dir1",
+              "$loc_tex": "textures/radar/arrow_1"
+            },
+            {
+              "requires": "$dir2",
+              "$loc_tex": "textures/radar/arrow_2"
+            },
+            {
+              "requires": "$dir3",
+              "$loc_tex": "textures/radar/arrow_3"
+            },
+            {
+              "requires": "$dir4",
+              "$loc_tex": "textures/radar/arrow_4"
+            },
+            {
+              "requires": "$dir5",
+              "$loc_tex": "textures/radar/arrow_5"
+            },
+            {
+              "requires": "$dir6",
+              "$loc_tex": "textures/radar/arrow_6"
+            },
+            {
+              "requires": "$dir7",
+              "$loc_tex": "textures/radar/arrow_7"
+            }
+          ],
+          "texture": "$loc_tex",
+          "size": [
+            9,
+            9
+          ],
+          "layer": 60,
+          "alpha": "@hud.amp_radar_wait"
+        }
+      },
+      {
+        "actionbar_message": {
+          "type": "label",
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "$font_size|default": "normal",
+          "$font_scale|default": 1.0,
+          "$label_offset|default": [
+            0,
+            0
+          ],
+          "$anim|default": "@hud.anim_actionbar_text_alpha_out",
+          "variables": [
+            {
+              "requires": "$is_amp_map",
+              "$font_size": "small",
+              "$label_offset": [
+                0,
+                -1.2
+              ],
+              "$anim": "@hud.amp_radar_wait"
+            },
+            {
+              "requires": "($is_amp_map and (not $zoom))",
+              "$font_scale": 0.21
+            },
+            {
+              "requires": "($is_amp_map and $zoom)",
+              "$font_scale": 0.3
+            }
+          ],
+          "color": "$tool_tip_text",
+          "font_size": "$font_size",
+          "font_scale_factor": "$font_scale",
+          "line_padding": 6,
+          "layer": 31,
+          "offset": "$label_offset",
+          "text": "$actionbar_text",
+          "localize": false,
+          "alpha": "$anim",
+          "text_alignment": "center"
+        }
+      },
+      {
+        "actionbar_message_overlay": {
+          "type": "label",
+          "visible": "$is_amp_map",
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "$font_scale|default": 0.21,
+          "variables": [
+            {
+              "requires": "$zoom",
+              "$font_scale": 0.3
+            }
+          ],
+          "color": "$tool_tip_text",
+          "font_size": "small",
+          "font_scale_factor": "$font_scale",
+          "line_padding": 6,
+          "layer": 30,
+          "offset": [
+            0.35,
+            -0.95
+          ],
+          "text": "$actionbar_text",
+          "localize": false,
+          "alpha": "@hud.amp_radar_wait",
+          "text_alignment": "center"
+        }
+      },
+      {
+        "frame_fg": {
+          "type": "image",
+          "visible": "$is_amp_map",
+          "texture": "$fg_tex",
+          "nineslice_size": "$fg_nine",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "layer": 45
+        }
+      },
+      {
+        "dir_N": {
+          "type": "label",
+          "visible": "$is_amp_map",
+          "text": "N",
+          "localize": false,
+          "color": [
+            0.35,
+            0.95,
+            0.75
+          ],
+          "shadow": true,
+          "font_scale_factor": "$dir_scale",
+          "anchor_from": "top_middle",
+          "anchor_to": "top_middle",
+          "offset": [
+            0,
+            2
+          ],
+          "layer": 50
+        }
+      },
+      {
+        "dir_S": {
+          "type": "label",
+          "visible": "$is_amp_map",
+          "text": "S",
+          "localize": false,
+          "color": [
+            0.9,
+            0.95,
+            1.0
+          ],
+          "shadow": true,
+          "font_scale_factor": "$dir_scale",
+          "anchor_from": "bottom_middle",
+          "anchor_to": "bottom_middle",
+          "offset": [
+            0,
+            -2
+          ],
+          "layer": 50
+        }
+      },
+      {
+        "dir_W": {
+          "type": "label",
+          "visible": "$is_amp_map",
+          "text": "W",
+          "localize": false,
+          "color": [
+            0.9,
+            0.95,
+            1.0
+          ],
+          "shadow": true,
+          "font_scale_factor": "$dir_scale",
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "offset": [
+            3,
+            0
+          ],
+          "layer": 50
+        }
+      },
+      {
+        "dir_E": {
+          "type": "label",
+          "visible": "$is_amp_map",
+          "text": "E",
+          "localize": false,
+          "color": [
+            0.9,
+            0.95,
+            1.0
+          ],
+          "shadow": true,
+          "font_scale_factor": "$dir_scale",
+          "anchor_from": "right_middle",
+          "anchor_to": "right_middle",
+          "offset": [
+            -3,
+            0
+          ],
+          "layer": 50
+        }
+      }
+    ]
+  }
+}

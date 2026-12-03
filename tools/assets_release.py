@@ -723,6 +723,17 @@ def pc_solid(col) -> Image.Image:
     return Image.new("RGBA", (4, 4), col)
 
 
+def button_icon(size, extra=None):
+    """An image showing the form button's icon (ActionFormData.button(text, iconPath))."""
+    d = {"type": "image", "size": [size, size], "layer": 41, "bindings": [
+        {"binding_name": "#form_button_texture", "binding_name_override": "#texture", "binding_type": "collection", "binding_collection_name": "form_buttons"},
+        {"binding_name": "#form_button_texture_file_system", "binding_name_override": "#texture_file_system", "binding_type": "collection", "binding_collection_name": "form_buttons"},
+        {"binding_type": "view", "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))", "target_property_name": "#visible"}]}
+    if extra:
+        d.update(extra)
+    return d
+
+
 def _lbl(text_expr_marker, size, color, align="left", scale=0.7, extra=None):
     d = {
         "type": "label", "size": size, "shadow": False, "font_size": "normal", "font_scale_factor": scale,
@@ -781,12 +792,21 @@ def pc_ui_json() -> dict:
                 {"toolbar_labels": {"type": "stack_panel", "orientation": "horizontal", "size": [PC_TOOL[2], 8], "offset": [PC_BACK[0], PC_BACK[1] + 2], **tl,
                                     "layer": 45, "collection_name": "form_buttons",
                                     "controls": [
-                                        {"back_lbl": _lbl("tcnav:", [PC_BACK[2], 8], black, "center", 0.7, {"collection_index": 0})},
+                                        {"p0": gap(8, 8)},
+                                        {"back_lbl": _lbl("tcnav:", [PC_BACK[2] - 8, 8], black, "center", 0.7, {"collection_index": 0})},
                                         {"g1": gap(PC_HOME[0] - PC_BACK[0] - PC_BACK[2], 8)},
-                                        {"home_lbl": _lbl("tcnav:", [PC_HOME[2], 8], black, "center", 0.7, {"collection_index": 1})},
+                                        {"p1": gap(8, 8)},
+                                        {"home_lbl": _lbl("tcnav:", [PC_HOME[2] - 8, 8], black, "center", 0.7, {"collection_index": 1})},
                                         {"g2": gap(PC_ADDR[0] - PC_HOME[0] - PC_HOME[2] + 3, 8)},
                                         {"addr_lbl": _lbl("tcurl:", [PC_ADDR[2] - 6, 8], [0.15, 0.15, 0.15], "left", 0.7, {"collection_index": 2})},
                                     ]}},
+                {"toolbar_icons": {"type": "stack_panel", "orientation": "horizontal", "size": [PC_TOOL[2], 8], "offset": [PC_BACK[0] + 2, PC_BACK[1] + 1], **tl,
+                                   "layer": 46, "collection_name": "form_buttons",
+                                   "controls": [
+                                       {"back_ic": button_icon(8, {"collection_index": 0})},
+                                       {"g1": gap(PC_HOME[0] - PC_BACK[0] - 8, 8)},
+                                       {"home_ic": button_icon(8, {"collection_index": 1})},
+                                   ]}},
                 {"status": {"type": "stack_panel", "orientation": "horizontal", "size": [PC_STATUS[2] - 6, 8], "offset": [PC_STATUS[0] + 3, PC_STATUS[1] + 2], **tl,
                             "layer": 45, "collection_name": "form_buttons",
                             "controls": [{"status_lbl": _lbl("tcsts:", [PC_STATUS[2] - 6, 8], [0.2, 0.2, 0.2], "left", 0.62, {"collection_index": 3})}]}},
@@ -827,7 +847,7 @@ def pc_ui_json() -> dict:
                                                         "bindings": [{"binding_name": "#form_button_length", "binding_name_override": "#collection_length"}]}}]}},
             ],
         },
-        "link_label": {"type": "label", "size": ["100% - 8px", 8], "offset": [5, 0], "anchor_from": "left_middle", "anchor_to": "left_middle",
+        "link_label": {"type": "label", "size": ["100% - 18px", 8], "offset": [14, 0], "anchor_from": "left_middle", "anchor_to": "left_middle",
                        "shadow": False, "font_size": "normal", "font_scale_factor": 0.75, "layer": 32, "text": "#form_button_text",
                        "bindings": [{"binding_name": "#form_button_text", "binding_type": "collection", "binding_collection_name": "form_buttons"}]},
         "link_row": {
@@ -848,7 +868,8 @@ def pc_ui_json() -> dict:
                         {"lbl@tc_pc.link_label": {"color": [1, 1, 0.8]}}]}},
                 ],
                 "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
-            }}],
+            }},
+                {"icon": {**button_icon(9), "offset": [3, 0], "anchor_from": "left_middle", "anchor_to": "left_middle"}}],
             "bindings": [
                 {"binding_name": "#form_button_text", "binding_type": "collection", "binding_collection_name": "form_buttons"},
                 {"binding_type": "view", "source_property_name": hidden_marks, "target_property_name": "#visible"},

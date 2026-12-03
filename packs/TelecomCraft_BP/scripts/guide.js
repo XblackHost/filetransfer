@@ -126,7 +126,7 @@ export const GUIDE_PAGES = [
     text:
       "Brick Phone: 2G/3G, works out of the box.\n\n" +
       "Flip Phone: 3G, the same keypad, a battery that lasts longer, plus Maps and Chat.\n\n" +
-      "Smartphone: 4G and 5G, Wi-Fi, a touch screen, and full Craftnet: Browser, Maps, Chat, Mail and Market.\n\n" +
+      "Smartphone: 4G and 5G, Wi-Fi and a full phone OS: calls, texts, camera, notes, clock, games, Maps, Music, News, Browser and the Telecom app. Online apps need Wi-Fi or 3G+ data; on a slow connection they load slowly, can fail to open and can crash.\n\n" +
       "SIM Card: Flip Phones and Smartphones need one. Use it once to activate your line (use another to change your number).\n\n" +
       "Laptop: full Craftnet anywhere in Wi-Fi range. Every page uses a little battery.\n\n" +
       `Charging Dock: power it, then stand within ${DOCK.radius} blocks to charge everything you carry, or use a device on it for +25%.\n\n` +
@@ -137,7 +137,7 @@ export const GUIDE_PAGES = [
     text:
       `A Desktop PC (${POWER.load.pc} TE/t) opens Craftnet, the TeleCraft internet.\n\n` +
       "Fiber: PC next to an ONT. DSL: PC next to (or on Copper Line to) a Modem.\n\n" +
-      "Sites: Mail, Chat, Maps, Market (drone delivery), Bank, ISP data plans, the Network Operations Center, Weather, the Wiki and player sites.\n\n" +
+      "Sites: Mail, Chat, Maps, Market (drone delivery), Bank, ISP data plans, Telecom Management (network stats, your enterprise and the weather), the Wiki and player sites.\n\n" +
       "Maps shows towers, Wi-Fi, Charging Docks and technicians near you, and remembers your saved places. Chat has #general, #trade and #help rooms.\n\n" +
       "Click the address bar to type an address like craft://market.",
   },
@@ -148,6 +148,15 @@ export const GUIDE_PAGES = [
       "Data plans (billed per in-game day):\n" +
       PLANS.map((p) => `${p.name}: ${p.mbPerDay === Infinity ? "unlimited" : `${p.mbPerDay} MB`} — ${p.price ? `${p.price} cr` : "free"}`).join("\n") +
       "\n\nWiki, Bank, ISP and Home never use data.",
+  },
+  {
+    title: "Your enterprise",
+    text:
+      "Open the Telecom Craft Menu (the item in your second hotbar slot) to found your own telecom company. It's optional, and it rewards real problem solving.\n\n" +
+      "1. Name it. 2. Build the starter tower, rack, power and modem from the kit. 3. Finish the checklist to get a Brick Phone and starting credits.\n\n" +
+      "Customers join while your towers have signal and capacity. They pay for talk, data and the services you license (Chat, Music, Store, Games, Video, Cloud). Licences cost a fee every day; turning one off makes half its users leave.\n\n" +
+      "Heavy services overload old towers. Build 3 towers of one generation to unlock the next, buy Upgrade Kits and use them on a tower base. Promotions bring customers faster for a while. From 4G you can buy power from the Electricity Grid.\n\n" +
+      "Your company only runs while you are online.",
   },
   {
     title: "Technician",
@@ -162,7 +171,7 @@ export const GUIDE_PAGES = [
       "Tell us what you think and vote on the next update:\n" +
       `Email: ${FEEDBACK_LINKS.email}\n` +
       `Discord: ${FEEDBACK_LINKS.discord}\n\n` +
-      "Next up: 1.1 Threats & Security, 1.2 Beyond the Sky, 1.3 Other Dimensions.",
+      "Next up: 1.2 Threats & Security, 1.3 Beyond the Sky, 1.4 Other Dimensions.",
   },
 ];
 

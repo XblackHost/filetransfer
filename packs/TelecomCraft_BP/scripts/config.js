@@ -3,8 +3,8 @@
 // Energy is measured in Telecom Energy (TE). Rates are TE per tick (TE/t);
 // the network is solved once per second, so 1 TE/t = 20 TE per solve.
 
-export const VERSION = "1.0.1";
-export const CODENAME = "Connected World";
+export const VERSION = "1.1.0";
+export const CODENAME = "Tycoon";
 export const NETWORK_NAME = "TeleCraft";
 
 // Shown on the Feedback page of the in-game guide.
@@ -104,6 +104,7 @@ export const GREEN = {
   poleSegments: 2,
   poleReach: 24, // poles link to poles this close
   lineLoss: 0.05, // power that crosses the pole grid loses 5%
+  gridMax: 120, // TE/t one Electricity Grid Connection can supply
 };
 
 /** Home networking: cable reach, link speeds (kbps) and ports. */
@@ -177,3 +178,121 @@ export const SIGNAL = {
   rainFadeTier: 3, // 4G and 5G lose a bar in rain
   junglePenalty: 1, // thick jungle canopy
 };
+
+/** Noise-cancelling headphones (worn on the head). volume = how loud machines are for the wearer. */
+export const HEADPHONES = [
+  { item: "tc:headphones_basic", name: "Foam Headphones", tier: 1, volume: 0.6 },
+  { item: "tc:headphones_studio", name: "Studio Headphones", tier: 2, volume: 0.3 },
+  { item: "tc:headphones_pro", name: "Pro ANC Headphones", tier: 3, volume: 0 },
+];
+
+// ---------------------------------------------------------------------------
+// 1.1 Telecom Tycoon. Every number of the business simulation lives here.
+// ---------------------------------------------------------------------------
+
+/**
+ * The business runs in "ticks" while its owner is online. Customers are counted, not simulated
+ * one by one, so the cost per enterprise is the same with 10 or 10,000 customers.
+ */
+export const TYCOON = {
+  tickSeconds: 20, // one business tick (a sale shows up every tick or two)
+  startCash: 300, // given when the first setup is finished (on top of the bank's welcome bonus)
+  nameMin: 3,
+  nameMax: 24,
+  // customers each ON AIR tower can attract (its "market"), by tier. Towers of the same owner
+  // closer than overlapRange * their range share a market and only add overlapShare of it.
+  marketPerTower: { 1: 12, 2: 28, 3: 60, 4: 120 },
+  overlapRange: 0.6,
+  overlapShare: 0.25,
+  // load units one tower can carry, by tier (before Capacity Kits)
+  capacityPerTower: { 1: 20, 2: 70, 3: 240, 4: 800 },
+  baseLoad: 1, // load per customer for calls and texts
+  growthRate: 0.06, // share of the free market that signs up per tick (x satisfaction x promotion)
+  baseChurn: 0.004, // share of customers that leave each tick anyway
+  congestionChurn: 0.05, // extra churn per tick at 100% overload
+  maxCustomers: 5000, // safety cap per enterprise
+  purchaseRate: 0.045, // purchases per customer per tick (x satisfaction)
+  maxPurchasesPerTick: 400,
+  feedEvery: 1, // show a purchase in the action bar every N ticks
+  ledgerSize: 30,
+  unhappyDecayDays: 3, // customers upset by a removed service calm down over this many days
+  unhappySpend: 0.5, // upset customers spend half as much
+  deactivateLoss: 0.5, // share of a service's customers that leave when you switch it off
+  maintenancePerTower: { 1: 4, 2: 10, 3: 22, 4: 45 }, // per in-game day
+  gridPricePerTE: 0.0003, // Credits per TE drawn from the Electricity Grid (1 TE/t for a whole day = 7.2 cr)
+  gridUnlockGen: 3, // the Electricity Grid opens at 4G
+  unlockCount: 3, // towers of a generation you need before the next one unlocks
+};
+
+/** Bundles customers buy. weight = how often; service = only sold while that licence is active. */
+export const PRODUCTS = [
+  { id: "talk", name: "Talk & Text bundle", price: 4, weight: 6 },
+  { id: "data1", name: "1 GB data bundle", price: 7, weight: 5, minGen: 2 },
+  { id: "data5", name: "5 GB data bundle", price: 15, weight: 2, minGen: 3 },
+  { id: "music", name: "Blockify Premium month", price: 9, weight: 4, service: "music" },
+  { id: "video", name: "CraftFlix movie night", price: 12, weight: 4, service: "video" },
+  { id: "games", name: "PixelPlay game pass", price: 10, weight: 4, service: "games" },
+  { id: "store", name: "CubeStore app purchase", price: 3, weight: 6, service: "store" },
+  { id: "cloud", name: "BlockCloud 100 GB plan", price: 14, weight: 3, service: "cloud" },
+  { id: "chat", name: "ChatCube sticker pack", price: 2, weight: 5, service: "chat" },
+];
+
+/**
+ * Service licences. price = one-time licence, fee = per in-game day while ACTIVE (charged when
+ * switched on, then every new day). market = extra customers the service can attract per
+ * generation it runs on. load = extra network load per customer while active.
+ * minGen = lowest tower generation it works on (1 = 2G). needs = rack hardware required.
+ */
+export const SERVICES = [
+  { id: "chat", name: "ChatCube Messenger", desc: "Group chats and stickers. Light on data.", price: 150, fee: 8, market: 10, load: 0.2, minGen: 1 },
+  { id: "music", name: "Blockify Music", desc: "Music streaming. Very popular.", price: 400, fee: 25, market: 25, load: 0.8, minGen: 2 },
+  { id: "store", name: "CubeStore", desc: "Player app store. Needs Storage Drives in your racks.", price: 350, fee: 18, market: 15, load: 0.4, minGen: 2, needs: { storage: 2 } },
+  { id: "games", name: "PixelPlay Arcade", desc: "Online games. Needs GPUs and low lag.", price: 900, fee: 55, market: 40, load: 2, minGen: 3, needs: { gpu: 1 } },
+  { id: "video", name: "CraftFlix", desc: "Video streaming. Huge data use.", price: 1200, fee: 70, market: 55, load: 3, minGen: 3 },
+  { id: "cloud", name: "BlockCloud", desc: "Cloud storage. Needs lots of drives.", price: 2000, fee: 90, market: 70, load: 1.5, minGen: 4, needs: { storage: 6 } },
+];
+
+/** Promotions: a short-term cost for faster growth. Only one runs at a time. */
+export const PROMOTIONS = [
+  { id: "flyers", name: "Flyers", desc: "+50% growth for 1 day", price: 120, growth: 1.5, market: 1, days: 1 },
+  { id: "billboard", name: "Billboards", desc: "+100% growth and +10% market for 2 days", price: 450, growth: 2, market: 1.1, days: 2, minGen: 2 },
+  { id: "tv", name: "TV campaign", desc: "+200% growth and +25% market for 3 days", price: 1600, growth: 3, market: 1.25, days: 3, minGen: 3 },
+];
+
+/** Telecom Store: kits sold through the Telecom Craft Menu. gen = generation needed (1 = 2G). */
+export const STORE = [
+  { id: "tc:mast_base", name: "Tier I Mast kit (2G)", count: 1, price: 250, gen: 1 },
+  { id: "tc:copper_line", name: "Copper Telephone Line x64", count: 64, price: 40, gen: 1 },
+  { id: "tc:power_cable", name: "Power Cable x64", count: 64, price: 50, gen: 1 },
+  { id: "tc:upgrade_kit_3g", name: "3G Upgrade Kit (Tier I -> II)", count: 1, price: 600, gen: 2 },
+  { id: "tc:relay_base", name: "Tier II Relay kit (3G)", count: 1, price: 900, gen: 2 },
+  { id: "tc:fiber_cable", name: "Fiber Optic Cable x64", count: 64, price: 140, gen: 3 },
+  { id: "tc:olt", name: "Optical Line Terminal", count: 1, price: 160, gen: 3 },
+  { id: "tc:upgrade_kit_4g", name: "4G Upgrade Kit (Tier II -> III)", count: 1, price: 1800, gen: 3 },
+  { id: "tc:prism_base", name: "Tier III Prism kit (4G)", count: 1, price: 2600, gen: 3 },
+  { id: "tc:grid_connection", name: "Electricity Grid Connection", count: 1, price: 1500, gen: 3 },
+  { id: "tc:upgrade_kit_5g", name: "5G Upgrade Kit (Tier III -> IV)", count: 1, price: 5000, gen: 4 },
+  { id: "tc:spire_base", name: "Tier IV Spire kit (5G)", count: 1, price: 7500, gen: 4 },
+];
+
+/** Upgrade kits: item -> the tower tier it upgrades FROM. */
+export const UPGRADE_KITS = { "tc:upgrade_kit_3g": 1, "tc:upgrade_kit_4g": 2, "tc:upgrade_kit_5g": 3 };
+
+/**
+ * Online smartphone apps (imported phone OS). Each app needs a connection (Wi-Fi, or 3G+ mobile data).
+ * kbps = speed it needs to run smoothly; kb = how much it loads at launch; mb = plan data per launch.
+ * Below the needed speed an app loads slowly, can fail to launch and can crash while in use:
+ *   shortfall = 1 - speed / kbps,  fail = min(maxFail, shortfall * failScale),
+ *   crash = min(maxCrash, shortfall * crashScale) (one roll per launch, at a random time).
+ */
+export const SMART_APPS = {
+  maps: { name: "Maps", kbps: 96, kb: 60, mb: 0.4 },
+  bank: { name: "Bank", kbps: 32, kb: 12, mb: 0.1 },
+  shop: { name: "Market", kbps: 64, kb: 40, mb: 0.3 },
+  music: { name: "Music", kbps: 320, kb: 120, mb: 1.5 },
+  news: { name: "News", kbps: 48, kb: 30, mb: 0.2 },
+  tictac: { name: "TicTac Online", kbps: 64, kb: 20, mb: 0.2 },
+  browser: { name: "Browser", kbps: 0, kb: 0, mb: 0 }, // the browser does its own loading and data
+  telecom: { name: "Telecom", kbps: 48, kb: 16, mb: 0.1 },
+};
+export const SMART_NET = { failScale: 0.8, maxFail: 0.6, crashScale: 0.7, maxCrash: 0.5, maxDelay: 6, crashMinSec: 6, crashMaxSec: 25 };

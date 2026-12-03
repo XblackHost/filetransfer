@@ -64,7 +64,7 @@ export async function route(player, ctx, url) {
     case "sites": return directory();
     case "my-site": return mySite(player, ctx);
     case "noc": return noc(player);
-    case "weather": return weather(player);
+    case "weather": return noc(player); // the old Weather page now lives in Telecom Management
     case "achievements": return achievementsPage(player);
     case "chat": return chat(player, arg);
     case "maps": return maps(player, arg);
@@ -98,8 +98,7 @@ function home(player, ctx) {
       { label: "Market (drone delivery)", url: "craft://market" },
       { label: "Bank", url: "craft://bank" },
       { label: "TeleCraft ISP: data plans", url: "craft://isp" },
-      { label: "Network Operations Center", url: "craft://noc" },
-      { label: "Weather", url: "craft://weather" },
+      { label: "Telecom Management (stats & weather)", url: "craft://noc" },
       { label: "Sites directory", url: "craft://sites" },
       ...(ctx.device === "pc" || ctx.device === "laptop" ? [{ label: "My site (publish)", url: "craft://my-site" }] : []),
       { label: "Telecom Wiki", url: "craft://wiki" },
@@ -438,7 +437,7 @@ function userSite(player, slug, s) {
 }
 
 // ---------------------------------------------------------------------------
-// Network Operations Center
+// Telecom Management (was the Network Operations Center + Weather)
 // ---------------------------------------------------------------------------
 
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -448,6 +447,11 @@ function bearing(from, to) {
   return DIRS[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
 }
 
+/** Hook set by the tycoon module: enterprise lines for a player (avoids an import cycle). */
+let enterpriseLines = (player) => /** @type {string[]} */ ([]);
+export function setEnterpriseLines(fn) { enterpriseLines = fn; }
+
+/** Telecom Management: network stats, the enterprise summary and the weather (merged). */
 function noc(player) {
   const towers = Object.entries(db.nodes).filter(([, n]) => isTowerKind(n.k));
   let racks = 0, racksOn = 0;
@@ -462,23 +466,39 @@ function noc(player) {
     return { line: `${t.gen} ${t.name.replace("Tier ", "T")} @ ${p.x},${p.z} (${where}) ${status}, ${live.towerUsers.get(k) ?? 0} user(s)`, bad: status !== "ON AIR" };
   }).sort((a, b) => Number(b.bad) - Number(a.bad));
   const outages = towers.filter(([, n]) => n.outage).length;
+  const unprotected = [];
+  for (const [k, n] of towers) {
+    if (protectedTower(k, n) === false) {
+      const p = parseKey(k);
+      unprotected.push(`${tierOf(n.k).gen} tower at ${p.x}, ${p.z}`);
+    }
+  }
+  const wx = live.thunder ? "THUNDERSTORM WARNING: lightning can knock out towers, signal -1 bar."
+    : live.raining ? "Rain: solar panels make less power, 4G/5G lose a bar, wind turbines spin faster." : "Clear skies.";
+  const ent = enterpriseLines(player);
   return {
-    title: "Network Operations Center",
+    title: "Telecom Management",
     body: [
-      `${NETWORK_NAME} network status, day ${dayNumber()} ${clockText()}`,
+      `${NETWORK_NAME} — day ${dayNumber()} ${clockText()}`,
+      ...(ent.length ? ["", "== Your enterprise ==", ...ent] : []),
+      "",
+      "== Weather ==",
+      wx,
+      unprotected.length ? `No Lightning Rod within ${STORM.rodRadius} blocks: ${unprotected.slice(0, 6).join("; ")}${unprotected.length > 6 ? "..." : ""}` : "Every loaded tower has a Lightning Rod.",
+      "",
+      "== Network ==",
       `Towers on air: ${live.towers.length} / ${towers.length}   Outages: ${outages}`,
       `Server racks online: ${racksOn} / ${racks}   Call capacity: ${live.capacity}   Calls now: ${activeCalls()}`,
       `Wi-Fi routers on air: ${live.wifi.length}   Rack throughput: ${fmtKbps([...live.rackKbps.values()].reduce((a, b) => a + b, 0))}`,
-      `Weather: ${live.thunder ? "THUNDERSTORM" : live.raining ? "Rain" : "Clear"}`,
       "",
       rows.length ? rows.map((r) => r.line).join("\n") : "No towers have been built yet.",
     ].join("\n"),
-    links: [{ label: "Refresh", url: "" }, { label: "Weather & storm risk", url: "craft://weather" }],
+    links: [{ label: "Refresh", url: "" }],
   };
 }
 
 // ---------------------------------------------------------------------------
-// Weather
+// Storm protection (used by Telecom Management)
 // ---------------------------------------------------------------------------
 
 function protectedTower(k, n) {
@@ -493,23 +513,6 @@ function protectedTower(k, n) {
     if (blockAt(dim, { x: top.x + dx, y: top.y + dy, z: top.z + dz })?.typeId === "minecraft:lightning_rod") return true;
   }
   return false;
-}
-
-function weather(player) {
-  const towers = Object.entries(db.nodes).filter(([, n]) => isTowerKind(n.k));
-  const unprotected = [];
-  for (const [k, n] of towers) {
-    if (protectedTower(k, n) === false) {
-      const p = parseKey(k);
-      unprotected.push(`${tierOf(n.k).gen} tower at ${p.x}, ${p.z}`);
-    }
-  }
-  const now = live.thunder ? "THUNDERSTORM WARNING\nLightning can knock out towers. Signal is weaker (-1 bar)." : live.raining ? "Rain. Solar panels make less power." : "Clear skies.";
-  return {
-    title: "Craftnet Weather",
-    body: `${now}\n\nTime: ${clockText()} (day ${dayNumber()})\n\nTowers with no Lightning Rod within ${STORM.rodRadius} blocks of the antenna:\n${unprotected.length ? unprotected.join("\n") : "None — every loaded tower is protected."}`,
-    links: [{ label: "Refresh", url: "" }],
-  };
 }
 
 // ---------------------------------------------------------------------------

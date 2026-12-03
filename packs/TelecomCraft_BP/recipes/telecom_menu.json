@@ -1,0 +1,35 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:telecom_menu"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "PRP",
+      "PBP"
+    ],
+    "key": {
+      "P": {
+        "item": "minecraft:paper"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      },
+      "B": {
+        "item": "minecraft:book"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:book"
+      }
+    ],
+    "result": {
+      "item": "tc:telecom_menu",
+      "count": 1
+    }
+  }
+}

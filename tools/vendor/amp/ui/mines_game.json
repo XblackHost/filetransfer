@@ -1,0 +1,1311 @@
+{
+  "namespace": "game_mines_main_screen",
+  "game_play_screen": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "orientation": "vertical",
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "phone_version": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "controls": [
+            {
+              "heading_adding": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "image1": {
+                      "type": "image",
+                      "size": [
+                        10,
+                        10
+                      ],
+                      "layer": 10,
+                      "offset": [
+                        -42,
+                        -70
+                      ],
+                      "texture": "textures/phone/mines_game/tnt_icon",
+                      "controls": [
+                        {
+                          "text": {
+                            "type": "label",
+                            "size": [
+                              20,
+                              10
+                            ],
+                            "offset": [
+                              19,
+                              0
+                            ],
+                            "layer": 11,
+                            "text": "x 6"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "panel_items": {
+                      "type": "panel",
+                      "offset": [
+                        3,
+                        -70
+                      ],
+                      "layer": 10,
+                      "size": [
+                        100,
+                        10
+                      ],
+                      "controls": [
+                        {
+                          "image2": {
+                            "type": "image",
+                            "size": [
+                              14,
+                              14
+                            ],
+                            "layer": 10,
+                            "texture": "textures/phone/mines_game/money_icon"
+                          }
+                        },
+                        {
+                          "text": {
+                            "type": "label",
+                            "size": [
+                              50,
+                              10
+                            ],
+                            "offset": [
+                              36,
+                              0
+                            ],
+                            "layer": 11,
+                            "text": "#form_text"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_1": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        18,
+                        -62
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@mines_button": {
+                            "collection_index": 0,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@mines_button": {
+                            "collection_index": 1,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@mines_button": {
+                            "collection_index": 2,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@mines_button": {
+                            "collection_index": 3,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_2": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        18,
+                        -38
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@mines_button": {
+                            "collection_index": 4,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@mines_button": {
+                            "collection_index": 5,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@mines_button": {
+                            "collection_index": 6,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@mines_button": {
+                            "collection_index": 7,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_3": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        18,
+                        -14
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@mines_button": {
+                            "collection_index": 8,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@mines_button": {
+                            "collection_index": 9,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@mines_button": {
+                            "collection_index": 10,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@mines_button": {
+                            "collection_index": 11,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_4": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        18,
+                        10
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@mines_button": {
+                            "collection_index": 12,
+                            "offset": [
+                              7,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button2@mines_button": {
+                            "collection_index": 13,
+                            "offset": [
+                              37,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button3@mines_button": {
+                            "collection_index": 14,
+                            "offset": [
+                              67,
+                              0
+                            ]
+                          }
+                        },
+                        {
+                          "app_button4@mines_button": {
+                            "collection_index": 15,
+                            "offset": [
+                              97,
+                              0
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_5": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "bottom_middle",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        18,
+                        37
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@mines_button2_text": {
+                            "collection_index": 16,
+                            "size": [
+                              96,
+                              24
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "smart_back_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "back_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        152
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "back_button@server_form.back_button": {
+                            "collection_index": 17,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "game_over_screen": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "layer": 10,
+    "controls": [
+      {
+        "game_over_screen@game_play_screen": {}
+      },
+      {
+        "application_myphone": {
+          "type": "stack_panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "offset": [
+            7,
+            0
+          ],
+          "layer": 50,
+          "orientation": "horizontal",
+          "collection_name": "form_buttons",
+          "controls": [
+            {
+              "app_button1@mines_button45": {
+                "collection_index": 0,
+                "offset": [
+                  7,
+                  0
+                ],
+                "size": [
+                  120,
+                  150
+                ],
+                "$default_button_texture": "textures/phone/mines_game/game_over_bgk",
+                "$hover_button_texture": "textures/phone/mines_game/game_over_bgk",
+                "$pressed_button_texture": "textures/phone/mines_game/game_over_bgk"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "test_items_placing": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 51,
+          "offset": [
+            10,
+            -50
+          ],
+          "controls": [
+            {
+              "game_over_text": {
+                "type": "label",
+                "size": [
+                  100,
+                  20
+                ],
+                "text": "Game Over",
+                "layer": 99,
+                "font_type": "MinecraftTen",
+                "font_size": "large",
+                "font_scale_factor": 0.8
+              }
+            },
+            {
+              "over_r_myphone": {
+                "type": "stack_panel",
+                "size": [
+                  50,
+                  20
+                ],
+                "offset": [
+                  -8,
+                  15
+                ],
+                "orientation": "horizontal",
+                "collection_name": "form_buttons",
+                "controls": [
+                  {
+                    "app_button1@mines_text45": {
+                      "collection_index": 17,
+                      "offset": [
+                        7,
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "over_t_myphone": {
+                "type": "stack_panel",
+                "size": [
+                  50,
+                  20
+                ],
+                "offset": [
+                  -10,
+                  35
+                ],
+                "orientation": "horizontal",
+                "collection_name": "form_buttons",
+                "controls": [
+                  {
+                    "app_button1@mines_text44": {
+                      "collection_index": 18,
+                      "offset": [
+                        7,
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_myphone": {
+                "type": "stack_panel",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "offset": [
+                  20,
+                  150
+                ],
+                "layer": 100,
+                "orientation": "horizontal",
+                "collection_name": "form_buttons",
+                "controls": [
+                  {
+                    "app_button1@mines_button_text": {
+                      "collection_index": 19,
+                      "offset": [
+                        7,
+                        0
+                      ],
+                      "size": [
+                        70,
+                        19
+                      ],
+                      "$pressed_button_name": "button.form_button_click",
+                      "$default_button_texture": "textures/phone/mines_game/button1",
+                      "$hover_button_texture": "textures/phone/mines_game/button1_h",
+                      "$pressed_button_texture": "textures/phone/mines_game/button1_h"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "main_game_screen_items": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "orientation": "vertical",
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "phone_version": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "controls": [
+            {
+              "mines_header_label": {
+                "type": "label",
+                "text": "MINES ARCADE",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "offset": [
+                  8,
+                  3
+                ],
+                "font_type": "MinecraftTen",
+                "font_scale_factor": 0.78,
+                "color": [
+                  1.0,
+                  0.82,
+                  0.15
+                ],
+                "shadow": true,
+                "layer": 25
+              }
+            },
+            {
+              "title_top_phone_1": {
+                "type": "panel",
+                "anchor_to": "top_middle",
+                "anchor_from": "top_middle",
+                "size": [
+                  108,
+                  54
+                ],
+                "offset": [
+                  0,
+                  22
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "image": {
+                      "type": "image",
+                      "size": [
+                        108,
+                        54
+                      ],
+                      "layer": 15,
+                      "texture": "textures/phone/mines_game/title"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_1": {
+                "type": "panel",
+                "anchor_to": "top_middle",
+                "anchor_from": "top_middle",
+                "size": [
+                  86,
+                  20
+                ],
+                "offset": [
+                  0,
+                  82
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        86,
+                        20
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@mines_button_text": {
+                            "collection_index": 1,
+                            "size": [
+                              86,
+                              20
+                            ],
+                            "$pressed_button_name": "button.form_button_click",
+                            "$default_button_texture": "textures/phone/mines_game/button1",
+                            "$hover_button_texture": "textures/phone/mines_game/button1_h",
+                            "$pressed_button_texture": "textures/phone/mines_game/button1_h"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_61": {
+                "type": "panel",
+                "anchor_to": "top_middle",
+                "anchor_from": "top_middle",
+                "size": [
+                  86,
+                  20
+                ],
+                "offset": [
+                  0,
+                  105
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        86,
+                        20
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@mines_button_text": {
+                            "collection_index": 3,
+                            "size": [
+                              86,
+                              20
+                            ],
+                            "$pressed_button_name": "button.form_button_click",
+                            "$default_button_texture": "textures/phone/mines_game/button1",
+                            "$hover_button_texture": "textures/phone/mines_game/button1_h",
+                            "$pressed_button_texture": "textures/phone/mines_game/button1_h"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "application_top_phone_2": {
+                "type": "panel",
+                "anchor_to": "top_middle",
+                "anchor_from": "top_middle",
+                "size": [
+                  86,
+                  20
+                ],
+                "offset": [
+                  0,
+                  128
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "application_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        86,
+                        20
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "app_button1@mines_button_text": {
+                            "collection_index": 2,
+                            "size": [
+                              86,
+                              20
+                            ],
+                            "$default_button_texture": "textures/phone/mines_game/button1_w",
+                            "$hover_button_texture": "textures/phone/mines_game/button1_h",
+                            "$pressed_button_texture": "textures/phone/mines_game/button1_h",
+                            "$pressed_button_name": "button.form_button_click"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "smart_back_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "back_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        152
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "back_button@server_form.back_button": {
+                            "collection_index": 0,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mines_button": {
+    "type": "panel",
+    "layer": 20,
+    "size": [
+      24,
+      24
+    ],
+    "controls": [
+      {
+        "back_buttons": {
+          "type": "panel",
+          "size": [
+            24,
+            24
+          ],
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "size": [
+                  24,
+                  24
+                ],
+                "controls": [
+                  {
+                    "image": {
+                      "type": "image",
+                      "layer": 20,
+                      "size": [
+                        24,
+                        24
+                      ],
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_texture",
+                          "binding_name_override": "#texture",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_name": "#form_button_texture_file_system",
+                          "binding_name_override": "#texture_file_system",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        },
+                        {
+                          "binding_type": "view",
+                          "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+                          "target_property_name": "#visible"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.form_button_click",
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "$button_text": "",
+                "size": [
+                  24,
+                  24
+                ],
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mines_button_text": {
+    "type": "panel",
+    "layer": 20,
+    "controls": [
+      {
+        "back_buttons": {
+          "type": "panel",
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#form_button_text",
+                      "layer": 32,
+                      "color": "white",
+                      "offset": [
+                        0,
+                        -11
+                      ],
+                      "font_type": "MinecraftTen",
+                      "font_size": "medium",
+                      "font_scale_factor": 0.8,
+                      "anchor_from": "bottom_middle",
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_text",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ],
+                "$pressed_button_name": "button.form_button_click"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mines_button2_text": {
+    "type": "panel",
+    "layer": 20,
+    "controls": [
+      {
+        "back_buttons": {
+          "type": "panel",
+          "controls": [
+            {
+              "panel_name": {
+                "type": "panel",
+                "bindings": [
+                  {
+                    "binding_type": "view",
+                    "source_control_name": "text",
+                    "resolve_sibling_scope": true,
+                    "source_property_name": "(#form_button_text = 'Waiting')",
+                    "target_property_name": "#visible"
+                  }
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#form_button_text",
+                      "layer": 32,
+                      "color": "white",
+                      "offset": [
+                        0,
+                        -13
+                      ],
+                      "font_type": "MinecraftTen",
+                      "font_size": "medium",
+                      "anchor_from": "bottom_middle",
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_text",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "form_button@common_buttons.light_text_button": {
+                      "$border_alpha": 0.0,
+                      "$pressed_button_name": "",
+                      "anchor_from": "top_left",
+                      "anchor_to": "top_left",
+                      "$button_text": "",
+                      "$button_text_binding_type": "none",
+                      "$button_text_max_size": [
+                        "100%",
+                        20
+                      ],
+                      "$default_button_texture": "textures/phone/mines_game/button1_w",
+                      "$hover_button_texture": "textures/phone/mines_game/button1_w",
+                      "$pressed_button_texture": "textures/phone/mines_game/button1_w",
+                      "bindings": [
+                        {
+                          "binding_type": "collection_details",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "panel_name1": {
+                "type": "panel",
+                "bindings": [
+                  {
+                    "binding_type": "view",
+                    "source_control_name": "text",
+                    "resolve_sibling_scope": true,
+                    "source_property_name": "(#form_button_text = 'Cash Out')",
+                    "target_property_name": "#visible"
+                  }
+                ],
+                "controls": [
+                  {
+                    "text": {
+                      "type": "label",
+                      "text": "#form_button_text",
+                      "layer": 32,
+                      "color": "white",
+                      "offset": [
+                        0,
+                        -13
+                      ],
+                      "font_type": "MinecraftTen",
+                      "font_size": "medium",
+                      "anchor_from": "bottom_middle",
+                      "bindings": [
+                        {
+                          "binding_name": "#form_button_text",
+                          "binding_type": "collection",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "form_button@common_buttons.light_text_button": {
+                      "$border_alpha": 0.0,
+                      "$pressed_button_name": "button.form_button_click",
+                      "anchor_from": "top_left",
+                      "anchor_to": "top_left",
+                      "$button_text": "",
+                      "$button_text_binding_type": "none",
+                      "$button_text_max_size": [
+                        "100%",
+                        20
+                      ],
+                      "$default_button_texture": "textures/phone/mines_game/button1",
+                      "$hover_button_texture": "textures/phone/mines_game/button1_h",
+                      "$pressed_button_texture": "textures/phone/mines_game/button1_h",
+                      "bindings": [
+                        {
+                          "binding_type": "collection_details",
+                          "binding_collection_name": "form_buttons"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mines_button45": {
+    "type": "panel",
+    "layer": 20,
+    "controls": [
+      {
+        "back_buttons": {
+          "type": "panel",
+          "controls": [
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "",
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mines_text45": {
+    "type": "panel",
+    "layer": 20,
+    "controls": [
+      {
+        "back_buttons": {
+          "type": "panel",
+          "controls": [
+            {
+              "text": {
+                "type": "label",
+                "text": "#form_button_text",
+                "layer": 32,
+                "color": "white",
+                "offset": [
+                  0,
+                  -13
+                ],
+                "font_type": "MinecraftTen",
+                "font_size": "medium",
+                "anchor_from": "bottom_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "",
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "$default_button_texture": "textures/_blank",
+                "$hover_button_texture": "textures/_blank",
+                "$pressed_button_texture": "textures/_blank",
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mines_text44": {
+    "type": "panel",
+    "layer": 20,
+    "controls": [
+      {
+        "back_buttons": {
+          "type": "panel",
+          "controls": [
+            {
+              "text": {
+                "type": "label",
+                "text": "#form_button_text",
+                "layer": 32,
+                "color": "white",
+                "offset": [
+                  0,
+                  -13
+                ],
+                "font_type": "MinecraftTen",
+                "font_size": "large",
+                "anchor_from": "bottom_middle",
+                "bindings": [
+                  {
+                    "binding_name": "#form_button_text",
+                    "binding_type": "collection",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            },
+            {
+              "form_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "",
+                "$border_alpha": 0.0,
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "$button_text": "",
+                "$button_text_binding_type": "none",
+                "$button_text_max_size": [
+                  "100%",
+                  20
+                ],
+                "$default_button_texture": "textures/_blank",
+                "$hover_button_texture": "textures/_blank",
+                "$pressed_button_texture": "textures/_blank",
+                "bindings": [
+                  {
+                    "binding_type": "collection_details",
+                    "binding_collection_name": "form_buttons"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

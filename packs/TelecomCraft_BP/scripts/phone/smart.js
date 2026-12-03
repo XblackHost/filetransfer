@@ -18,9 +18,9 @@ import {
 import { inbox, sent, saveInbox, unreadCount, sendSms } from "./sms.js";
 import { getCall, peerOf, startCall, answer, decline, hangup, say, callLog } from "./calls.js";
 import { award } from "../achievements.js";
+import { createPhoneForm } from "../amp/core/ui_manager.js";
+import { iconFor } from "../lib/icons.js";
 
-const NAV = "tcnav:";
-const STS = "tcsts:";
 
 /** Status bar text: clock, network, Wi-Fi and battery. */
 export function smartStatus(player) {
@@ -31,21 +31,23 @@ export function smartStatus(player) {
 }
 
 /**
- * One Smartphone screen.
+ * One Smartphone screen, drawn in the phone OS skin (RP ui/amp, "AMP_<theme>_" titles):
+ * button 0 is the round bezel key (Back), list rows follow.
+ * @param {any} player
+ * @param {{title:string, body?:string, items?:string[], icons?:(string|undefined)[]}} s
  * @returns {Promise<{type:"close"}|{type:"back"}|{type:"home"}|{type:"item", index:number}>}
  */
 export async function smartScreen(player, s) {
-  const form = new ActionFormData().title(`TCS:${s.title}`).body(s.body ?? "");
-  form.button(NAV + "Back");
-  form.button(NAV + "Home");
-  form.button(STS + smartStatus(player));
-  for (const it of s.items ?? []) form.button(String(it).replace(/§./g, ""));
+  const form = createPhoneForm(player, String(s.title).replace(/§./g, "").slice(0, 28), s.body ?? "");
+  (s.items ?? []).forEach((it, i) => {
+    const label = String(it).replace(/§./g, "");
+    const ic = s.icons?.[i] ?? iconFor(label);
+    if (ic) form.button(label, ic); else form.button(label);
+  });
   const res = await showForm(player, form);
   if (!res || res.canceled || res.selection === undefined) return { type: "close" };
   if (res.selection === 0) return { type: "back" };
-  if (res.selection === 1) return { type: "home" };
-  if (res.selection === 2) return { type: "item", index: -1 }; // status bar tap: reload
-  return { type: "item", index: res.selection - 3 };
+  return { type: "item", index: res.selection - 1 };
 }
 
 /** Hooks set by main.js (avoids an import cycle with the browser). */
@@ -93,7 +95,42 @@ function info(player, title, body, next) {
 
 // ---------------------------------------------------------------------------
 
+/** The phone OS home screen (set by amp/tc/apps.js). When set, "home" leaves this module for it. */
+let osHome = null;
+export function setSmartHome(fn) { osHome = fn; }
+
+const APPS = {
+  phone: (p) => phoneApp(p), messages: (p) => messages(p), contacts: (p) => contacts(p),
+  settings: (p) => settings(p), guide: (p) => guide(p, -1), dial: (p) => dial(p),
+};
+
+/**
+ * Opens one Telecom Craft app (phone, messages, contacts, settings, guide) inside the phone OS.
+ * Incoming / active calls take over first.
+ * @param {import("@minecraft/server").Player} player @param {keyof APPS} app
+ */
+export async function openSmartApp(player, app) {
+  if (open.has(player.id)) return;
+  open.add(player.id);
+  try {
+    ensureNumber(player);
+    const call = getCall(player);
+    let next = call ? () => entry(player) : () => APPS[app](player);
+    for (let i = 0; i < 300 && next && player.isValid; i++) next = await next();
+  } catch (e) {
+    console.warn(`[Telecom Craft] smartphone error: ${e}`);
+    try { player.sendMessage(`§c[Smartphone] Something went wrong: ${String(e).slice(0, 120)}`); } catch {}
+  } finally {
+    open.delete(player.id);
+  }
+}
+
 async function home(player) {
+  if (osHome) {
+    const go = osHome;
+    system.run(() => go(player));
+    return null;
+  }
   const prof = getProfile(player);
   const st = phoneState.get(player.id);
   const unread = unreadCount(player);

@@ -11,11 +11,19 @@ import { ID, KIND_BLOCK, TOWER_BY_KIND, STRUCT_BY_KIND, isTowerKind, isStructKin
 import { unregisterNode, batteryLevel } from "./registry.js";
 import { walkLine, repeaterOn } from "./lines.js";
 import { awardNear } from "../achievements.js";
+import { machineSound } from "../world/headphones.js";
 
 /**
  * Live (not saved) results of the last network solve. Other modules read it.
  */
+/** Set by the tycoon module: may this owner draw from the Electricity Grid right now? */
+export const gridHooks = { allowed: (/** @type {string|undefined} */ owner) => false };
+
 export const live = {
+  /** grid connection key -> TE/t drawn this second (billed by the tycoon module) */
+  gridDraw: new Map(),
+  /** grid connection key -> TE drawn since the tycoon last billed it */
+  gridUsed: new Map(),
   /** posKey -> summary of the power network the block belongs to */
   netInfo: new Map(),
   /** node key -> powered this second */
@@ -370,7 +378,7 @@ function solvePowerNetwork(dim, startKey, visited, grid) {
     }
   }
 
-  const gens = [], solars = [], batteries = [], consumers = [], breakers = [];
+  const gens = [], solars = [], batteries = [], consumers = [], breakers = [], grids = [];
   let demand = 0;
   let green = 0, greens = 0;
   for (const k of nodes) {
@@ -379,6 +387,7 @@ function solvePowerNetwork(dim, startKey, visited, grid) {
     if (n.k === "coal_generator") gens.push(k);
     else if (n.k === "solar_panel") solars.push(k);
     else if (n.k === "battery_bank") batteries.push(k);
+    else if (n.k === "grid_connection") grids.push(k);
     else if (n.k === "wind_turbine" || n.k === "hydro_turbine") {
       const p = parseKey(k);
       const out = n.k === "wind_turbine" ? windOutput(dim, p, !!live.towerStatus.get(k)?.complete) : hydroOutput(dim, p);
@@ -405,7 +414,19 @@ function solvePowerNetwork(dim, startKey, visited, grid) {
   const loss = crossedGroups.size ? 1 - GREEN.lineLoss : 1;
   solar *= loss;
   green *= loss;
-  const needFuel = demand > solar + green || room > 1;
+  // Electricity Grid: bought power fills the gap before any coal is burned
+  let bought = 0;
+  const gridOk = grids.filter((k) => gridHooks.allowed(db.nodes[k]?.owner));
+  if (gridOk.length) {
+    const want = Math.max(0, demand - solar - green);
+    bought = Math.min(want, GREEN.gridMax * gridOk.length);
+    for (const k of gridOk) {
+      live.gridDraw.set(k, bought / gridOk.length);
+      live.gridUsed.set(k, (live.gridUsed.get(k) ?? 0) + (bought / gridOk.length) * 20); // TE per second
+    }
+  }
+  for (const k of grids) if (!gridOk.includes(k)) live.gridDraw.delete(k);
+  const needFuel = demand > solar + green + bought || room > 1;
   let coal = 0;
   for (const k of gens) {
     const n = db.nodes[k];
@@ -419,7 +440,7 @@ function solvePowerNetwork(dim, startKey, visited, grid) {
     if (b) setState(b, "tc:lit", burning);
   }
 
-  const supply = solar + coal + green;
+  const supply = solar + coal + green + bought;
   const balance = supply - demand; // TE/t
   let powered = true;
   if (balance >= 0 && batteries.length) {
@@ -454,7 +475,7 @@ function solvePowerNetwork(dim, startKey, visited, grid) {
   }
 
   const info = {
-    supply, demand, solar, coal, green, powered,
+    supply, demand, solar, coal, green, bought, grids: gridOk.length, powered,
     stored, capacity: batteries.length * POWER.batteryCapacity,
     generators: gens.length, solars: solars.length, batteries: batteries.length, greens,
     consumers: consumers.length, cables: cables.length, members: nodes.length, poles: poleCount,
@@ -475,7 +496,7 @@ function solvePowerNetwork(dim, startKey, visited, grid) {
       const b = blockAt(dim, parseKey(k));
       if (b) {
         setState(b, "tc:closed", false);
-        try { dim.playSound("random.click", b.center(), { volume: 1, pitch: 0.6 }); } catch {}
+        machineSound(dim, "random.click", b.center(), { volume: 1, pitch: 0.6 }, undefined, 16);
         try { dim.spawnParticle("minecraft:lava_particle", b.center()); } catch {}
       }
     }
@@ -491,7 +512,7 @@ function solvePowerNetwork(dim, startKey, visited, grid) {
 
 /** A consumer is "wired" when its power network contains at least one source. */
 export function hasSource(info) {
-  return !!info && info.members > 1 && info.generators + info.solars + info.batteries + (info.greens ?? 0) > 0;
+  return !!info && info.members > 1 && info.generators + info.solars + info.batteries + (info.greens ?? 0) + (info.grids ?? 0) > 0;
 }
 
 function kindNear(dimId, p, kind) {
@@ -568,6 +589,9 @@ export function lampFor(dim, key, n) {
     case "air_conditioner":
       if (!hasSource(info)) return 0;
       return !on || !live.airconActive.get(key) ? 1 : 2;
+    case "grid_connection":
+      if (!gridHooks.allowed(n.owner)) return 0;
+      return info && info.members > 1 ? 2 : 1;
   }
   if (isTowerKind(n.k)) {
     const st = live.towerStatus.get(key);
@@ -598,26 +622,26 @@ function ambience(dim, key, n, p) {
   const every = (secs) => (t + phase) % secs === 0;
 
   if (n.k === "coal_generator" && live.burning.get(key)) {
-    if (every(2)) dim.playSound("tc.generator", loc, { volume: 1 }); // 2s engine loop
+    if (every(2)) machineSound(dim, "tc.generator", loc, { volume: 1 }, near); // 2s engine loop
     puff(dim, "minecraft:basic_smoke_particle", { x: loc.x, y: p.y + 1.15, z: loc.z });
     if (every(2)) puff(dim, "minecraft:lava_particle", { x: loc.x + 0.1, y: p.y + 0.9, z: loc.z - 0.1 });
   } else if (n.k === "server_rack") {
     if (n.overheated) {
-      if (every(4)) dim.playSound("tc.alarm", loc, { volume: 1 });
+      if (every(4)) machineSound(dim, "tc.alarm", loc, { volume: 1 }, near);
     } else if (live.rackOnline.get(key)) {
       const hot = live.rackThrottled.get(key);
-      if (every(2)) dim.playSound("tc.rack_hum", loc, { volume: hot ? 1 : 0.8, pitch: hot ? 1.18 : 1 });
+      if (every(2)) machineSound(dim, "tc.rack_hum", loc, { volume: hot ? 1 : 0.8, pitch: hot ? 1.18 : 1 }, near);
       if (hot) puff(dim, "minecraft:basic_smoke_particle", { x: loc.x, y: p.y + 1.05, z: loc.z });
     }
   } else if (n.k === "air_conditioner" && live.airconActive.get(key)) {
-    if (every(2)) dim.playSound("tc.chiller", loc, { volume: 0.6, pitch: 1.2 });
+    if (every(2)) machineSound(dim, "tc.chiller", loc, { volume: 0.6, pitch: 1.2 }, near);
   } else if (n.k === "hydro_turbine" && (live.greenNow.get(key) ?? 0) > 0) {
-    if (every(3)) dim.playSound("tc.chiller", loc, { volume: 0.5, pitch: 0.6 });
+    if (every(3)) machineSound(dim, "tc.chiller", loc, { volume: 0.5, pitch: 0.6 }, near);
     puff(dim, "minecraft:water_splash_particle_manual", { x: loc.x, y: p.y + 1.05, z: loc.z });
   } else if (n.k === "wind_turbine" && (live.greenNow.get(key) ?? 0) > 0) {
-    if (every(4)) dim.playSound("tc.chiller", { x: loc.x, y: p.y + GREEN.windSegments + 1.5, z: loc.z }, { volume: 0.5, pitch: 0.5 });
+    if (every(4)) machineSound(dim, "tc.chiller", { x: loc.x, y: p.y + GREEN.windSegments + 1.5, z: loc.z }, { volume: 0.5, pitch: 0.5 }, near);
   } else if (n.k === "chiller" && live.chillerActive.get(key)) {
-    if (every(2)) dim.playSound("tc.chiller", loc, { volume: 0.9 });
+    if (every(2)) machineSound(dim, "tc.chiller", loc, { volume: 0.9 }, near);
     if (every(3)) puff(dim, "minecraft:white_smoke_particle", { x: loc.x, y: p.y + 1.1, z: loc.z });
   } else if (isTowerKind(n.k)) {
     const st = live.towerStatus.get(key);
@@ -626,13 +650,13 @@ function ambience(dim, key, n, p) {
     const top = { x: loc.x, y: p.y + t2.segments + 1.8, z: loc.z };
     if (n.outage) {
       if (every(2)) puff(dim, "minecraft:lava_particle", top);
-      if (every(5)) dim.playSound("tc.mast_fault", top, { volume: 1, pitch: 0.8 });
+      if (every(5)) machineSound(dim, "tc.mast_fault", top, { volume: 1, pitch: 0.8 }, near);
       puff(dim, "minecraft:basic_smoke_particle", top);
     } else if (st.online) {
-      if (every(3)) dim.playSound("tc.mast_ping", top, { volume: 1, pitch: 0.9 + t2.tier * 0.1 });
+      if (every(3)) machineSound(dim, "tc.mast_ping", top, { volume: 1, pitch: 0.9 + t2.tier * 0.1 }, near);
       puff(dim, "minecraft:endrod", top);
     } else if (st.powered && !st.linked) {
-      if (every(6)) dim.playSound("tc.mast_fault", top, { volume: 1 });
+      if (every(6)) machineSound(dim, "tc.mast_fault", top, { volume: 1 }, near);
     }
   }
 }
@@ -667,7 +691,7 @@ function strike(dim, key, n) {
   }
   n.outage = true;
   markDirty();
-  try { dim.playSound("tc.alarm", { x: p.x + 0.5, y: p.y + 1, z: p.z + 0.5 }, { volume: 1 }); } catch {}
+  machineSound(dim, "tc.alarm", { x: p.x + 0.5, y: p.y + 1, z: p.z + 0.5 }, { volume: 1 });
   const msg = `§c[TeleCraft NOC] Lightning hit the ${t.name} at ${p.x}, ${p.z}. It is OFF AIR. §7Fix it with a Repair Kit, and put a Lightning Rod near the antenna.`;
   for (const pl of world.getAllPlayers()) {
     try { pl.sendMessage(msg); } catch {}
@@ -817,7 +841,7 @@ export function solve() {
       if (n.heat >= RACK.shutdownAt && !n.overheated) {
         n.overheated = true;
         if (b) {
-          try { dim.playSound("tc.alarm", b.center()); } catch {}
+          machineSound(dim, "tc.alarm", b.center());
         }
       }
       if (n.overheated && n.heat <= RACK.restartBelow) n.overheated = false;

@@ -118,7 +118,7 @@ export function payOperators() {
   const add = (owner, n) => owner && pay2.set(owner, (pay2.get(owner) ?? 0) + n);
   for (const t of live.towers) {
     const n = db.nodes[t.key];
-    if (!n?.owner) continue;
+    if (!n?.owner || db.ent?.[n.owner]) continue; // enterprises earn from their customers instead
     const users = live.towerUsers.get(t.key) ?? 0;
     add(n.owner, ECONOMY.towerBase * tierOf(n.k).tier + ECONOMY.towerPerUser * users);
   }

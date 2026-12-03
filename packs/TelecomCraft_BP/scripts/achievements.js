@@ -6,6 +6,7 @@ import { getPlayerJSON, setPlayerJSON } from "./lib/store.js";
 
 /** In tutorial order: the guide's checklist walks through them top to bottom. */
 export const ACHIEVEMENTS = [
+  { id: "entrepreneur", name: "Entrepreneur", how: "Name your telecom enterprise in the Telecom Craft Menu." },
   { id: "first_power", name: "Let There Be Power", how: "Get a Coal Generator burning for a machine." },
   { id: "rack_online", name: "Server Room", how: "Bring a Server Rack online (CPU + RAM + power)." },
   { id: "on_air", name: "On Air", how: "Get any tower broadcasting." },
@@ -28,6 +29,12 @@ export const ACHIEVEMENTS = [
   { id: "storm_proof", name: "Storm Proof", how: "Have a Lightning Rod save a tower from a strike." },
   { id: "repairman", name: "Field Technician", how: "Repair a tower knocked out by lightning." },
   { id: "tycoon", name: "Telecom Tycoon", how: "Hold 1,000 Credits at once." },
+  { id: "open_for_business", name: "Open for Business", how: "Finish your enterprise's first setup." },
+  { id: "first_customers", name: "Word of Mouth", how: "Reach 25 customers." },
+  { id: "licensed", name: "Licensed", how: "Activate your first service licence." },
+  { id: "hundred_club", name: "The Hundred Club", how: "Reach 100 customers." },
+  { id: "mad_men", name: "Mad Men", how: "Run a promotion." },
+  { id: "big_league", name: "Big League", how: "Reach 1,000 customers." },
 ];
 
 const BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

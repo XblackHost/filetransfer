@@ -98,7 +98,7 @@ async function home(player) {
     body: lines.join("\n"),
     green: "Dial", red: "Exit", digits: true,
     items: [`Messages${unread ? ` (${unread})` : ""}`, "Contacts", `Call log${missed ? ` (${missed})` : ""}`, "Craftnet", "Settings", "Guide",
-      ...(isFlip(player) ? ["Maps", "Chat"] : [])],
+      ...(isFlip(player) ? ["Maps", "Chat"] : []), "Enterprise"],
   });
   switch (r.type) {
     case "green": return () => dialer(player, "", "call");
@@ -107,9 +107,19 @@ async function home(player) {
       return () => dialer(player, r.key === "*" || r.key === "#" ? "" : r.key, "call");
     case "item":
       return [() => messages(player), () => contacts(player), () => calls(player), () => craftnet(player), () => settings(player), () => guide(player),
-        () => craftnet(player, "craft://maps"), () => craftnet(player, "craft://chat")][r.index] ?? (() => home(player));
+        ...(isFlip(player) ? [() => craftnet(player, "craft://maps"), () => craftnet(player, "craft://chat")] : []),
+        () => enterprise(player)][r.index] ?? (() => home(player));
     default: return null;
   }
+}
+
+/** Hook set by main.js: the Telecom Craft Menu screens, rendered on the phone's LCD. */
+let enterpriseMenu = async (player) => {};
+export function setEnterpriseOpener(fn) { enterpriseMenu = fn; }
+
+async function enterprise(player) {
+  await enterpriseMenu(player);
+  return () => home(player);
 }
 
 /** Hook set by main.js so the phone can open the Craftnet browser without an import cycle. */

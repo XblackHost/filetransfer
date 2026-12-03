@@ -1,0 +1,532 @@
+// Author: HumanlyInfinite
+// The Telecom Craft Menu: onboarding (name your enterprise, the guided first setup) and the
+// management screens (dashboard, licences, promotions, store, towers, racks, power, ledger).
+// The same screens run on the menu item (vanilla forms with icons), the Brick/Flip Phone
+// (LCD skin) and the Smartphone, through a tiny renderer interface.
+import { system, ItemStack, GameMode } from "@minecraft/server";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { TYCOON, SERVICES, PROMOTIONS, STORE, TOWERS, RACK, FEEDBACK_LINKS as FEEDBACK } from "../config.js";
+import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
+import { parseKey, fmtTE } from "../lib/util.js";
+import { icon, iconFor } from "../lib/icons.js";
+import { live, rackLoad } from "../net/sim.js";
+import { isTowerKind, TOWER_BY_KIND, RACK_PARTS, NICE_NAME, KIND_BLOCK } from "../net/defs.js";
+import { showForm, screen } from "../phone/ui.js";
+import { balance, fmtCr } from "../craftnet/economy.js";
+import {
+  enterpriseOf, allEnterprises, totalCustomers, checkName, foundEnterprise, renameEnterprise, setupSteps, completeSetup,
+  buyLicence, activateService, deactivateService, startPromotion, activePromo, promoHoursLeft, hardwareOf, serviceHardwareOk,
+  entPay, GEN_NAME, SERVICE_BY_ID,
+} from "./enterprise.js";
+
+const MENU_ITEM = "tc:telecom_menu";
+
+// ---------------------------------------------------------------------------
+// Renderers
+// ---------------------------------------------------------------------------
+
+/**
+ * @typedef {{label:string, icon?:string}} Row
+ * @typedef {{list:(player:any, s:{title:string, body?:string, items:(string|Row)[]})=>Promise<number|null>}} Renderer
+ *   list returns the row index, -1 for Back, null when closed.
+ */
+
+/** @type {Renderer} vanilla form with icons (the Telecom Craft Menu item) */
+const MENU = {
+  async list(player, s) {
+    const form = new ActionFormData().title(`§l${s.title}`).body(s.body ?? "");
+    const rows = s.items.map((it) => (typeof it === "string" ? { label: it } : it));
+    for (const r of rows) {
+      const ic = r.icon ? icon(r.icon) : iconFor(r.label);
+      if (ic) form.button(r.label, ic); else form.button(r.label);
+    }
+    form.button("§lBack", icon("back"));
+    const res = await showForm(player, form);
+    if (!res || res.canceled || res.selection === undefined) return null;
+    if (res.selection >= rows.length) return -1;
+    return res.selection;
+  },
+};
+
+/** @type {Renderer} Brick / Flip Phone LCD */
+const BRICK = {
+  async list(player, s) {
+    const rows = s.items.map((it) => (typeof it === "string" ? it : it.label).replace(/§./g, ""));
+    const r = await screen(player, { title: s.title.slice(0, 18), body: (s.body ?? "").replace(/§./g, ""), green: "Select", red: "Back", items: rows });
+    if (r.type === "close") return null;
+    if (r.type === "red") return -1;
+    if (r.type === "item") return r.index;
+    return -1;
+  },
+};
+
+/** Set by the smartphone module so the same screens can render in its UI. */
+let SMART = MENU;
+export function setSmartRenderer(r) { SMART = r; }
+
+export const RENDERERS = { menu: MENU, brick: BRICK, smart: () => SMART };
+
+function pick(kind) {
+  if (kind === "brick") return BRICK;
+  if (kind === "smart") return SMART;
+  return MENU;
+}
+
+async function ask(player, title, label, placeholder, def = "") {
+  const f = new ModalFormData().title(title).textField(label, placeholder, { defaultValue: def });
+  const res = await showForm(player, f);
+  if (!res || res.canceled || !res.formValues) return undefined;
+  return String(res.formValues[0] ?? "");
+}
+
+// ---------------------------------------------------------------------------
+// Entry
+// ---------------------------------------------------------------------------
+
+const open = new Set();
+
+/**
+ * Opens the Telecom Craft Menu.
+ * @param {import("@minecraft/server").Player} player
+ * @param {"menu"|"brick"|"smart"} [via]
+ */
+export async function openTelecomMenu(player, via = "menu") {
+  if (open.has(player.id)) return;
+  open.add(player.id);
+  const ui = pick(via);
+  try {
+    let next = () => entry(player, ui);
+    for (let i = 0; i < 200 && next && player.isValid; i++) next = await next();
+  } catch (e) {
+    console.warn(`[Telecom Craft] menu error: ${e}`);
+    try { player.sendMessage(`§c[Telecom Craft Menu] Something went wrong: ${String(e).slice(0, 120)}`); } catch {}
+  } finally {
+    open.delete(player.id);
+  }
+}
+
+function entry(player, ui) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return welcome(player, ui);
+  if (ent.stage === "setup") return setup(player, ui);
+  return dashboard(player, ui);
+}
+
+// ---------------------------------------------------------------------------
+// Onboarding
+// ---------------------------------------------------------------------------
+
+async function welcome(player, ui) {
+  const body = [
+    "§lWelcome to TelecomCraft by HumanlyInfinite!§r",
+    "",
+    "You have been invited to build and run your own telecom enterprise: towers, server racks, power, phones and the internet.",
+    "",
+    "§eA fair warning:§r this add-on is complex. It needs real-world problem solving and strong communication. If you enjoy working things out (and talking with your friends), you will pick it up quickly.",
+    "",
+    "Name your enterprise to start. You get a Tier I Mast and plenty of cable, and this menu walks you through your first setup.",
+  ].join("\n");
+  const r = await ui.list(player, { title: "Telecom Craft", body, items: [
+    { label: "§lStart my enterprise", icon: "enterprise" }, { label: "How the business works", icon: "guide" },
+  ] });
+  if (r === null || r === -1) return null;
+  if (r === 1) return () => howItWorks(player, ui, () => welcome(player, ui));
+  return () => nameIt(player, ui);
+}
+
+async function nameIt(player, ui, err = "") {
+  const name = await ask(player, "Name your enterprise", `${err ? `§c${err}§r\n` : ""}Your enterprise's name (shown on the Enterprises list):`, "e.g. Blocky Telecom");
+  if (name === undefined) return () => welcome(player, ui);
+  const bad = checkName(name, player.id);
+  if (bad) return () => nameIt(player, ui, bad);
+  foundEnterprise(player, name);
+  giveStarterKit(player);
+  player.sendMessage(`§6[Telecom Craft]§r §a${name.trim()}§r is now open for setup! Check the starter kit in your inventory, then follow the steps in the Telecom Craft Menu.`);
+  try { player.playSound("random.levelup", { volume: 0.8 }); } catch {}
+  return () => setup(player, ui);
+}
+
+/** Tier I Mast, generous cable, a generator with fuel and a modem. */
+function giveStarterKit(player) {
+  give(player, "tc:mast_base", 1);
+  give(player, "tc:copper_line", 64);
+  give(player, "tc:copper_line", 64);
+  give(player, "tc:power_cable", 64);
+  give(player, "tc:power_cable", 64);
+  give(player, "tc:coal_generator", 1);
+  give(player, "minecraft:coal", 32);
+  give(player, "tc:modem", 1);
+}
+
+export function give(player, id, count) {
+  try {
+    const inv = /** @type {any} */ (player.getComponent("minecraft:inventory")).container;
+    let left = count;
+    const max = new ItemStack(id, 1).maxAmount;
+    while (left > 0) {
+      const n = Math.min(left, max);
+      const rest = inv.addItem(new ItemStack(id, n));
+      if (rest) player.dimension.spawnItem(rest, player.location);
+      left -= n;
+    }
+  } catch (e) {
+    console.warn(`[Telecom Craft] could not give ${id}: ${e}`);
+  }
+}
+
+async function setup(player, ui) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const steps = setupSteps(player.id);
+  const next = steps.find((s) => !s.done);
+  const body = [
+    `§l${ent.name}§r — first setup`,
+    "",
+    ...steps.map((s) => `${s.done ? "§a[x]" : "§7[ ]"} ${s.label}§r`),
+    "",
+    next ? `§eNext:§r ${next.hint}` : "§aEverything is ready! Claim your reward to open for business.",
+    "",
+    "§7Recipes: Server Rack, Redstone CPU, RAM Stick and Storage Drive are in your recipe book.",
+  ].join("\n");
+  const items = [];
+  if (!next) items.push({ label: "§lOpen for business! (claim reward)", icon: "star" });
+  items.push({ label: "Check my progress", icon: "reload" }, { label: "Help with this step", icon: "guide" });
+  const r = await ui.list(player, { title: "First setup", body, items });
+  if (r === null || r === -1) return null;
+  const pickRow = items[r]?.label ?? "";
+  if (pickRow.includes("Open for business")) {
+    if (completeSetup(ent, player)) {
+      give(player, "tc:brick_phone", 1);
+      player.sendMessage(`§6[${ent.name}]§r §aOpen for business!§r You received a §eBrick Phone§r (manage your enterprise from its Enterprise menu) and §6${fmtCr(TYCOON.startCash)}§r startup capital. Customers will start signing up near your tower.`);
+      return () => dashboard(player, ui);
+    }
+    return () => setup(player, ui);
+  }
+  if (pickRow.includes("Help")) return () => stepHelp(player, ui, next);
+  return () => setup(player, ui);
+}
+
+async function stepHelp(player, ui, step) {
+  const text = step
+    ? `${step.label}\n\n${step.hint}\n\nUse the Line Tester on any Telecom Craft block to see exactly what is missing. The status lamp is red when something is not connected, yellow when it is not quite right, and green when it works.`
+    : "All steps are done.";
+  await ui.list(player, { title: "Help", body: text, items: [] });
+  return () => setup(player, ui);
+}
+
+async function howItWorks(player, ui, back) {
+  const body = [
+    "§lHow the business works§r",
+    "",
+    "• Customers sign up near your towers that are ON AIR. Each tower brings a market; towers that overlap share one.",
+    "• Every customer uses your network. If the load goes over your towers' capacity, the network is overloaded and customers leave.",
+    "• Customers buy bundles (talk, data) every few seconds while you are online: that is your income.",
+    "• Licence services (music, games, video, store, cloud) to attract more customers and sell more. They have a daily fee and add load. Switching one off makes half of its customers leave.",
+    `• Place ${TYCOON.unlockCount} towers of a generation to unlock the next (2G -> 3G -> 4G -> 5G). Kits are sold in the Store.`,
+    "• Promotions cost money now for faster growth.",
+    "• Towers cost maintenance every day. At 4G you can buy power from the Electricity Grid.",
+  ].join("\n");
+  await ui.list(player, { title: "How it works", body, items: [] });
+  return back;
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard
+// ---------------------------------------------------------------------------
+
+function loadBar(load, cap) {
+  const pct = cap > 0 ? load / cap : load > 0 ? 9 : 0;
+  const col = pct > 1 ? "§c" : pct > 0.8 ? "§e" : "§a";
+  return `${col}${Math.round(pct * 100)}%§r`;
+}
+
+async function dashboard(player, ui) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const s = ent.stats;
+  const C = Math.round(totalCustomers(ent));
+  const pr = activePromo(ent);
+  const body = [
+    `§l${ent.name}§r   §7${GEN_NAME[ent.gen]} unlocked`,
+    `§fBank: §6${fmtCr(balance(player.id))}§r   §fCustomers: §b${C}§7 / market ${Math.round(s.market)}`,
+    `§fNetwork load: ${loadBar(s.load, s.cap)} §7(${Math.round(s.load)} / ${s.cap})   §fTowers on air: §a${s.onAir}§7/${s.towers}`,
+    `§fToday: §a+${fmtCr(ent.today.income)} §c-${fmtCr(ent.today.expense)}§r   §7${ent.today.sales} sales`,
+    pr ? `§dPromotion: ${pr.name} (${Math.round(promoHoursLeft(ent))} h left)` : "§7No promotion running.",
+    s.onAir === 0 ? "§cNo tower is on air: customers can't use your network!" : s.q < 0.8 ? "§cOverloaded! Add towers or upgrade them." : "",
+  ].filter(Boolean).join("\n");
+  const items = [
+    { label: "Customers & network", icon: "people" },
+    { label: "Service licences", icon: "license" },
+    { label: "Promotions", icon: "promo" },
+    { label: "Telecom Store (kits)", icon: "store" },
+    { label: "My towers", icon: "tower" },
+    { label: "My server racks", icon: "rack" },
+    { label: "Power", icon: "power" },
+    { label: "Ledger", icon: "report" },
+    { label: "Enterprises list", icon: "list" },
+    { label: "Settings & help", icon: "settings" },
+  ];
+  const r = await ui.list(player, { title: ent.name.slice(0, 24), body, items });
+  if (r === null || r === -1) return null;
+  const back = () => dashboard(player, ui);
+  return [
+    () => customers(player, ui, back), () => licences(player, ui, back), () => promotions(player, ui, back), () => store(player, ui, back),
+    () => towers(player, ui, back), () => racks(player, ui, back), () => power(player, ui, back), () => ledger(player, ui, back),
+    () => leaderboard(player, ui, back), () => settings(player, ui, back),
+  ][r] ?? back;
+}
+
+async function customers(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const s = ent.stats;
+  const rows = Object.entries(ent.cust).filter(([, v]) => v >= 0.5)
+    .map(([k, v]) => `  ${k === "base" ? "Coverage (calls, texts, data)" : SERVICE_BY_ID[k]?.name ?? k}: ${Math.round(v)}`);
+  const body = [
+    `§lCustomers: ${Math.round(totalCustomers(ent))}§r (peak ${ent.peak})`,
+    ...rows,
+    `  Upset (spend less): ${Math.round(ent.unhappy)}`,
+    "",
+    `Market: ${Math.round(s.market)} customers could join right now.`,
+    `Capacity: ${s.cap} load units from ${s.onAir} tower(s) on air (best: ${GEN_NAME[s.bestGen]}).`,
+    `Load: ${Math.round(s.load)} (${loadBar(s.load, s.cap)})  Service quality: ${Math.round(s.q * 100)}%`,
+    "",
+    "§7More towers = bigger market and more capacity. Towers too close together share a market.",
+    "§7Services add load. A service on a slower generation than it needs strains the network.",
+  ].join("\n");
+  await ui.list(player, { title: "Customers", body, items: [] });
+  return back;
+}
+
+// ---------------------------------------------------------------------------
+// Licences
+// ---------------------------------------------------------------------------
+
+async function licences(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const hw = hardwareOf(player.id);
+  const items = SERVICES.map((svc) => {
+    const l = ent.lic[svc.id];
+    const state = !l ? `buy ${fmtCr(svc.price)}` : l.active ? "§aON" : "§7off";
+    return { label: `${svc.name} [${state}§r]`, icon: "license" };
+  });
+  const body = `Licences cost once; active services also cost a daily fee.\nYour online racks: ${hw.storage} Storage Drive(s), ${hw.gpu} GPU(s).\nBank: ${fmtCr(balance(player.id))}`;
+  const r = await ui.list(player, { title: "Licences", body, items });
+  if (r === null) return null;
+  if (r === -1) return back;
+  return () => licence(player, ui, SERVICES[r], () => licences(player, ui, back));
+}
+
+async function licence(player, ui, svc, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const l = ent.lic[svc.id];
+  const hw = hardwareOf(player.id);
+  const need = /** @type {{storage?:number, gpu?:number}} */ (svc.needs ?? {});
+  const body = [
+    `§l${svc.name}§r`,
+    svc.desc,
+    "",
+    `Licence: ${fmtCr(svc.price)} once   Daily fee: ${fmtCr(svc.fee)}`,
+    `Works best on: ${GEN_NAME[svc.minGen]}+   Extra load: ${svc.load} per customer`,
+    need.storage || need.gpu ? `Needs in online racks: ${[need.storage ? `${need.storage} drive(s)` : "", need.gpu ? `${need.gpu} GPU(s)` : ""].filter(Boolean).join(", ")} ${serviceHardwareOk(svc, hw) ? "§a(ok)" : "§c(missing)"}§r` : "",
+    `Customers it brought: ${Math.round(ent.cust[svc.id] ?? 0)}`,
+    "",
+    l?.active ? "§eSwitching it off makes half of its customers leave; the rest spend less for a few days." : "",
+  ].filter((x) => x !== "").join("\n");
+  const items = [];
+  if (!l) items.push({ label: `§lBuy licence (${fmtCr(svc.price)})`, icon: "store" });
+  else if (l.active) items.push({ label: "§lSwitch OFF", icon: "close" });
+  else items.push({ label: `§lSwitch ON (today's fee ${fmtCr(svc.fee)})`, icon: "ok" });
+  const r = await ui.list(player, { title: svc.name.slice(0, 24), body, items });
+  if (r === null) return null;
+  if (r === -1) return back;
+  let err;
+  if (!l) err = buyLicence(ent, svc.id);
+  else if (l.active) {
+    const lost = deactivateService(ent, svc.id);
+    player.sendMessage(`§e[${ent.name}] ${svc.name} switched off. ${lost} customers left.`);
+  } else err = activateService(ent, svc.id);
+  if (err) player.sendMessage(`§c[${ent.name}] ${err}`);
+  else try { player.playSound("random.orb", { volume: 0.7 }); } catch {}
+  return () => licence(player, ui, svc, back);
+}
+
+// ---------------------------------------------------------------------------
+// Promotions
+// ---------------------------------------------------------------------------
+
+async function promotions(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const now = activePromo(ent);
+  const body = now
+    ? `§dRunning: ${now.name}§r (${Math.round(promoHoursLeft(ent))} in-game hours left).\nOnly one promotion can run at a time.`
+    : `Promotions cost Credits now and bring customers faster.\nBank: ${fmtCr(balance(player.id))}`;
+  const items = PROMOTIONS.map((p) => ({ label: `${p.name} ${fmtCr(p.price)}${(p.minGen ?? 1) > ent.gen ? ` [${GEN_NAME[p.minGen]}]` : ""}\n${p.desc}`, icon: "promo" }));
+  const r = await ui.list(player, { title: "Promotions", body, items });
+  if (r === null) return null;
+  if (r === -1) return back;
+  const err = startPromotion(ent, PROMOTIONS[r].id);
+  if (err) player.sendMessage(`§c[${ent.name}] ${err}`);
+  else player.sendMessage(`§d[${ent.name}] ${PROMOTIONS[r].name} started! ${PROMOTIONS[r].desc}.`);
+  return () => promotions(player, ui, back);
+}
+
+// ---------------------------------------------------------------------------
+// Store
+// ---------------------------------------------------------------------------
+
+async function store(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const items = STORE.map((it) => {
+    const locked = it.gen > ent.gen;
+    return { label: `${it.name}\n${locked ? `§cLocked: unlock ${GEN_NAME[it.gen]}` : `§2${fmtCr(it.price)}`}`, icon: locked ? "close" : "store" };
+  });
+  const body = `Kits are delivered straight to your inventory.\nBank: ${fmtCr(balance(player.id))}   Unlocked: ${GEN_NAME[ent.gen]}\n${ent.gen < 4 ? `Next unlock: place ${TYCOON.unlockCount} ${GEN_NAME[ent.gen]} towers (${ent.placed[ent.gen] ?? 0}/${TYCOON.unlockCount}).` : "Every generation is unlocked."}`;
+  const r = await ui.list(player, { title: "Telecom Store", body, items });
+  if (r === null) return null;
+  if (r === -1) return back;
+  const it = STORE[r];
+  if (it.gen > ent.gen) player.sendMessage(`§c[${ent.name}] ${it.name} unlocks at ${GEN_NAME[it.gen]}.`);
+  else if (!entPay(ent, -it.price, `Store: ${it.name}`)) player.sendMessage(`§c[${ent.name}] You need ${fmtCr(it.price)}.`);
+  else {
+    give(player, it.id, it.count);
+    try { player.playSound("random.pop", { volume: 0.8 }); } catch {}
+    player.onScreenDisplay.setActionBar(`§aBought ${it.name}`);
+  }
+  return () => store(player, ui, back);
+}
+
+// ---------------------------------------------------------------------------
+// Towers, racks, power
+// ---------------------------------------------------------------------------
+
+function mine(playerId, pred) {
+  return Object.entries(db.nodes).filter(([, n]) => n.owner === playerId && pred(n));
+}
+
+function where(player, k) {
+  const p = parseKey(k);
+  const d = p.dim === player.dimension.id ? `${Math.round(Math.hypot(p.x - player.location.x, p.z - player.location.z))}m away` : p.dim.replace("minecraft:", "");
+  return `${p.x}, ${p.y}, ${p.z} (${d})`;
+}
+
+async function towers(player, ui, back) {
+  const list = mine(player.id, (n) => isTowerKind(n.k));
+  const lines = list.map(([k, n]) => {
+    const t = TOWER_BY_KIND[n.k];
+    const st = live.towerStatus.get(k);
+    const status = n.outage ? "§cOUTAGE" : st?.online ? "§aON AIR" : st ? (st.complete ? "§eoff air" : "§enot raised") : "§7unloaded";
+    return `${t.gen} ${t.name} ${status}§r @ ${where(player, k)}, ${live.towerUsers.get(k) ?? 0} phone(s)`;
+  });
+  const body = (lines.length ? lines.join("\n") : "You don't own any towers yet.") +
+    `\n\n§7Upgrade: use a 3G/4G/5G Upgrade Kit on a tower base. 4G and 5G need fiber from an OLT.`;
+  await ui.list(player, { title: "My towers", body, items: [] });
+  return back;
+}
+
+async function racks(player, ui, back) {
+  const list = mine(player.id, (n) => n.k === "server_rack");
+  const lines = list.map(([k, n]) => {
+    const on = live.rackOnline.get(k);
+    const used = RACK_PARTS.map((rp) => `${rp.label.split(" ")[0]} ${n[rp.field] ?? 0}/${RACK[rp.max]}`).join(", ");
+    return `${on ? "§aONLINE" : n.overheated ? "§cHOT" : "§7offline"}§r @ ${where(player, k)}  heat ${Math.round(n.heat ?? 0)}%\n  ${used}`;
+  });
+  const body = lines.length ? lines.join("\n") : "You don't own any server racks yet.";
+  await ui.list(player, { title: "My racks", body: body + "\n\n§7Use a rack to see every slot and install or remove parts.", items: [] });
+  return back;
+}
+
+async function power(player, ui, back) {
+  const kinds = new Set(["coal_generator", "solar_panel", "battery_bank", "wind_turbine", "hydro_turbine", "grid_connection"]);
+  const list = mine(player.id, (n) => kinds.has(n.k));
+  const lines = list.map(([k, n]) => {
+    const name = NICE_NAME[KIND_BLOCK[n.k]] ?? n.k;
+    let st = "";
+    if (n.k === "coal_generator") st = live.burning.get(k) ? `§aburning§r, fuel ${Math.round(n.fuel ?? 0)}` : `§7idle§r, fuel ${Math.round(n.fuel ?? 0)}`;
+    else if (n.k === "grid_connection") st = live.gridDraw.has(k) ? `§abuying ${fmtTE(live.gridDraw.get(k) ?? 0)} TE/t` : "§7idle";
+    else if (n.k === "battery_bank") st = `${Math.round(n.stored ?? 0)} TE stored`;
+    else if (n.k === "solar_panel") st = `${Math.round((live.solarNow.get(k) ?? 0) * 100)}% sun`;
+    else st = `${fmtTE(live.greenNow.get(k) ?? 0)} TE/t`;
+    return `${name}: ${st} @ ${where(player, k)}`;
+  });
+  const ent = enterpriseOf(player.id);
+  const gridNote = ent && ent.gen >= TYCOON.gridUnlockGen
+    ? `§aElectricity Grid unlocked:§r buy a Grid Connection in the Store. Power costs ${TYCOON.gridPricePerTE * 24000} cr per TE/t per day.`
+    : `§7The Electricity Grid unlocks at ${GEN_NAME[TYCOON.gridUnlockGen]}.`;
+  const body = (lines.length ? lines.join("\n") : "No power sources registered to you yet (new ones are tracked when you place them).") + `\n\n${gridNote}`;
+  await ui.list(player, { title: "Power", body, items: [] });
+  return back;
+}
+
+async function ledger(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const y = ent.yesterday;
+  const body = [
+    y ? `Yesterday (day ${y.day}): +${fmtCr(y.income)} / -${fmtCr(y.expense)}, ${y.sales} sales` : "",
+    `Today: +${fmtCr(ent.today.income)} / -${fmtCr(ent.today.expense)}, ${ent.today.sales} sales`,
+    "",
+    ...ent.ledger.slice(0, 18).map((e) => `${e.d > 0 ? "§a+" : e.d < 0 ? "§c" : "§7"}${e.d !== 0 ? fmtCr(e.d) : "•"}§r ${e.what} §8${e.t}`),
+  ].filter((x) => x !== "").join("\n");
+  await ui.list(player, { title: "Ledger", body, items: [] });
+  return back;
+}
+
+async function leaderboard(player, ui, back) {
+  const list = allEnterprises().sort((a, b) => totalCustomers(b) - totalCustomers(a));
+  const body = list.length
+    ? list.map((e, i) => `${i + 1}. §l${e.name}§r (${e.ownerName}) — ${Math.round(totalCustomers(e))} customers, ${GEN_NAME[e.gen]}${e.stage !== "running" ? " §7(setting up)" : ""}`).join("\n")
+    : "No enterprises yet.";
+  await ui.list(player, { title: "Enterprises", body, items: [] });
+  return back;
+}
+
+async function settings(player, ui, back) {
+  const ent = enterpriseOf(player.id);
+  if (!ent) return null;
+  const r = await ui.list(player, { title: "Settings & help", body: `${ent.name}, founded on day ${ent.founded}.\n\nFeedback: ${FEEDBACK.email} • ${FEEDBACK.discord}`, items: [
+    { label: "Rename enterprise", icon: "settings" }, { label: "How the business works", icon: "guide" },
+  ] });
+  if (r === null) return null;
+  if (r === -1) return back;
+  if (r === 1) return () => howItWorks(player, ui, () => settings(player, ui, back));
+  if (ui === BRICK) {
+    player.sendMessage("§7Rename your enterprise from the Telecom Craft Menu item.");
+    return () => settings(player, ui, back);
+  }
+  const name = await ask(player, "Rename enterprise", "New name:", ent.name, ent.name);
+  if (name !== undefined) {
+    const bad = checkName(name, player.id);
+    if (bad) player.sendMessage(`§c${bad}`);
+    else renameEnterprise(ent, name);
+  }
+  return () => settings(player, ui, back);
+}
+
+// ---------------------------------------------------------------------------
+// The menu item for new players (hotbar slot 2)
+// ---------------------------------------------------------------------------
+
+/** Gives the Telecom Craft Menu once per player, in the second hotbar slot. */
+export function giveMenuOnce(player) {
+  if (getPlayerJSON(player, "menuGiven", false)) return;
+  setPlayerJSON(player, "menuGiven", true);
+  try {
+    const inv = /** @type {any} */ (player.getComponent("minecraft:inventory")).container;
+    const old = inv.getItem(1);
+    inv.setItem(1, new ItemStack(MENU_ITEM, 1));
+    if (old) {
+      const rest = inv.addItem(old);
+      if (rest) player.dimension.spawnItem(rest, player.location);
+    }
+    player.sendMessage("§6[Telecom Craft]§r The §eTelecom Craft Menu§r is in your second hotbar slot. Use it to start your telecom enterprise (optional).");
+  } catch (e) {
+    console.warn(`[Telecom Craft] could not give the menu: ${e}`);
+  }
+}
+
+export { MENU_ITEM, GameMode, system, markDirty };

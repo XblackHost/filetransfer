@@ -25,6 +25,7 @@ const DEFAULTS = {
   transformer: () => ({}),
   breaker: () => ({ closed: true, tripped: false }),
   air_conditioner: () => ({}),
+  grid_connection: () => ({}),
   wind_turbine: () => ({ built: false }),
   utility_pole: () => ({ built: false }),
 };

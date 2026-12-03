@@ -49,6 +49,27 @@
     },
     "tc_water_cooling_kit": {
       "textures": "textures/items/tc/water_cooling_kit"
+    },
+    "tc_headphones_basic": {
+      "textures": "textures/items/tc/headphones_basic"
+    },
+    "tc_headphones_studio": {
+      "textures": "textures/items/tc/headphones_studio"
+    },
+    "tc_headphones_pro": {
+      "textures": "textures/items/tc/headphones_pro"
+    },
+    "tc_telecom_menu": {
+      "textures": "textures/items/tc/telecom_menu"
+    },
+    "tc_upgrade_kit_3g": {
+      "textures": "textures/items/tc/upgrade_kit_3g"
+    },
+    "tc_upgrade_kit_4g": {
+      "textures": "textures/items/tc/upgrade_kit_4g"
+    },
+    "tc_upgrade_kit_5g": {
+      "textures": "textures/items/tc/upgrade_kit_5g"
     }
   }
 }

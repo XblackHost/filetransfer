@@ -1,0 +1,25 @@
+{
+  "ui_defs": [
+    "ui/amp_phone_apps.json",
+    "ui/hud_screen.json",
+    "ui/calculator_app.json",
+    "ui/camera_application.json",
+    "ui/mines_game.json",
+    "ui/new_application.json",
+    "ui/other_apps/music_app.json",
+    "ui/other_apps/shop/items_get_data.json",
+    "ui/other_apps/shop/search_shop_system.json",
+    "ui/other_apps/shop/shop_app_code.json",
+    "ui/other_apps/shop/shop_purchase_store.json",
+    "ui/other_apps/bank_app.json",
+    "ui/other_apps/new_from.json",
+    "ui/other_apps/send_money_bank.json",
+    "ui/profile_view.json",
+    "ui/websites_opened.json",
+    "ui/web_edge.json",
+    "ui/websites_opened1.json",
+    "ui/theme_application.json",
+    "ui/server_form.json",
+    "ui/cutsom_froms/custom_forms_12.json"
+  ]
+}

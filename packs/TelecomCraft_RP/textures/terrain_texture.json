@@ -153,6 +153,9 @@
     },
     "tc_air_conditioner": {
       "textures": "textures/blocks/tc/tc_air_conditioner"
+    },
+    "tc_grid_connection": {
+      "textures": "textures/blocks/tc/tc_grid_connection"
     }
   }
 }

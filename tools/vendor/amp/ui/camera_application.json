@@ -1,0 +1,311 @@
+{
+  "namespace": "camera_application",
+  "camera_app_installation": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "orientation": "vertical",
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "phone_version": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "controls": [
+            {
+              "main_camera_screen": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "main_buttons_bottom": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        15,
+                        122
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "click_photos@server_form.back_button": {
+                            "collection_index": 3,
+                            "size": [
+                              20,
+                              20
+                            ],
+                            "$default_button_texture": "textures/phone/camera_app/photos",
+                            "$hover_button_texture": "textures/phone/camera_app/photos",
+                            "$pressed_button_texture": "textures/phone/camera_app/photos"
+                          }
+                        },
+                        {
+                          "gap_photosh": {
+                            "type": "panel",
+                            "size": [
+                              20,
+                              20
+                            ]
+                          }
+                        },
+                        {
+                          "view_photos@server_form.back_button": {
+                            "collection_index": 1,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "offset": [
+                              10,
+                              0
+                            ],
+                            "$default_button_texture": "textures/phone/camera_app/click_camera",
+                            "$hover_button_texture": "textures/phone/camera_app/click_camera",
+                            "$pressed_button_texture": "textures/phone/camera_app/click_camera_hover"
+                          }
+                        },
+                        {
+                          "gap_photosk": {
+                            "type": "panel",
+                            "size": [
+                              20,
+                              20
+                            ]
+                          }
+                        },
+                        {
+                          "switcher_model@server_form.back_button": {
+                            "collection_index": 2,
+                            "size": [
+                              20,
+                              20
+                            ],
+                            "$default_button_texture": "textures/phone/camera_app/swap_camera",
+                            "$hover_button_texture": "textures/phone/camera_app/swap_camera",
+                            "$pressed_button_texture": "textures/phone/camera_app/swap_camera"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "smart_back_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "back_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        152
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "back_button@server_form.back_button": {
+                            "collection_index": 0,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "camera_app_photos": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "orientation": "vertical",
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "phone_version": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "controls": [
+            {
+              "main_screen_items": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "Image_adding": {
+                      "type": "image",
+                      "size": [
+                        50,
+                        50
+                      ],
+                      "offset": [
+                        0,
+                        -30
+                      ],
+                      "layer": 10,
+                      "texture": "textures/phone/camera_app/photos"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "main_txt_items": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "offset": [
+                  28,
+                  20
+                ],
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "body_adding": {
+                      "type": "label",
+                      "size": [
+                        120,
+                        50
+                      ],
+                      "text": "Image Save in"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "main_txt2_items": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "offset": [
+                  20,
+                  30
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "body_adding": {
+                      "type": "label",
+                      "size": [
+                        120,
+                        50
+                      ],
+                      "text": "Minecraft Folder"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "smart_back_phone": {
+                "type": "panel",
+                "anchor_to": "center",
+                "anchor_from": "center",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "layer": 10,
+                "controls": [
+                  {
+                    "back_myphone": {
+                      "type": "stack_panel",
+                      "size": [
+                        "100%",
+                        "100%"
+                      ],
+                      "offset": [
+                        55,
+                        152
+                      ],
+                      "orientation": "horizontal",
+                      "collection_name": "form_buttons",
+                      "controls": [
+                        {
+                          "back_button@server_form.back_button": {
+                            "collection_index": 0,
+                            "size": [
+                              24,
+                              24
+                            ],
+                            "$default_button_texture": "textures/phone/button_background/back_button",
+                            "$hover_button_texture": "textures/phone/button_background/back_button",
+                            "$pressed_button_texture": "textures/phone/button_background/back_button_hover"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

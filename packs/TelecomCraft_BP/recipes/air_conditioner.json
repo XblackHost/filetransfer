@@ -20,7 +20,7 @@
         "item": "tc:cooling_fan"
       },
       "S": {
-        "item": "minecraft:snow_block"
+        "item": "minecraft:snow"
       },
       "P": {
         "item": "minecraft:piston"

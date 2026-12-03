@@ -1,0 +1,27 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tc:headphones_basic",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": "tc_headphones_basic",
+      "minecraft:display_name": {
+        "value": "item.tc.headphones_basic.name"
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:wearable": {
+        "slot": "slot.armor.head",
+        "protection": 0
+      },
+      "minecraft:tags": {
+        "tags": [
+          "tc:headphones"
+        ]
+      }
+    }
+  }
+}

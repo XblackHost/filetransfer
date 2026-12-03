@@ -3,6 +3,26 @@
     "ui/tc_brick.json",
     "ui/tc_pc.json",
     "ui/tc_smart.json",
-    "ui/server_form.json"
+    "ui/server_form.json",
+    "ui/amp/amp_phone_apps.json",
+    "ui/amp/calculator_app.json",
+    "ui/amp/camera_application.json",
+    "ui/amp/cutsom_froms/custom_forms_12.json",
+    "ui/amp/mines_game.json",
+    "ui/amp/new_application.json",
+    "ui/amp/other_apps/bank_app.json",
+    "ui/amp/other_apps/music_app.json",
+    "ui/amp/other_apps/new_from.json",
+    "ui/amp/other_apps/send_money_bank.json",
+    "ui/amp/other_apps/shop/items_get_data.json",
+    "ui/amp/other_apps/shop/search_shop_system.json",
+    "ui/amp/other_apps/shop/shop_app_code.json",
+    "ui/amp/other_apps/shop/shop_purchase_store.json",
+    "ui/amp/profile_view.json",
+    "ui/amp/theme_application.json",
+    "ui/amp/web_edge.json",
+    "ui/amp/websites_opened.json",
+    "ui/amp/websites_opened1.json",
+    "ui/hud_screen.json"
   ]
 }

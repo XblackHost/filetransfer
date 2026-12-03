@@ -1,0 +1,522 @@
+{
+  "namespace": "custom_by_agl",
+  "main_bkg": {
+    "type": "image",
+    "layer": 2,
+    "texture": "textures/phone/website/search_bkg",
+    "size": [
+      "100%",
+      "100%"
+    ]
+  },
+  "custom_form": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "controls": [
+      {
+        "custom_form@common_dialogs.main_panel_no_buttons": {
+          "$title_panel": "common_dialogs.standard_title_label",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            225,
+            200
+          ],
+          "$text_name": "#title_text",
+          "$title_text_binding_type": "none",
+          "$child_control": "server_form.custom_form_panel",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((#title_text = (#title_text - 'search_url')) and (#title_text = (#title_text - 'AMP_')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "custom_form1@common_dialogs.main_panel_no_buttons": {
+          "$title_panel": "none",
+          "$custom_background": "custom_by_agl.main_bkg",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            150,
+            200
+          ],
+          "$text_name": "",
+          "$title_text_binding_type": "none",
+          "$child_control": "custom_by_agl.custom_form_send_message",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#title_text = 'search_url')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "amp_modal_panel@common_dialogs.main_panel_no_buttons": {
+          "$title_panel": "none",
+          "$custom_background": "custom_by_agl.amp_modal_bkg",
+          "$title_size": [
+            "100% - 14px",
+            10
+          ],
+          "size": [
+            155,
+            200
+          ],
+          "$text_name": "",
+          "$title_text_binding_type": "none",
+          "$child_control": "custom_by_agl.amp_modal_body",
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_name": "#title_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#title_text = (#title_text - 'AMP_')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "generated_contents": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%c"
+    ],
+    "orientation": "vertical",
+    "factory": {
+      "name": "buttons",
+      "control_ids": {
+        "label": "@custom_by_agl.custom_label",
+        "toggle": "@server_form.custom_toggle",
+        "slider": "@custom_by_agl.custom_slider",
+        "step_slider": "@custom_by_agl.custom_step_slider",
+        "dropdown": "@server_form.custom_dropdown",
+        "input": "@custom_by_agl.custom_multiline_input"
+      }
+    },
+    "collection_name": "custom_form",
+    "bindings": [
+      {
+        "binding_name": "#custom_form_length",
+        "binding_name_override": "#collection_length"
+      }
+    ]
+  },
+  "custom_form_send_message": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "offset": [
+      12,
+      -8
+    ],
+    "orientation": "vertical",
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "controls": [
+      {
+        "generated_form@custom_by_agl.generated_contents": {}
+      },
+      {
+        "button_sumuit": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 10,
+          "controls": [
+            {
+              "submit_button@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.submit_custom_form",
+                "size": [
+                  22,
+                  22
+                ],
+                "offset": [
+                  33,
+                  -82
+                ],
+                "layer": 9,
+                "$default_button_texture": "textures/phone/website/search_button",
+                "$hover_button_texture": "textures/phone/website/search_button",
+                "$pressed_button_texture": "textures/phone/website/search_button",
+                "$default_hover_alpha": 1,
+                "$default_pressed_alpha": 0.8,
+                "$border_alpha": 0.0,
+                "$button_text": "",
+                "bindings": [
+                  {
+                    "binding_name": "#submit_button_visible",
+                    "binding_name_override": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "icon_search": {
+                "type": "image",
+                "size": [
+                  15,
+                  15
+                ],
+                "layer": 120,
+                "offset": [
+                  33,
+                  -82
+                ],
+                "texture": "textures/phone/button_background/search_icon"
+              }
+            },
+            {
+              "submit_button3@common_buttons.light_text_button": {
+                "$pressed_button_name": "button.submit_custom_form",
+                "size": [
+                  24,
+                  24
+                ],
+                "offset": [
+                  -12,
+                  62.5
+                ],
+                "layer": 9,
+                "$default_button_texture": "textures/phone/button_background/back_button",
+                "$hover_button_texture": "textures/phone/button_background/back_button",
+                "$pressed_button_texture": "textures/phone/button_background/back_button_hover",
+                "$default_hover_alpha": 1,
+                "$default_pressed_alpha": 0.8,
+                "$border_alpha": 0.0,
+                "$button_text": "",
+                "bindings": [
+                  {
+                    "binding_name": "#submit_button_visible",
+                    "binding_name_override": "#visible"
+                  }
+                ]
+              }
+            },
+            {
+              "icon_sear5ch": {
+                "type": "image",
+                "size": [
+                  15,
+                  15
+                ],
+                "layer": 120,
+                "offset": [
+                  -12,
+                  62.5
+                ],
+                "texture": "textures/phone/button_background/search_icon"
+              }
+            },
+            {
+              "ico6n_se4ar5ch": {
+                "type": "image",
+                "size": [
+                  60,
+                  60
+                ],
+                "layer": 120,
+                "offset": [
+                  -12,
+                  -20
+                ],
+                "texture": "textures/phone/button_background/logo_bar"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "custom_multiline_input@custom_by_agl.option_multiline_text_edit": {
+    "$option_label": "#custom_text",
+    "$option_place_holder_text": "#custom_placeholder_text",
+    "$text_edit_box_placeholder_content_binding_name": "$option_place_holder_text",
+    "$text_edit_box_placeholder_content_binding_type": "collection",
+    "$text_edit_box_grid_collection_name": "custom_form",
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "$max_text_edit_length": 367,
+    "size": [
+      90,
+      25
+    ],
+    "$text_edit_box_content_binding_type": "collection",
+    "$text_edit_box_content_binding_name": "#custom_input_text",
+    "$option_binding_name": "#custom_input_text",
+    "$text_box_enabled_binding_name": "#custom_input_enabled",
+    "$text_box_name": "custom_input",
+    "$label_bindings": [
+      {
+        "binding_name": "#custom_text",
+        "binding_type": "collection",
+        "binding_collection_name": "custom_form"
+      }
+    ]
+  },
+  "option_multiline_text_edit@settings_common.option_generic": {
+    "$option_place_holder_text|default": "",
+    "$max_text_edit_length|default": 30,
+    "controls": [
+      {
+        "dialog_bubble": {
+          "type": "image",
+          "texture": "textures/phone/button_background/google_bar",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 20,
+          "offset": [
+            -2,
+            15
+          ],
+          "controls": [
+            {
+              "dialog_panel": {
+                "type": "panel",
+                "size": [
+                  "100%",
+                  "100%"
+                ],
+                "$virtual_keyboard_buffer_control": "text_scroll",
+                "controls": [
+                  {
+                    "text_scroll@common.scrolling_panel": {
+                      "size": [
+                        "90%",
+                        "100%-15px"
+                      ],
+                      "$scrolling_content": "custom_by_agl.multiline_dialog_text_edit",
+                      "$scroll_box_visible_touch": false,
+                      "$show_background": false,
+                      "$scroll_bar_left_padding_size": [
+                        0,
+                        0
+                      ],
+                      "$scroll_bar_right_padding_size": [
+                        0,
+                        0
+                      ],
+                      "$scroll_size": [
+                        5,
+                        "100%"
+                      ],
+                      "$scroll_size_touch": "$scroll_size",
+                      "offset": [
+                        0,
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "multiline_dialog_text_edit@npc_interact.multiline_text_edit_control": {
+    "size": [
+      "100%",
+      "110%cm"
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "$hide_hyphen": true,
+    "$text_background_default": "common.empty_panel",
+    "$text_background_hover": "common.empty_panel",
+    "$text_box_text_color": "black",
+    "$color": "black",
+    "$disabled_alpha": 1,
+    "max_length": 16,
+    "constrain_to_rect": false,
+    "$text_alpha": 1,
+    "$locked_text_alpha": "$disabled_alpha",
+    "$locked_color": "$color",
+    "$text_edit_box_content_binding_name": "$option_binding_name",
+    "$text_edit_box_binding_collection_name": "$option_binding_name",
+    "$text_edit_box_binding_type": "global",
+    "$text_box_enabled_binding_name": "$option_enabled_binding_name",
+    "enabled": "$enabled",
+    "$place_holder_text": "$option_place_holder_text",
+    "$text_box_tts_header": "$option_label",
+    "$tts_override_control_value|default": " ",
+    "tts_override_control_value": "$tts_override_control_value",
+    "variables": [
+      {
+        "requires": "(not $option_enabled_binding_name or not $enabled)",
+        "$text_box_enabled_binding_name": "#not_data_bound",
+        "$text_edit_box_enabled_binding_type": "none"
+      }
+    ],
+    "bindings": [],
+    "locked_control": "background",
+    "default_control": "background",
+    "hover_control": "background",
+    "pressed_control": "background",
+    "text_control": "label",
+    "place_holder_control": "place_holder",
+    "controls": [
+      {
+        "label@common.text_edit_box_label": {
+          "layer": 1,
+          "size": [
+            "100%",
+            "default"
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "font_size": "normal",
+          "font_scale_factor": 0.8
+        }
+      },
+      {
+        "visibility_panel": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%c"
+          ],
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "controls": [
+            {
+              "place_holder@common.text_edit_box_place_holder_label": {
+                "layer": 1,
+                "size": [
+                  "100%",
+                  "default"
+                ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "font_size": "normal",
+                "font_scale_factor": 0.8,
+                "color": "grey"
+              }
+            }
+          ],
+          "bindings": [
+            {
+              "binding_type": "view",
+              "source_control_name": "label",
+              "source_property_name": "(#item_name = '')",
+              "target_property_name": "#visible",
+              "resolve_sibling_scope": true
+            }
+          ]
+        }
+      },
+      {
+        "background@common.empty_panel": {
+          "size": [
+            "100%",
+            "100%sm"
+          ]
+        }
+      }
+    ]
+  },
+  "amp_modal_bkg": {
+    "type": "image",
+    "layer": 2,
+    "texture": "textures/phone/frames/frame_dark",
+    "size": [
+      "100%",
+      "100%"
+    ]
+  },
+  "amp_modal_body": {
+    "type": "stack_panel",
+    "size": [
+      "100%",
+      "100% - 34px"
+    ],
+    "orientation": "vertical",
+    "layer": 10,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "controls": [
+      {
+        "modal_header": {
+          "type": "panel",
+          "size": [
+            "100%",
+            26
+          ],
+          "controls": [
+            {
+              "modal_title_label": {
+                "type": "label",
+                "size": [
+                  114,
+                  14
+                ],
+                "offset": [
+                  6,
+                  5
+                ],
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "font_type": "MinecraftTen",
+                "font_scale_factor": 0.78,
+                "color": "white",
+                "shadow": true,
+                "text": "#text",
+                "layer": 25,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#title_text - 'AMP_MODAL_')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "modal_inner@server_form.custom_form_panel": {
+          "size": [
+            "100%",
+            "100% - 26px"
+          ]
+        }
+      }
+    ]
+  }
+}

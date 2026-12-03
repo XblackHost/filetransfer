@@ -84,6 +84,23 @@ To give a script form a custom look, override `server_form.json` and branch on t
 - Show script errors to the player in alpha builds (a chat line from the catch block). Silent failures look like "the UI closed on me".
 - Overriding a vanilla form screen affects other add-ons' forms. Keep the vanilla branch identical to vanilla and tell the user about the conflict risk.
 
+### Merging another UI add-on into yours
+
+- When importing another add-on's form skins, keep its `server_form.json` as the base, append your own skin controls to `long_form.controls`, and AND the vanilla control's `#visible` condition with "not any of my prefixes". Strip `//` comments when re-writing its JSON (Bedrock tolerates them; Python's parser does not, use `json.loads(text, strict=False)` for raw control characters).
+- Overrides of vanilla screens (`hud_screen.json`, `server_form.json`) only work at the vanilla path (`ui/<name>.json`); put the imported custom screens in a subfolder and list every file in `_ui_defs.json`.
+- Form button icons: bind `#form_button_texture` to `#texture` and `#form_button_texture_file_system` to `#texture_file_system` inside the factory row, and hide the image with `(not ((#texture = '') or (#texture = 'loading')))`.
+- `@minecraft/server-ui` 2.x changed signatures: `textField(label, placeholder, { defaultValue })`, `toggle(label, { defaultValue })`, `slider(label, min, max, { valueStep, defaultValue })`. Old positional calls fail the type-check. `runCommandAsync` is gone; use `runCommand`.
+- Strip cheat features from imported content (free items via `give`, gamemode/weather switches, instant recharges) and route money/battery/network through your own systems with a small bridge module.
+- "Online" apps over a simulated network: check the connection before launching, charge plan data, delay by `size / speed`, roll a failure chance from the speed shortfall, and for random crashes schedule a timer that calls `uiManager.closeAllForms(player)` if the same app session is still open.
+
+## Tycoon / economy simulation that stays cheap and fair
+
+- Simulate aggregate counts (customers per source), not individual agents, on a slow interval (for example every 20 s), and cap every per-tick quantity (purchases, growth) so a huge network cannot spike CPU or income.
+- Turn random purchases into an expected value plus a fractional accumulator, so income is smooth and cannot be farmed by reloading.
+- Tie demand to real infrastructure (tower coverage, capacity per generation, service load multiplied by a "too old generation" strain) so upgrades are the only way to grow; overlap between towers counts only a share of extra market.
+- Charge recurring costs (daily licences, upkeep) once per in-game day with an "ensure day rolled" check before any payment, and make switching services off cost customers so toggling is never a loophole.
+- Run an owner's company only while they are online, so idle or AFK income is impossible.
+
 ## Machine feedback and feel (what players expect)
 
 - Every machine needs a visible state. A three-colour lamp (red = not connected or cannot run, yellow = connected but low voltage, running hot or incomplete, green = working) is cheap: put three small cubes in separate bones and drive `bone_visibility` from one block state (`tc:lamp`). Add a tool or UI that explains the exact reason for the colour.

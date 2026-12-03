@@ -38,6 +38,9 @@ export const CATALOG = {
     { id: "tc:smartphone", name: "Smartphone", count: 1, price: 300 },
     { id: "tc:laptop", name: "Laptop", count: 1, price: 260 },
     { id: "tc:sim_card", name: "SIM Card", count: 1, price: 20 },
+    { id: "tc:headphones_basic", name: "Foam Headphones (Tier 1)", count: 1, price: 150 },
+    { id: "tc:headphones_studio", name: "Studio Headphones (Tier 2)", count: 1, price: 650 },
+    { id: "tc:headphones_pro", name: "Pro ANC Headphones (Tier 3)", count: 1, price: 2200 },
   ],
   towers: [
     { id: "tc:mast_base", name: "Tier I Mast (2G)", count: 1, price: 150 },

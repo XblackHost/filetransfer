@@ -3,6 +3,7 @@ import { system } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { barsOf } from "./signal.js";
 import { getProfile, batteryIcon, batteryOf } from "./profile.js";
+import { iconFor } from "../lib/icons.js";
 
 // The Brick Phone / Flip Phone UI (RP ui/tc_brick.json) is picked by the form title.
 // Title format: "TCB:s<bars>b<battery><device>|<screen title>"  (TCK: = dial layout)
@@ -54,7 +55,11 @@ export async function screen(player, s) {
     form.button(HIDE + (s.green ?? "Select"));
     for (const k of KEYS) form.button(HIDE + k);
     if (layout !== "K") {
-      for (const it of s.items ?? []) form.button(it.replace(/§./g, ""));
+      for (const it of s.items ?? []) {
+        const label = it.replace(/§./g, "");
+        const ic = iconFor(label);
+        if (ic) form.button(label, ic); else form.button(label);
+      }
     }
     const res = await showForm(player, form);
     if (!res || res.canceled || res.selection === undefined) return { type: "close" };

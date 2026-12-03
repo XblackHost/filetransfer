@@ -3,6 +3,7 @@
 // RP ui/tc_pc.json), on a Smartphone (touch skin, RP ui/tc_smart.json) and, in text-only
 // WAP form, on a Brick or Flip Phone with 3G or better.
 import { system } from "@minecraft/server";
+import { icon, iconFor } from "../lib/icons.js";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { PAGE_MB, PAGE_KB, NETWORK_NAME, LAPTOP } from "../config.js";
 import { live, effectiveKbps, fmtKbps } from "../net/sim.js";
@@ -171,12 +172,16 @@ async function load(player, ctx, url, charge) {
 
 async function renderPc(player, ctx, url, page) {
   const form = new ActionFormData().title(`TCP:${page.title}`).body(page.body ?? "");
-  form.button(NAV + "Back");
-  form.button(NAV + "Home");
+  form.button(NAV + "Back", icon("back"));
+  form.button(NAV + "Home", icon("home"));
   form.button(URL_TAG + url);
   form.button(STS + statusBar(player, ctx));
   const links = page.links ?? [];
-  for (const l of links) form.button(l.label.replace(/§./g, ""));
+  for (const l of links) {
+    const label = l.label.replace(/§./g, "");
+    const ic = l.icon ? icon(l.icon) : iconFor(label) ?? (l.url ? iconFor(l.url.replace("craft://", "")) : undefined) ?? icon("web");
+    form.button(label, ic);
+  }
   const res = await showForm(player, form);
   if (!res || res.canceled || res.selection === undefined) return { type: "close" };
   if (res.selection === 0) return { type: "back" };
