@@ -3,7 +3,7 @@
 // Energy is measured in Telecom Energy (TE). Rates are TE per tick (TE/t);
 // the network is solved once per second, so 1 TE/t = 20 TE per solve.
 
-export const VERSION = "1.1.1";
+export const VERSION = "1.1.2";
 export const CODENAME = "Tycoon";
 export const NETWORK_NAME = "TeleCraft";
 

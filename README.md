@@ -1,4 +1,4 @@
-# Telecom Craft — 1.1.1 "Tycoon"
+# Telecom Craft — 1.1.2 "Tycoon"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -9,6 +9,10 @@ Targets **Minecraft Bedrock 1.26.60+** and uses only stable Script API modules
 experimental toggles.
 
 Author: **HumanlyInfinite**
+
+## What's new in 1.1.2
+
+The pack names in the game's pack list now show the version ("Telecom Craft [BP] 1.1.2 Tycoon"), so it is easy to see which copy a world uses.
 
 ## What's new in 1.1.1
 

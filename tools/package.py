@@ -62,6 +62,12 @@ def main():
     if bad:
         sys.exit(1)
     ver = json.load(open(os.path.join(ROOT, "packs", PACKS[0], "manifest.json")))["header"]["version"]
+    vtext = ".".join(map(str, ver))
+    for pack in PACKS:  # the version must be visible in the pack list, so players can tell which copy is active
+        hdr = json.load(open(os.path.join(ROOT, "packs", pack, "manifest.json"), encoding="utf-8"))["header"]
+        if hdr["version"] != ver or vtext not in hdr["name"]:
+            print(f"{pack}: header version/name must show {vtext} (name is {hdr['name']!r})")
+            sys.exit(1)
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
     phase = "Alpha_" if ver[0] == 0 else ""
     out = os.path.join(ROOT, "dist", f"TelecomCraft_{phase}{'.'.join(map(str, ver))}.mcaddon")
