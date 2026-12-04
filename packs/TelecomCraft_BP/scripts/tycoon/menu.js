@@ -14,7 +14,8 @@ import { live, rackLoad } from "../net/sim.js";
 import { isTowerKind, TOWER_BY_KIND, RACK_PARTS, NICE_NAME, KIND_BLOCK } from "../net/defs.js";
 import { showForm, screen } from "../phone/ui.js";
 import { Sessions } from "../lib/session.js";
-import { balance, fmtCr } from "../craftnet/economy.js";
+import { balance, fmtCr, pay } from "../craftnet/economy.js";
+import { CATALOG } from "../craftnet/market.js";
 import {
   enterpriseOf, allEnterprises, totalCustomers, checkName, foundEnterprise, renameEnterprise, setupSteps, completeSetup,
   buyLicence, activateService, deactivateService, startPromotion, activePromo, promoHoursLeft, hardwareOf, serviceHardwareOk,
@@ -140,8 +141,10 @@ async function welcome(player, ui) {
   const r = await ui.list(player, { title: "Telecom Craft", body: blocked ? `§c${blocked}§r\n\n${body}` : body, items: [
     { label: "§lStart my enterprise", icon: "enterprise" }, { label: "How the business works", icon: "guide" },
     { label: `Coming ${NEXT_UPDATE.date}`, icon: "star" }, { label: "Suggest features & help", icon: "mail" },
+    { label: "§2Parts Shop (every item)", icon: "store" },
   ] });
   if (r === null || r === -1) return null;
+  if (r === 4) return () => partsShop(player, ui, () => welcome(player, ui));
   if (r === 1) return () => howItWorks(player, ui, () => welcome(player, ui));
   if (r === 2) return () => whatsNext(player, ui, () => welcome(player, ui));
   if (r === 3) return () => suggest(player, ui, () => welcome(player, ui));
@@ -298,7 +301,8 @@ async function dashboard(player, ui) {
     { label: "§1Customers & network", icon: "people", sub: `${C} customers, ${Math.round(s.q * 100)}% quality` },
     { label: "§5Service licences", icon: "license", sub: `${Object.values(ent.lic).filter((l) => l.active).length} active` },
     { label: "§dPromotions", icon: "promo", sub: pr ? `${pr.name} running` : "grow faster" },
-    { label: "§2Telecom Store (kits)", icon: "store", sub: "towers, racks, power" },
+    { label: "§2Parts Shop (every item)", icon: "store", sub: "racks, GPUs, storage, cooling, phones, SIMs..." },
+    { label: "§2Telecom Store (kits)", icon: "store", sub: "tower kits and upgrade kits" },
     { label: "My towers", icon: "tower", sub: `${s.onAir}/${s.towers} on air` },
     { label: "My server racks", icon: "rack" },
     { label: "Power", icon: "power", sub: "generators and the grid" },
@@ -314,7 +318,8 @@ async function dashboard(player, ui) {
   if (r === null || r === -1) return null;
   const back = () => dashboard(player, ui);
   return [
-    () => customers(player, ui, back), () => licences(player, ui, back), () => promotions(player, ui, back), () => store(player, ui, back),
+    () => customers(player, ui, back), () => licences(player, ui, back), () => promotions(player, ui, back),
+    () => partsShop(player, ui, back), () => store(player, ui, back),
     () => towers(player, ui, back), () => racks(player, ui, back), () => power(player, ui, back), () => ledger(player, ui, back),
     () => bank(player, ui, back), () => leaderboard(player, ui, back), () => whatsNext(player, ui, back), () => suggest(player, ui, back),
     () => settings(player, ui, back),
@@ -456,6 +461,105 @@ async function store(player, ui, back) {
 }
 
 // ---------------------------------------------------------------------------
+// Parts Shop: every Telecom Craft item, delivered straight to the inventory. Works from the
+// menu item, the Brick/Flip Phone and the Smartphone, no Craftnet connection needed.
+// ---------------------------------------------------------------------------
+
+const SHOP_CATS = [
+  { id: "computing", name: "Computing & cooling", sub: "racks, CPUs, RAM, GPUs, storage, PSUs, chillers, PCs", icon: "rack" },
+  { id: "power", name: "Power", sub: "generators, solar, batteries, wind, hydro, poles, cable", icon: "power" },
+  { id: "network", name: "Networking", sub: "cables, modems, OLT/ONT, routers, Wi-Fi", icon: "tower" },
+  { id: "towers", name: "Towers & upgrade kits", sub: "2G-5G towers, upgrade kits, repair", icon: "tower" },
+  { id: "devices", name: "Phones, SIMs & devices", sub: "phones, SIM cards, laptop, headphones", icon: "people" },
+  { id: "extras", name: "Manuals & tools", sub: "manual, menu, line tester", icon: "guide" },
+  { id: "supplies", name: "Supplies", sub: "coal, copper, iron, redstone, glass", icon: "store" },
+];
+
+/** Items per shop category: the Craftnet Market catalogue plus the kits and tools it doesn't list. */
+function shopItems(cat, ent) {
+  /** @type {{id:string, name:string, count:number, price:number, gen?:number}[]} */
+  const list = [...(CATALOG[cat] ?? [])];
+  if (cat === "network") {
+    for (const it of STORE) if (it.id === "tc:fiber_cable" || it.id === "tc:power_cable" || it.id === "tc:copper_line") {
+      if (!list.some((x) => x.id === it.id && x.count === it.count)) list.push({ id: it.id, name: it.name, count: it.count, price: it.price });
+    }
+  }
+  if (cat === "towers") {
+    for (const it of STORE) if (it.id.startsWith("tc:upgrade_kit")) list.push({ id: it.id, name: it.name, count: 1, price: it.price, gen: it.gen });
+  }
+  if (cat === "extras") {
+    list.push({ id: "tc:telecom_manual", name: "Telecom Manual", count: 1, price: 10 });
+    list.push({ id: MENU_ITEM, name: "Telecom Craft Menu", count: 1, price: 5 });
+    list.push({ id: "tc:line_tester", name: "Line Tester", count: 1, price: 15 });
+    list.push({ id: "tc:repair_kit", name: "Repair Kit", count: 1, price: 35 });
+  }
+  return list.map((it) => ({ ...it, locked: !!(ent && it.gen && it.gen > ent.gen) }));
+}
+
+async function partsShop(player, ui, back) {
+  const items = SHOP_CATS.map((c) => ({ label: c.name, icon: c.icon, sub: c.sub }));
+  const r = await ui.list(player, {
+    title: "Parts Shop",
+    body: `§fEvery Telecom Craft item, delivered straight to your inventory.
+§fBank: §6${fmtCr(balance(player.id))}
+§7Rack full or overloaded? Buy another Server Rack, more CPUs, RAM, GPUs, PSUs and cooling here.`,
+    items,
+  });
+  if (r === null) return null;
+  if (r === -1 || r >= SHOP_CATS.length) return back;
+  return () => shopCategory(player, ui, SHOP_CATS[r], () => partsShop(player, ui, back));
+}
+
+async function shopCategory(player, ui, cat, back) {
+  const ent = enterpriseOf(player.id);
+  const list = shopItems(cat.id, ent);
+  const r = await ui.list(player, {
+    title: cat.name,
+    body: `Bank: §6${fmtCr(balance(player.id))}§r
+Pick an item, then how many.`,
+    items: list.map((it) => ({
+      label: `${it.name}${it.count > 1 ? ` x${it.count}` : ""}`,
+      sub: it.locked ? `Locked: unlock ${GEN_NAME[it.gen ?? 1]}` : fmtCr(it.price),
+      icon: it.locked ? "close" : undefined,
+    })),
+  });
+  if (r === null) return null;
+  if (r === -1 || r >= list.length) return back;
+  const it = list[r];
+  if (it.locked) {
+    player.sendMessage(`§c[Parts Shop] ${it.name} unlocks at ${GEN_NAME[it.gen ?? 1]}.`);
+    return () => shopCategory(player, ui, cat, back);
+  }
+  const qty = [1, 5, 10];
+  const q = await ui.list(player, {
+    title: it.name.slice(0, 24),
+    body: `${it.name}${it.count > 1 ? ` (pack of ${it.count})` : ""}
+Price: §6${fmtCr(it.price)}§r each
+Bank: §6${fmtCr(balance(player.id))}`,
+    items: qty.map((n) => ({ label: `Buy ${n}`, sub: fmtCr(it.price * n), icon: "store" })),
+  });
+  if (q === null) return null;
+  if (q >= 0 && q < qty.length) {
+    const n = qty[q];
+    const cost = it.price * n;
+    const paid = ent ? entPay(ent, -cost, `Parts Shop: ${n} x ${it.name}`) : pay(player.id, -cost, `Parts Shop: ${n} x ${it.name}`);
+    if (!paid) player.sendMessage(`§c[Parts Shop] That costs ${fmtCr(cost)} and you have ${fmtCr(balance(player.id))}.`);
+    else {
+      give(player, it.id, it.count * n);
+      try { player.playSound("random.pop", { volume: 0.8 }); } catch {}
+      player.onScreenDisplay.setActionBar(`§aBought ${n} x ${it.name}`);
+    }
+  }
+  return () => shopCategory(player, ui, cat, back);
+}
+
+/** Opens the Parts Shop on its own (the Technician uses this). */
+export async function openPartsShop(player) {
+  let next = () => partsShop(player, MENU, null);
+  for (let i = 0; i < 100 && next && player.isValid; i++) next = await next();
+}
+
+// ---------------------------------------------------------------------------
 // Towers, racks, power
 // ---------------------------------------------------------------------------
 
@@ -491,7 +595,9 @@ async function racks(player, ui, back) {
     return `${on ? "§aONLINE" : n.overheated ? "§cHOT" : "§7offline"}§r @ ${where(player, k)}  heat ${Math.round(n.heat ?? 0)}%\n  ${used}`;
   });
   const body = lines.length ? lines.join("\n") : "You don't own any server racks yet.";
-  await ui.list(player, { title: "My racks", body: body + "\n\n§7Use a rack to see every slot and install or remove parts.", items: [] });
+  const rr = await ui.list(player, { title: "My racks", body: body + "\n\n§7Use a rack to see every slot and install or remove parts. Rack full or overloaded? Buy more parts:", items: [{ label: "§2Parts Shop", icon: "store", sub: "racks, CPUs, RAM, GPUs, PSUs, cooling" }] });
+  if (rr === null) return null;
+  if (rr === 0) return () => partsShop(player, ui, () => racks(player, ui, back));
   return back;
 }
 

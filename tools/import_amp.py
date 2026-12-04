@@ -56,7 +56,11 @@ def merged_server_form():
     sf = load_loose(os.path.join(VENDOR, "ui", "server_form.json"))
     lf = sf["long_form"]
     vanilla = lf["controls"][0]
-    not_tc = " and ".join(f"(#title_text = (#title_text - '{p}'))" for p in TC_PREFIXES)
+    # "#title_text - 'X'" (substring removal) never matched in game, so the vanilla form showed
+    # behind our skins. Compare the first 4 characters instead, the test our own skins use.
+    prefixes = TC_PREFIXES + ("AMP_",)
+    tests = [f"(('%.4s' * #title_text) = '{p}')" for p in prefixes] + ["(('%.11s' * #title_text) = 'phoneScreen')"]
+    not_tc = "not (" + " or ".join(tests) + ")"
     gate = {"vanilla_gate": {
         "type": "panel",
         "size": ["100%", "100%"],
@@ -64,6 +68,11 @@ def merged_server_form():
         "bindings": [{"binding_name": "#title_text"},
                      {"binding_type": "view", "source_property_name": f"({not_tc})", "target_property_name": "#visible"}],
     }}
+    # and the same test on the vanilla control's own visibility, in case the gate panel's binding isn't used
+    vk = next(iter(vanilla))
+    for b in vanilla[vk].get("bindings", []):
+        if b.get("binding_type") == "view" and b.get("target_property_name") == "#visible":
+            b["source_property_name"] = f"(({b['source_property_name']}) and ({not_tc}))"
     lf["controls"][0] = gate
     lf["controls"].extend(tc_controls())
     return sf

@@ -1,4 +1,4 @@
-# Telecom Craft — 1.2.2 "Power Up"
+# Telecom Craft — 1.2.3 "Power Up"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -9,6 +9,11 @@ Targets **Minecraft Bedrock 1.26.60+** and uses only stable Script API modules
 experimental toggles.
 
 Author: **HumanlyInfinite**
+
+## What's new in 1.2.3
+
+- **Parts Shop:** every Telecom Craft item can be bought from the Telecom Craft Menu (hotbar item, Brick/Flip Phone "My Enterprise", smartphone Telecom app), with or without an enterprise, and no Craftnet connection needed. Categories: Computing & cooling (racks, CPUs, RAM, GPUs, Storage Drives, PSUs, Network Cards, water cooling, Chiller, Air Conditioner, Desktop PC), Power (generators, solar, batteries, wind, hydro, Utility Poles, Transformers, breakers, cable, grid connection), Networking, Towers & upgrade kits, Phones, SIMs & devices, Manuals & tools, Supplies. Buy 1, 5 or 10 at a time; items go straight to your inventory. Also opened from the "My racks" screen and the Technician. The Craftnet Market (drone delivery) still works too.
+- **Brick/Flip Phone UI:** the grey vanilla form (with "tckey:" buttons) no longer shows behind the phone. The check that hides it now compares the title's first characters, the same test the phone skins use.
 
 ## What's new in 1.2.2
 

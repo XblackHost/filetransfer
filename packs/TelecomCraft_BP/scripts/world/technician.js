@@ -11,6 +11,7 @@ import { live, tierOf } from "../net/sim.js";
 import { ACHIEVEMENTS, earned, nextGoal } from "../achievements.js";
 import { pay, balance, fmtCr } from "../craftnet/economy.js";
 import { showForm } from "../phone/ui.js";
+import { openPartsShop } from "../tycoon/menu.js";
 
 /** What to do next, keyed by the next unearned achievement. */
 const TIPS = {
@@ -73,7 +74,7 @@ export async function talk(player, entity) {
       .body(`"Hey ${player.name}! Field service, at your command."\n\nYour progress: ${done}/${ACHIEVEMENTS.length} milestones.\n${goal ? `Next up: §e${goal.name}§r` : "§aYou've done everything. Impressive!"}`)
       .button("What should I do next?")
       .button("Check my network")
-      .button(`Buy parts (${fmtCr(balance(player.id))})`);
+      .button(`Parts Shop: every item (${fmtCr(balance(player.id))})`);
     const manual = !hasItem(player, ID.manual);
     if (manual) form.button("Can I have a manual?");
     form.button("I have an idea for the game");
@@ -86,7 +87,7 @@ export async function talk(player, entity) {
     } else if (sel === 1) {
       await showForm(player, new ActionFormData().title("Network check-up").body(checkUp()).button("Thanks"));
     } else if (sel === 2) {
-      await shop(player);
+      await openPartsShop(player);
     } else if (manual && sel === 3) {
       give(player, ID.manual, 1);
       player.sendMessage("§a[Technician] Here you go. Everything is in there.");
