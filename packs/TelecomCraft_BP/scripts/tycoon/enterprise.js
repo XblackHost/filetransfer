@@ -765,11 +765,11 @@ export function setupSteps(playerId) {
   const anyTowerBuilt = towers.some(([k]) => live.towerStatus.get(k)?.complete);
   const onAir = towers.some(([k, n]) => live.towerStatus.get(k)?.online && !n.outage);
   return [
-    { label: "Place a Server Rack", done: !!rack, hint: "Craft a Server Rack and place it near your base." },
-    { label: "Install a CPU", done: (rn?.cpu ?? 0) > 0, hint: "Use a Redstone CPU on the rack." },
-    { label: "Install a RAM stick", done: (rn?.ram ?? 0) > 0, hint: "Use a RAM Stick on the rack." },
-    { label: "Install a Storage Drive", done: (rn?.storage ?? 0) > 0, hint: "Use a Storage Drive on the rack." },
-    { label: "Power the rack", done: !!rack && live.powered.get(rack[0]) === true, hint: "Run Power Cable from your Coal Generator (add coal) to the rack." },
+    { label: "Place a Server Rack", done: !!rack, hint: "Place the Server Rack from your starter kit near your base." },
+    { label: "Install a CPU", done: (rn?.cpu ?? 0) > 0, hint: "Use a Redstone Core CPU on the rack (you got 2)." },
+    { label: "Install a RAM stick", done: (rn?.ram ?? 0) > 0, hint: "Use a RAM Stick on the rack (you got 4)." },
+    { label: "Install a Storage Drive", done: (rn?.storage ?? 0) > 0, hint: "Use a Storage Drive on the rack (you got 2)." },
+    { label: "Power the rack", done: !!rack && live.powered.get(rack[0]) === true, hint: "Place your Coal Generators next to each other, add coal, and run Power Cable to the rack, the Chiller and the mast. Put the Chiller within 3 blocks of the rack." },
     { label: "Raise your Tier I Mast", done: anyTowerBuilt, hint: "Place the Tier I Mast on open ground: it raises itself." },
     { label: "Get the tower on air", done: onAir, hint: "Put a Modem against the rack and run Copper Line from it to the mast base. Power the mast too." },
   ];

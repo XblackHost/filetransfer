@@ -134,7 +134,7 @@ async function welcome(player, ui) {
     "",
     "§eA fair warning:§r this add-on is complex. It needs real-world problem solving and strong communication. If you enjoy working things out (and talking with your friends), you will pick it up quickly.",
     "",
-    "Name your enterprise to start. You get a Tier I Mast and plenty of cable, and this menu walks you through your first setup.",
+    "Name your enterprise to start. You get everything for your first customers: a Tier I Mast, a Server Rack with 2 CPUs, 4 RAM sticks and 2 Storage Drives, a Chiller, a Modem, 3 Coal Generators with fuel and plenty of cable. This menu walks you through your first setup.",
   ].join("\n");
   const blocked = foundBlockReason(player.id);
   const r = await ui.list(player, { title: "Telecom Craft", body: blocked ? `§c${blocked}§r\n\n${body}` : body, items: [
@@ -163,16 +163,34 @@ async function nameIt(player, ui, err = "") {
   return () => setup(player, ui);
 }
 
-/** Tier I Mast, generous cable, a generator with fuel and a modem. */
+/**
+ * Everything needed to get the first customers: a Tier I Mast, a full server rack (2 CPUs,
+ * 4 RAM sticks, 2 Storage Drives, 2 fans), a Chiller, a Modem, enough generators and fuel to
+ * run it all, plenty of cable, a Line Tester and a Charging Dock.
+ */
+export const STARTER_KIT = [
+  ["tc:mast_base", 1],
+  ["tc:server_rack", 1],
+  ["tc:redstone_cpu", 2],
+  ["tc:ram_stick", 4],
+  ["tc:storage_drive", 2],
+  ["tc:cooling_fan", 2],
+  ["tc:chiller", 1],
+  ["tc:modem", 1],
+  ["tc:coal_generator", 3],
+  ["minecraft:coal", 64],
+  ["minecraft:coal_block", 4],
+  ["tc:copper_line", 64],
+  ["tc:copper_line", 64],
+  ["tc:power_cable", 64],
+  ["tc:power_cable", 64],
+  ["tc:line_tester", 1],
+  ["tc:charging_dock", 1],
+  ["minecraft:lightning_rod", 1],
+];
+
 function giveStarterKit(player) {
-  give(player, "tc:mast_base", 1);
-  give(player, "tc:copper_line", 64);
-  give(player, "tc:copper_line", 64);
-  give(player, "tc:power_cable", 64);
-  give(player, "tc:power_cable", 64);
-  give(player, "tc:coal_generator", 1);
-  give(player, "minecraft:coal", 32);
-  give(player, "tc:modem", 1);
+  for (const [id, n] of STARTER_KIT) give(player, /** @type {string} */ (id), /** @type {number} */ (n));
 }
 
 export function give(player, id, count) {
@@ -678,22 +696,39 @@ async function suggest(player, ui, back) {
 }
 
 // ---------------------------------------------------------------------------
-// The menu item for new players (hotbar slot 2)
+// The menu and manual for new players (hotbar slots 1 and 2)
 // ---------------------------------------------------------------------------
 
-/** Gives the Telecom Craft Menu once per player, in the second hotbar slot. */
+const MANUAL_ITEM = "tc:telecom_manual";
+
+/** Puts `id` in hotbar `slot`: moves one the player already carries there, or gives a new one. */
+function placeInSlot(inv, player, slot, id) {
+  let from = -1;
+  for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.typeId === id) { from = i; break; }
+  if (from === slot) return;
+  const item = from >= 0 ? inv.getItem(from) : new ItemStack(id, 1);
+  if (from >= 0) inv.setItem(from, undefined);
+  const old = inv.getItem(slot);
+  inv.setItem(slot, item);
+  if (old) {
+    const rest = inv.addItem(old);
+    if (rest) player.dimension.spawnItem(rest, player.location);
+  }
+}
+
+/**
+ * Once per player: the Telecom Craft Menu in the first hotbar slot and the Telecom Manual in the
+ * second (players from older versions get theirs moved, and a manual if they have none).
+ */
 export function giveMenuOnce(player) {
-  if (getPlayerJSON(player, "menuGiven", false)) return;
+  if (getPlayerJSON(player, "hotbarV2", false)) return;
+  setPlayerJSON(player, "hotbarV2", true);
   setPlayerJSON(player, "menuGiven", true);
   try {
     const inv = /** @type {any} */ (player.getComponent("minecraft:inventory")).container;
-    const old = inv.getItem(1);
-    inv.setItem(1, new ItemStack(MENU_ITEM, 1));
-    if (old) {
-      const rest = inv.addItem(old);
-      if (rest) player.dimension.spawnItem(rest, player.location);
-    }
-    player.sendMessage("§6[Telecom Craft]§r The §eTelecom Craft Menu§r is in your second hotbar slot. Use it to start your telecom enterprise (optional).");
+    placeInSlot(inv, player, 0, MENU_ITEM);
+    placeInSlot(inv, player, 1, MANUAL_ITEM);
+    player.sendMessage("§6[Telecom Craft]§r The §eTelecom Craft Menu§r is in your first hotbar slot and the §aTelecom Manual§r in the second. Use the menu to start your telecom enterprise.");
   } catch (e) {
     console.warn(`[Telecom Craft] could not give the menu: ${e}`);
   }

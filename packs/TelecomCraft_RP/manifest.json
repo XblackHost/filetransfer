@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Telecom Craft [RP] §a1.2.1 Power Up",
-    "description": "Models, textures, phone OS and Craftnet UIs, sounds for Telecom Craft 1.2.1 \"Power Up\" by HumanlyInfinite.",
+    "name": "Telecom Craft [RP] §a1.2.2 Power Up",
+    "description": "Models, textures, phone OS and Craftnet UIs, sounds for Telecom Craft 1.2.2 \"Power Up\" by HumanlyInfinite.",
     "uuid": "d1fc6616-1675-41bb-bc98-6766f84868f3",
     "version": [
       1,
       2,
-      1
+      2
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         2,
-        1
+        2
       ]
     }
   ],
@@ -32,7 +32,7 @@
       "version": [
         1,
         2,
-        1
+        2
       ]
     }
   ],

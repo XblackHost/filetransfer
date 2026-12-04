@@ -3,7 +3,7 @@
 // Energy is measured in Telecom Energy (TE). Rates are TE per tick (TE/t);
 // the network is solved once per second, so 1 TE/t = 20 TE per solve.
 
-export const VERSION = "1.2.1";
+export const VERSION = "1.2.2";
 export const CODENAME = "Power Up";
 export const NETWORK_NAME = "TeleCraft";
 
@@ -144,7 +144,7 @@ export const DEVICES = {
   smart: { item: "tc:smartphone", name: "Smartphone", field: "smartBattery", maxTier: 4, drain: 1.4, sim: true },
 };
 export const LAPTOP = { item: "tc:laptop", field: "laptopBattery", drainPerPage: 0.6 };
-export const DOCK = { radius: 2, chargePerSecond: 1 }; // % per second for each device in range
+export const DOCK = { radius: 3, chargePerSecond: 2, tapCharge: 25 }; // % per second for each device carried within `radius` blocks; +tapCharge % when a device is used on the dock
 
 export const STORM = {
   strikeChancePerSecond: 1 / 420, // per complete tower during a thunderstorm

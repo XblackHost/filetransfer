@@ -93,6 +93,7 @@ async function home(player) {
   const missed = prof.missed ?? 0;
   const lines = [`${clockText()}   Day ${dayNumber()}`];
   lines.push(bars > 0 ? `${NETWORK_NAME} ${genOf(player)}` : "Searching for network...");
+  lines.push(`Battery ${Math.floor(batteryOf(player, keypadDeviceOf(player)))}%`);
   if (unread) lines.push(`${unread} new message${unread > 1 ? "s" : ""}`);
   if (missed) lines.push(`${missed} missed call${missed > 1 ? "s" : ""}`);
   const r = await screen(player, {

@@ -152,7 +152,7 @@ export const GUIDE_PAGES = [
   {
     title: "Your enterprise",
     text:
-      "Open the Telecom Craft Menu (the item in your second hotbar slot) to found your own telecom company. It's optional, and it rewards real problem solving.\n\n" +
+      "Open the Telecom Craft Menu (the item in your first hotbar slot; the Telecom Manual is in the second) to found your own telecom company. It's optional, and it rewards real problem solving.\n\n" +
       "1. Name it. 2. Build the starter tower, rack, power and modem from the kit. 3. Finish the checklist to get a Brick Phone and starting credits.\n\n" +
       "Customers join while your towers have signal and capacity. They pay for talk, data and the services you license (Chat, Music, Store, Games, Video, Cloud). Licences cost a fee every day; turning one off makes half its users leave.\n\n" +
       "Heavy services overload old towers. Build 3 towers of one generation to unlock the next, buy Upgrade Kits and use them on a tower base. Promotions bring customers faster for a while. From day one you can buy power from the Electricity Grid with a Grid Connection, and the Gas Supplier who visits your base sells cheap fuel.\n\n" +

@@ -1,4 +1,4 @@
-# Telecom Craft — 1.2.1 "Power Up"
+# Telecom Craft — 1.2.2 "Power Up"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -9,6 +9,12 @@ Targets **Minecraft Bedrock 1.26.60+** and uses only stable Script API modules
 experimental toggles.
 
 Author: **HumanlyInfinite**
+
+## What's new in 1.2.2
+
+- **Hotbar:** the Telecom Craft Menu is in the first hotbar slot and the Telecom Manual in the second. Players from older versions get theirs moved once (and a manual if they have none).
+- **Bigger starter kit** when you found an enterprise, enough for your first customers: Tier I Mast, Server Rack, 2 Redstone Core CPUs, 4 RAM sticks, 2 Storage Drives, 2 Cooling Fans, a Chiller, a Modem, 3 Coal Generators with 64 coal and 4 Blocks of Coal, 128 Copper Line, 128 Power Cable, a Line Tester, a Charging Dock and a Lightning Rod.
+- **Charging Dock:** charges every device you carry within 3 blocks at 2% a second (was 2 blocks, 1%), shows "Charging Brick Phone 47%" in the action bar and says when everything is full. A dock without power now says why (not wired, or the network is short on power). Using a phone on the dock still adds 25%. The Brick/Flip phone home screen shows the battery %.
 
 ## What's new in 1.2.1
 
@@ -51,7 +57,7 @@ The pack names in the game's pack list now show the version ("Telecom Craft [BP]
 
 | Area | Content |
 | --- | --- |
-| Enterprise (tycoon) | **Telecom Craft Menu** item (second hotbar slot, optional). Name a company (saved in the world's enterprise list), get a starter kit, follow a 7-step setup checklist, and earn a Brick Phone and starting credits. Customers ("vbots") join where your towers have signal and capacity, buy talk and data bundles and use licensed services (Chat, Music, Store, Games, Video, Cloud). Recurring sales show in the action bar. Daily licence fees and tower upkeep. Turning a service off makes half its users leave and the rest spend less. Heavy services overload old generations. Build 3 towers of a generation to unlock the next, then use **Upgrade Kits** (3G/4G/5G) on a tower base. Promotions (flyers, billboard, TV) give a short boost for a fee. **Electricity Grid connection** (from 1.2.0 open to everyone from the start). A leaderboard and a daily report. Only runs while the owner is online. All numbers are in `TYCOON`/`SERVICES`/`PROMOTIONS` in `config.js` |
+| Enterprise (tycoon) | **Telecom Craft Menu** item (first hotbar slot, the Telecom Manual in the second). Name a company (saved in the world's enterprise list), get a starter kit, follow a 7-step setup checklist, and earn a Brick Phone and starting credits. Customers ("vbots") join where your towers have signal and capacity, buy talk and data bundles and use licensed services (Chat, Music, Store, Games, Video, Cloud). Recurring sales show in the action bar. Daily licence fees and tower upkeep. Turning a service off makes half its users leave and the rest spend less. Heavy services overload old generations. Build 3 towers of a generation to unlock the next, then use **Upgrade Kits** (3G/4G/5G) on a tower base. Promotions (flyers, billboard, TV) give a short boost for a fee. **Electricity Grid connection** (from 1.2.0 open to everyone from the start). A leaderboard and a daily report. Only runs while the owner is online. All numbers are in `TYCOON`/`SERVICES`/`PROMOTIONS` in `config.js` |
 | Smartphone | New phone OS (imported from HumanlyInfinite's *Actual Mobile Phone*): home screens with wallpapers, lock screen, Camera, Gallery, Notes, Calculator, Clock (timers, alarms), Flashlight, Notifications, Themes, games. Calls, texts and contacts use the Telecom Craft network. Bank and Market open Craftnet, Play Store became **Browser**, and a new **Telecom** app runs your enterprise. **Online apps** (Maps, Music, News, Bank, Market, Browser, TicTac, Telecom) need Wi-Fi or 3G+ data and use plan data. When the speed is below what an app needs, it loads slowly, can fail to open and can crash at random (`SMART_APPS` in `config.js`). The add-on's cheat features (free emeralds, items, potions, gamemode, weather, instant charging) were removed |
 | Headphones | Basic / Studio / Pro headphones (150 / 650 / 2200 cr on the Market, or craft them). They cut machine noise for the wearer only (60% / 30% / silent) |
 | Racks | The rack menu shows used/max slots per part, with install-from-inventory and remove |

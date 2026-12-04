@@ -291,10 +291,15 @@ function handleInteract(player, dim, loc, typeId, key, held) {
     case "charging_dock": {
       const dev = deviceOfItem(heldId);
       if (dev) {
-        if (live.powered.get(key) !== true) { player.onScreenDisplay.setActionBar("§cThe Charging Dock has no power."); return; }
+        if (live.powered.get(key) !== true) {
+          const info = live.netInfo.get(key);
+          const why = !info || !hasSource(info) ? "it isn't wired to a power source (run Power Cable from a generator)" : "the power network is short on power (add generators or fuel)";
+          player.onScreenDisplay.setActionBar(`§cThe Charging Dock has no power: ${why}.`);
+          return;
+        }
         const before = batteryOf(player, dev);
         if (before >= 100) { player.onScreenDisplay.setActionBar(`§aYour ${deviceName(dev)} is already full.`); return; }
-        setBattery(player, dev, before + 25);
+        setBattery(player, dev, before + DOCK.tapCharge);
         sound(player, "tc.connect", 1.2, 0.6);
         player.onScreenDisplay.setActionBar(`§a${deviceName(dev)} charged to ${Math.round(batteryOf(player, dev))}%`);
         return;

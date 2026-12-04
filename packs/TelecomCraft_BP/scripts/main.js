@@ -16,7 +16,7 @@ import { setSmartBrowser } from "./phone/smart.js";
 import { openPhoneOS, startPhoneOS } from "./amp/service.js";
 import { award } from "./achievements.js";
 import { showForm } from "./phone/ui.js";
-import { ensureNumber, getProfile, saveProfile, chargeCarried, ownedDevices } from "./phone/profile.js";
+import { ensureNumber, getProfile, saveProfile, chargeCarried, ownedDevices, activeDevice, batteryOf, deviceName } from "./phone/profile.js";
 import { tickCalls, inCall, endCallsFor } from "./phone/calls.js";
 import { tickPending } from "./phone/sms.js";
 import { openManual } from "./guide.js";
@@ -296,20 +296,45 @@ system.runInterval(() => {
   }
 }, 20);
 
+/** player id -> was charging last second (for the "fully charged" message) */
+const dockCharging = new Map();
+
 /** Charging Docks charge every device carried by players standing next to them. */
 function tickDocks() {
-  for (const [key, on] of live.dockActive) {
-    if (!on) continue;
+  /** @type {Map<string, any>} players charged this second */
+  const charged = new Map();
+  const near = new Map(); // players near a dock this second -> dock had power
+  for (const [key, n] of Object.entries(db.nodes)) {
+    if (n.k !== "charging_dock") continue;
     const p = parseKey(key);
     const dim = dimension(p.dim);
     if (!dim) continue;
     let players = [];
     try { players = dim.getPlayers({ location: { x: p.x + 0.5, y: p.y + 0.5, z: p.z + 0.5 }, maxDistance: DOCK.radius + 0.5 }); } catch {}
+    if (!players.length) continue;
+    const on = live.dockActive.get(key) ?? live.powered.get(key) === true;
     for (const pl of players) {
-      if (chargeCarried(pl, DOCK.chargePerSecond) && live.solves % 3 === 0) {
-        try { pl.playSound("random.orb", { volume: 0.15, pitch: 2 }); } catch {}
-      }
+      near.set(pl.id, (near.get(pl.id) ?? false) || on);
+      if (!on || charged.has(pl.id)) continue; // one dock's worth per second
+      if (chargeCarried(pl, DOCK.chargePerSecond)) charged.set(pl.id, pl);
     }
+  }
+  for (const [id, pl] of charged) {
+    const dev = activeDevice(pl) ?? [...ownedDevices(pl)][0];
+    try {
+      pl.onScreenDisplay.setActionBar(`§aCharging§r ${dev ? `${deviceName(dev)} §e${Math.floor(batteryOf(pl, dev))}%` : ""}`);
+      if (live.solves % 3 === 0) pl.playSound("random.orb", { volume: 0.15, pitch: 2 });
+    } catch {}
+    dockCharging.set(id, true);
+  }
+  for (const pl of world.getAllPlayers()) {
+    if (charged.has(pl.id)) continue;
+    if (dockCharging.get(pl.id) && near.get(pl.id)) {
+      try { pl.onScreenDisplay.setActionBar("§aAll your devices are fully charged."); } catch {}
+    } else if (near.get(pl.id) === false && live.solves % 4 === 0 && ownedDevices(pl).size) {
+      try { pl.onScreenDisplay.setActionBar("§cThis Charging Dock has no power. §7Wire it to a generator with Power Cable."); } catch {}
+    }
+    dockCharging.delete(pl.id);
   }
 }
 
