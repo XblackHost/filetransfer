@@ -24,6 +24,8 @@ import { openBrowser, openPcBrowser } from "./craftnet/browser.js";
 import { account, payOperators } from "./craftnet/economy.js";
 import { deliverQueued, clearStrayDrones } from "./craftnet/drone.js";
 import { dispatchTechnicians } from "./world/technician.js";
+import "./world/gas_supplier.js";
+import "./admin/admin.js";
 import { VERSION, CODENAME, ECONOMY, DOCK, GREEN, TYCOON, NEXT_UPDATE, FEEDBACK_LINKS } from "./config.js";
 import "./tycoon/finance.js";
 import { openTelecomMenu, giveMenuOnce } from "./tycoon/menu.js";
@@ -143,13 +145,16 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
 
 // Remember who built towers, racks and power: their owners earn network income, and the
 // Telecom Craft Menu lists them. Enterprise owners can only place unlocked tower generations.
-const OWNED = new Set(["server_rack", "wind_turbine", "hydro_turbine", "coal_generator", "solar_panel", "battery_bank", "grid_connection"]);
 const KIND_BY_BLOCK = Object.fromEntries(Object.entries(KIND_BLOCK).map(([k, v]) => [v, k]));
 world.afterEvents.playerPlaceBlock.subscribe((ev) => {
   const kind = KIND_BY_BLOCK[ev.block.typeId];
-  if (!kind || !(OWNED.has(kind) || isTowerKind(kind) || isStructKind(kind))) return;
+  if (!kind) return;
   const key = posKey(ev.dimension.id, ev.block.location);
   const player = ev.player;
+  // every Telecom Craft machine remembers who placed it (ownership, the 10 s ping, bankruptcy seizure)
+  db.placed ??= {};
+  db.placed[key] = { o: player.id, n: player.name, t: ev.block.typeId };
+  markDirty();
   if (isTowerKind(kind)) {
     const tier = TOWER_BY_KIND[kind].tier;
     const why = towerLockReason(player.id, tier);
@@ -169,7 +174,8 @@ world.afterEvents.playerPlaceBlock.subscribe((ev) => {
   }
   if (kind === "grid_connection") {
     const ent = enterpriseOf(player.id);
-    if (!ent || ent.gen < TYCOON.gridUnlockGen) player.sendMessage("§e[Telecom Craft] The Electricity Grid only supplies enterprises that unlocked 4G (Telecom Craft Menu).");
+    if (ent && ent.gen < TYCOON.gridUnlockGen) player.sendMessage("§e[Telecom Craft] Your enterprise rules only allow the Electricity Grid after the next network generation.");
+    else player.sendMessage(`§a[Telecom Craft] Grid connected! It supplies up to ${GREEN.gridMax} TE/t when your own power runs short, billed to your bank (${Math.round(TYCOON.gridPricePerTE * 24000 * 100) / 100} cr per TE/t per day).`);
   }
   const node = getNode(key) ?? registerNode(key, kind);
   if (node) {
@@ -177,6 +183,30 @@ world.afterEvents.playerPlaceBlock.subscribe((ev) => {
     node.ownerName = player.name;
   }
 });
+
+world.afterEvents.playerBreakBlock.subscribe((ev) => {
+  const key = posKey(ev.dimension.id, ev.block.location);
+  if (db.placed?.[key]) { delete db.placed[key]; markDirty(); }
+});
+
+// The 10 s ping: every placed machine in a loaded chunk is checked. A machine whose node went
+// missing (for example after a tower upgrade) is registered again, and it always keeps its placer as owner.
+system.runInterval(() => {
+  if (!isLoaded() || !db.placed) return;
+  for (const [key, rec] of Object.entries(db.placed)) {
+    if (db.seize?.[key]) continue;
+    const p = parseKey(key);
+    const dim = dimension(p.dim);
+    if (!dim) continue;
+    const b = blockAt(dim, p);
+    if (!b) continue; // chunk not loaded
+    const kind = KIND_BY_BLOCK[b.typeId];
+    if (!kind) { delete db.placed[key]; markDirty(); continue; }
+    if (b.typeId !== rec.t) rec.t = b.typeId; // upgraded tower
+    const node = getNode(key) ?? registerNode(key, kind);
+    if (node && !node.owner) { node.owner = rec.o; node.ownerName = rec.n; markDirty(); }
+  }
+}, 200);
 
 setEnterpriseLines((player) => enterpriseSummary(player.id));
 towerHooks.lock = towerLockReason;

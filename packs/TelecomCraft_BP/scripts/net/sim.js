@@ -19,7 +19,28 @@ import { machineSound } from "../world/headphones.js";
 /** Set by the tycoon module: may this owner draw from the Electricity Grid right now? */
 export const gridHooks = { allowed: (/** @type {string|undefined} */ owner) => false };
 /** Set by the tycoon: AI services make an owner's racks run hotter and draw more power. */
-export const rackHooks = { strain: (/** @type {string|undefined} */ owner) => /** @type {{heat:number, power:number}|undefined} */ (undefined) };
+export const rackHooks = {
+  strain: (/** @type {string|undefined} */ owner) => /** @type {{heat:number, power:number}|undefined} */ (undefined),
+  /** 0..1: how busy the owner's business keeps their racks (set by the tycoon module) */
+  util: (/** @type {string|undefined} */ owner) => 0,
+};
+/** rack key -> users it served last second (rackUsers is rebuilt every solve) */
+const prevRackUsers = new Map();
+
+/** CPUs and GPUs only work as hard as the traffic asks: an idle rack draws its floor. */
+function rackDuty(n) {
+  const u = Math.max(0, Math.min(1, n?.util ?? 1));
+  return RACK.idleFloor + (1 - RACK.idleFloor) * u;
+}
+
+/** Updates the rack's smoothed utilisation from last second's users and its owner's business. */
+function updateRackUtil(key, n) {
+  const calls = Math.max(1, RACK.callsPerCpu * (n.cpu ?? 0) + RACK.callsPerRam * (n.ram ?? 0));
+  const users = prevRackUsers.get(key) ?? 0;
+  const target = Math.min(1, Math.max(users / calls, rackHooks.util(n.owner) ?? 0));
+  const cur = typeof n.util === "number" ? n.util : target;
+  n.util = Math.round((cur + (target - cur) * 0.3) * 1000) / 1000;
+}
 
 export const live = {
   /** grid connection key -> TE/t drawn this second (billed by the tycoon module) */
@@ -109,7 +130,7 @@ const part = (n, f) => n?.[f] ?? 0;
 /** Rack draw before PSU savings. */
 export function rackRawLoad(n) {
   if (!n || (n.cpu <= 0 && n.ram <= 0)) return 0;
-  const base = POWER.load.rackBase + POWER.load.cpu * n.cpu + POWER.load.fan * n.fans + POWER.load.gpu * part(n, "gpu") +
+  const base = POWER.load.rackBase + (POWER.load.cpu * n.cpu + POWER.load.gpu * part(n, "gpu")) * rackDuty(n) + POWER.load.fan * n.fans +
     POWER.load.nic * part(n, "nic") + POWER.load.storage * part(n, "storage") + POWER.load.water * part(n, "water");
   return base * (rackHooks.strain(n.owner)?.power ?? 1);
 }
@@ -681,7 +702,7 @@ function findRod(dim, top) {
   return undefined;
 }
 
-function strike(dim, key, n) {
+export function strike(dim, key, n) {
   const p = parseKey(key);
   const t = tierOf(n.k);
   const top = { x: p.x, y: p.y + t.segments + 1, z: p.z };
@@ -724,6 +745,8 @@ export function solve() {
   live.greenNow.clear();
   live.rackOverload.clear();
   live.rackKbps.clear();
+  prevRackUsers.clear();
+  for (const [k, v] of live.rackUsers) prevRackUsers.set(k, v);
   live.rackUsers.clear();
   live.routerLink.clear();
   live.dockActive.clear();
@@ -810,6 +833,7 @@ export function solve() {
     for (const key of racks) {
       const n = db.nodes[key];
       normaliseRack(n);
+      updateRackUtil(key, n);
       const climate = climateOf(dim, key);
       live.climate.set(key, climate);
       const cl = COOLING.climate[climate];
@@ -820,7 +844,7 @@ export function solve() {
       const chill = live.chilled.get(key) ?? 0;
       const water = n.water > 0 && waterNear(dim, key, 2) ? RACK.waterCool * n.water : 0;
       if (working) {
-        n.heat += (RACK.heatPerCpu * n.cpu + RACK.heatPerGpu * n.gpu) * (rackHooks.strain(n.owner)?.heat ?? 1) + cl.heat - (RACK.coolPerFan * n.fans + RACK.passiveCool * cl.passive + chill + water);
+        n.heat += (RACK.heatPerCpu * n.cpu + RACK.heatPerGpu * n.gpu) * rackDuty(n) * (rackHooks.strain(n.owner)?.heat ?? 1) + cl.heat - (RACK.coolPerFan * n.fans + RACK.passiveCool * cl.passive + chill + water);
       } else {
         n.heat -= RACK.unpoweredCool * cl.passive + chill + water;
       }

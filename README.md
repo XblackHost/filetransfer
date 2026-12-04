@@ -1,4 +1,4 @@
-# Telecom Craft — 1.1.2 "Tycoon"
+# Telecom Craft — 1.2.0 "Power Up"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -10,6 +10,23 @@ experimental toggles.
 
 Author: **HumanlyInfinite**
 
+## What's new in 1.2.0 "Power Up"
+
+| Area | Content |
+| --- | --- |
+| Live sidebar | A scoreboard sidebar shows your customers (with the change over the last minute), Credits earned per minute, today's income and costs, bank balance, network load, towers on air, outage warnings and the last sale. With several owners online it becomes a small leaderboard. Sales play a chime. Turn it off with `TYCOON.sidebar` (or the admin menu) |
+| Faster growth | Business ticks every 10 s instead of 30 s, towers bring bigger markets (20/45/90/180) and capacity (30/100/330/1100), customers join about four times faster and buy more often |
+| Licence launch boost | The first time a licence is switched on (it now switches on straight after you buy it), a wave of customers signs up for that service at random moments over 60 seconds, each one buying its bundle (`TYCOON.licenceBoost`) |
+| Fair outages | When the network is down or over capacity you keep earning for the rest of that day and chat warns you to fix it before the next day. From the next day customers start leaving, and only the share that doesn't fit leaves when you're overloaded. Back within capacity, they stop leaving |
+| Gas Supplier | A new trader (red overalls, fuel can) visits you when you're near your own equipment: every 8 minutes, sooner when your generators run low. Coal from 12 cr for 32, Coal Generators from 30 cr, Grid Connections, "fill up my generators" for every generator within 32 blocks, and a fuel contract that tops up any generator under half while you play (`GAS_SUPPLIER`) |
+| Electricity Grid from day one | Every player can buy a Grid Connection (Store 400 cr, Market, Gas Supplier) and pay per TE drawn, with or without an enterprise |
+| Rack idle power | CPUs and GPUs draw and heat at 25% when nobody uses the rack, rising with users (phones, PCs, Wi-Fi) and with your enterprise's load and AI compute. The rack screen shows utilisation (`RACK.idleFloor`) |
+| Admin menu | For players with the `tc_admin` tag only (an operator gives it: `/tag <name> add tc_admin`). Open with `/tc:admin`, `/scriptevent tc:admin` or the Admin button in the Telecom Craft Menu. Give or set Credits, add/remove/set customers, set the unlocked generation, finish setup, give every licence, re-run a launch boost, skip a day, set credit score, give/clear loans, miss an installment, trigger bankruptcy, spawn the Gas Supplier or Technician, strike or repair towers, and a **rules editor** for every tuning table (saved in the world, re-applied on load, reset per table) |
+| Ownership & bankruptcy | Every machine remembers who placed it. A 10-second check keeps towers registered with their owner (fixes "no tower online" after an Upgrade Kit). After bankruptcy, the bankrupt player's machines turn to stone when anyone comes within 64 blocks |
+| Cable icons | Power Cable, Ethernet, Copper Line, Coax and Fiber show as flat pixel icons in the inventory |
+| UI | The vanilla form no longer shows behind the smartphone skin. Coloured menu titles, row subtitles on the dashboard, "Earning now" line. The Brick/Flip phone menu says "My Enterprise" |
+| Next update | The AI Data Centers teaser (13 December) is now labelled 1.3 |
+
 ## What's new in 1.1.2
 
 The pack names in the game's pack list now show the version ("Telecom Craft [BP] 1.1.2 Tycoon"), so it is easy to see which copy a world uses.
@@ -19,7 +36,7 @@ The pack names in the game's pack list now show the version ("Telecom Craft [BP]
 | Area | Content |
 | --- | --- |
 | AI services | **ChatGPT** licence (5G, 8000 cr + 600 cr/day). It needs 16 GPUs, 16 CPUs, 32 RAM sticks and 8 Storage Drives in *online* racks (at least 8 fully built racks). Each user needs GPU/CPU compute; when compute runs short, users leave fast. While it runs, all the owner's online racks run up to 60% hotter and draw up to 50% more power. **Claude** and **Grok** are listed as coming soon |
-| Next update teaser | "Coming 13 December: 1.2 AI Data Centers" (Advanced Processors, DDR5 RAM, AI GPUs, Claude and Grok) in the menu, licences, Craftnet home, the guide and the join message. Text in `NEXT_UPDATE` (`config.js`) |
+| Next update teaser | "Coming 13 December: AI Data Centers" (now 1.3) (Advanced Processors, DDR5 RAM, AI GPUs, Claude and Grok) in the menu, licences, Craftnet home, the guide and the join message. Text in `NEXT_UPDATE` (`config.js`) |
 | TeleCraft Bank | **Credit score** (300-850, starts at 600): +2 for a day with all bills paid, +1/+2/+3 for profitable days (bigger profit, more points), +20 for a loan repaid on time; -15 per unpaid bill (max -40/day), -40 per missed installment. **Loans**: limit by score tier (600 to 12,000 cr) and by yesterday's income (300 + 6x), flat interest 8-25% plus 0/3/6% for 3/5/7-day terms, daily installments, 10% late fee. One loan at a time, at most one per day, and no Credit transfers while a loan is open |
 | Bankruptcy | 3 missed installments (or declaring it yourself) closes the enterprise for good: the bank seizes every block the player owns (towers come down whole, no drops), all their Credits and the Telecom Craft equipment they carry (phones, SIM, laptop, headphones, menu and manual are kept). Credit score drops to 350. They can found a new enterprise the next in-game day, starting from scratch with no startup capital. Closed companies are listed under Enterprises |
 | Suggest features | "Suggest features & help" (Discord via the CurseForge page, or email) in the Telecom Craft Menu, Brick/Flip phone home, smartphone Settings, Craftnet home and Maps (`craft://feedback`), the guide, the Technician and the join message |
@@ -29,7 +46,7 @@ The pack names in the game's pack list now show the version ("Telecom Craft [BP]
 
 | Area | Content |
 | --- | --- |
-| Enterprise (tycoon) | **Telecom Craft Menu** item (second hotbar slot, optional). Name a company (saved in the world's enterprise list), get a starter kit, follow a 7-step setup checklist, and earn a Brick Phone and starting credits. Customers ("vbots") join where your towers have signal and capacity, buy talk and data bundles and use licensed services (Chat, Music, Store, Games, Video, Cloud). Recurring sales show in the action bar. Daily licence fees and tower upkeep. Turning a service off makes half its users leave and the rest spend less. Heavy services overload old generations. Build 3 towers of a generation to unlock the next, then use **Upgrade Kits** (3G/4G/5G) on a tower base. Promotions (flyers, billboard, TV) give a short boost for a fee. **Electricity Grid connection** from 4G. A leaderboard and a daily report. Only runs while the owner is online. All numbers are in `TYCOON`/`SERVICES`/`PROMOTIONS` in `config.js` |
+| Enterprise (tycoon) | **Telecom Craft Menu** item (second hotbar slot, optional). Name a company (saved in the world's enterprise list), get a starter kit, follow a 7-step setup checklist, and earn a Brick Phone and starting credits. Customers ("vbots") join where your towers have signal and capacity, buy talk and data bundles and use licensed services (Chat, Music, Store, Games, Video, Cloud). Recurring sales show in the action bar. Daily licence fees and tower upkeep. Turning a service off makes half its users leave and the rest spend less. Heavy services overload old generations. Build 3 towers of a generation to unlock the next, then use **Upgrade Kits** (3G/4G/5G) on a tower base. Promotions (flyers, billboard, TV) give a short boost for a fee. **Electricity Grid connection** (from 1.2.0 open to everyone from the start). A leaderboard and a daily report. Only runs while the owner is online. All numbers are in `TYCOON`/`SERVICES`/`PROMOTIONS` in `config.js` |
 | Smartphone | New phone OS (imported from HumanlyInfinite's *Actual Mobile Phone*): home screens with wallpapers, lock screen, Camera, Gallery, Notes, Calculator, Clock (timers, alarms), Flashlight, Notifications, Themes, games. Calls, texts and contacts use the Telecom Craft network. Bank and Market open Craftnet, Play Store became **Browser**, and a new **Telecom** app runs your enterprise. **Online apps** (Maps, Music, News, Bank, Market, Browser, TicTac, Telecom) need Wi-Fi or 3G+ data and use plan data. When the speed is below what an app needs, it loads slowly, can fail to open and can crash at random (`SMART_APPS` in `config.js`). The add-on's cheat features (free emeralds, items, potions, gamemode, weather, instant charging) were removed |
 | Headphones | Basic / Studio / Pro headphones (150 / 650 / 2200 cr on the Market, or craft them). They cut machine noise for the wearer only (60% / 30% / silent) |
 | Racks | The rack menu shows used/max slots per part, with install-from-inventory and remove |
@@ -139,4 +156,10 @@ python3 tools/package.py                   # build the .mcaddon
 - The enterprise only simulates while its owner is online, by design (no offline income).
 - Calls are text-based, because Bedrock has no voice API.
 - Smartphone and Laptop "touch screens" are styled forms: Bedrock forms are the only stable UI.
+- The live sidebar uses the world's scoreboard sidebar slot (objective `tc_hud`). A map or another
+  add-on that shows its own sidebar will take turns with it; turn ours off with `TYCOON.sidebar`.
+- `/tc:admin` is a custom slash command. If a game version refuses to register it, use
+  `/scriptevent tc:admin` (needs cheats) or the Admin button in the Telecom Craft Menu.
+- Some rules edited in the admin menu are read once when the world loads (for example tables
+  copied into other lists); reload the world if a change doesn't seem to apply.
 - Feedback contacts live in `scripts/config.js`.

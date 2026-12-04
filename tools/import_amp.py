@@ -50,13 +50,21 @@ def tc_controls():
 
 
 def merged_server_form():
+    """Their server_form, untouched, plus our skins. The vanilla form (their first long_form control)
+    is wrapped in a gate panel that hides it for our title prefixes. Adding our check to its own
+    (very long) visibility expression broke it in game: the vanilla form then showed behind every skin."""
     sf = load_loose(os.path.join(VENDOR, "ui", "server_form.json"))
     lf = sf["long_form"]
-    vanilla = next(iter(lf["controls"][0].values()))
-    for b in vanilla.get("bindings", []):
-        if b.get("target_property_name") == "#visible":
-            not_tc = " or ".join(f"(('%.4s' * #title_text) = '{p}')" for p in TC_PREFIXES)
-            b["source_property_name"] = f"(({b['source_property_name']}) and (not ({not_tc})))"
+    vanilla = lf["controls"][0]
+    not_tc = " and ".join(f"(#title_text = (#title_text - '{p}'))" for p in TC_PREFIXES)
+    gate = {"vanilla_gate": {
+        "type": "panel",
+        "size": ["100%", "100%"],
+        "controls": [vanilla],
+        "bindings": [{"binding_name": "#title_text"},
+                     {"binding_type": "view", "source_property_name": f"({not_tc})", "target_property_name": "#visible"}],
+    }}
+    lf["controls"][0] = gate
     lf["controls"].extend(tc_controls())
     return sf
 

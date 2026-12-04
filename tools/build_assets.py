@@ -1335,6 +1335,20 @@ def build_bp_items():
     item_json("telecom_menu", "tc_telecom_menu", 1, True, category="equipment")
     for g in ("3g", "4g", "5g"):
         item_json(f"upgrade_kit_{g}", f"tc_upgrade_kit_{g}", 16)
+    # 1.2: cables get flat pixel icons in the inventory instead of the 3D block. The item has
+    # the same id as the block and replaces the block's own item.
+    for cable in R_V12.CABLES:
+        write_json(os.path.join(BP, "items", f"{cable}.json"), {
+            "format_version": ITEM_FMT,
+            "minecraft:item": {
+                "description": {"identifier": f"tc:{cable}", "menu_category": {"category": "items"}},
+                "components": {
+                    "minecraft:icon": f"tc_{cable}",
+                    "minecraft:display_name": {"value": f"tile.tc.{cable}.name"},
+                    "minecraft:max_stack_size": 64,
+                    "minecraft:block_placer": {"block": f"tc:{cable}", "replace_block_item": True},
+                },
+            }})
 
 
 def shaped(name, pattern, key, result, count=1, unlock=("minecraft:copper_ingot",)):
@@ -1489,7 +1503,7 @@ def build_rp():
     # items
     icons = {"brick_phone": ic_brick_phone, "line_tester": ic_line_tester, "redstone_cpu": ic_cpu,
              "ram_stick": ic_ram, "cooling_fan": ic_fan, "telecom_manual": ic_manual, "repair_kit": R.ic_repair_kit,
-             **R_BETA.ICONS, **R_TY.ICONS}
+             **R_BETA.ICONS, **R_TY.ICONS, **R_V12.ICONS}
     item_tex = {}
     for name, fn in icons.items():
         path = f"textures/items/tc/{name}"
@@ -1590,8 +1604,8 @@ def build_entities():
     """Delivery drone and field technician: client entities, geometry, textures,
     animations, render controller and behavior files."""
     # geometry + textures
-    for name, model in (("delivery_drone", R.model_drone()), ("technician", R.model_technician())):
-        geo, img = model.build(atlas_w=64 if name == "technician" else 64)
+    for name, model in (("delivery_drone", R.model_drone()), ("technician", R.model_technician()), ("gas_supplier", R.model_technician(gas=True))):
+        geo, img = model.build(atlas_w=64)
         write_json(os.path.join(RP, "models", "entity", f"tc_{name}.geo.json"), geo)
         save_png(img, os.path.join(RP, "textures", "entity", "tc", f"{name}.png"))
     write_json(os.path.join(RP, "render_controllers", "tc_entities.render_controllers.json"), {
@@ -1644,6 +1658,19 @@ def build_entities():
             "spawn_egg": {"base_color": "#ff8a1e", "overlay_color": "#1d3f86"},
         }}})
 
+    write_json(os.path.join(RP, "entity", "gas_supplier.entity.json"), {
+        "format_version": "1.10.0",
+        "minecraft:client_entity": {"description": {
+            "identifier": "tc:gas_supplier",
+            "materials": {"default": "entity_alphatest"},
+            "textures": {"default": "textures/entity/tc/gas_supplier"},
+            "geometry": {"default": "geometry.tc_gas_supplier"},
+            "animations": {"walk": "animation.tc_technician.walk", "look": "animation.tc_technician.look", "idle": "animation.tc_technician.idle"},
+            "scripts": {"animate": ["walk", "look", "idle"]},
+            "render_controllers": ["controller.render.tc_default"],
+            "spawn_egg": {"base_color": "#c8302a", "overlay_color": "#f2c21a"},
+        }}})
+
     # behavior files
     write_json(os.path.join(BP, "entities", "delivery_drone.json"), {
         "format_version": "1.21.90",
@@ -1691,11 +1718,39 @@ def build_entities():
             },
             "events": {"tc:talked": {}},
         }})
+    write_json(os.path.join(BP, "entities", "gas_supplier.json"), {
+        "format_version": "1.21.90",
+        "minecraft:entity": {
+            "description": {"identifier": "tc:gas_supplier", "is_spawnable": True, "is_summonable": True},
+            "components": {
+                "minecraft:type_family": {"family": ["tc_gas_supplier", "mob"]},
+                "minecraft:collision_box": {"width": 0.6, "height": 1.9},
+                "minecraft:health": {"value": 20, "max": 20},
+                "minecraft:damage_sensor": {"triggers": [{"deals_damage": "no"}]},
+                "minecraft:movement": {"value": 0.45},
+                "minecraft:navigation.walk": {"can_path_over_water": False, "avoid_water": True, "avoid_damage_blocks": True},
+                "minecraft:movement.basic": {},
+                "minecraft:jump.static": {},
+                "minecraft:physics": {},
+                "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
+                "minecraft:nameable": {},
+                "minecraft:behavior.float": {"priority": 0},
+                "minecraft:behavior.look_at_player": {"priority": 5, "look_distance": 10, "probability": 0.08},
+                "minecraft:behavior.random_stroll": {"priority": 7, "speed_multiplier": 0.5, "xz_dist": 5},
+                "minecraft:behavior.random_look_around": {"priority": 8},
+                "minecraft:interact": {"interactions": [{
+                    "on_interact": {"filters": {"all_of": [{"test": "is_family", "subject": "other", "value": "player"}]}, "event": "tc:talked"},
+                    "interact_text": "action.interact.tc_trade",
+                }]},
+            },
+            "events": {"tc:talked": {}},
+        }})
 
 
 import assets_release as R
 import assets_beta as R_BETA  # noqa: E402  (needs the helpers above)
 import assets_tycoon as R_TY  # noqa: E402
+import assets_v12 as R_V12  # noqa: E402
 
 if __name__ == "__main__":
     build_rp()

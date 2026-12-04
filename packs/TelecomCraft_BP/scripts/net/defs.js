@@ -68,6 +68,7 @@ export const ID = {
   waterKit: "tc:water_cooling_kit",
   drone: "tc:delivery_drone",
   technician: "tc:technician",
+  gasSupplier: "tc:gas_supplier",
 };
 
 /**

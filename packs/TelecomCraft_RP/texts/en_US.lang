@@ -34,6 +34,9 @@ entity.tc:technician.name=TeleCraft Technician
 entity.tc:delivery_drone.name=Delivery Drone
 item.spawn_egg.entity.tc:technician.name=Spawn TeleCraft Technician
 action.interact.tc_talk=Talk
+entity.tc:gas_supplier.name=Gas Supplier
+item.spawn_egg.entity.tc:gas_supplier.name=Spawn Gas Supplier
+action.interact.tc_trade=Trade
 
 ## Beta content (Going Mobile), part of Release 1.0
 tile.tc.coax_cable.name=Coax Cable

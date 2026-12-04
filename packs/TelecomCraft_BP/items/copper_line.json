@@ -1,0 +1,22 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tc:copper_line",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "tc_copper_line",
+      "minecraft:display_name": {
+        "value": "tile.tc.copper_line.name"
+      },
+      "minecraft:max_stack_size": 64,
+      "minecraft:block_placer": {
+        "block": "tc:copper_line",
+        "replace_block_item": true
+      }
+    }
+  }
+}

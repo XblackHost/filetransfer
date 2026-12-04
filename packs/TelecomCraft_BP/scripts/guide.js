@@ -155,7 +155,7 @@ export const GUIDE_PAGES = [
       "Open the Telecom Craft Menu (the item in your second hotbar slot) to found your own telecom company. It's optional, and it rewards real problem solving.\n\n" +
       "1. Name it. 2. Build the starter tower, rack, power and modem from the kit. 3. Finish the checklist to get a Brick Phone and starting credits.\n\n" +
       "Customers join while your towers have signal and capacity. They pay for talk, data and the services you license (Chat, Music, Store, Games, Video, Cloud). Licences cost a fee every day; turning one off makes half its users leave.\n\n" +
-      "Heavy services overload old towers. Build 3 towers of one generation to unlock the next, buy Upgrade Kits and use them on a tower base. Promotions bring customers faster for a while. From 4G you can buy power from the Electricity Grid.\n\n" +
+      "Heavy services overload old towers. Build 3 towers of one generation to unlock the next, buy Upgrade Kits and use them on a tower base. Promotions bring customers faster for a while. From day one you can buy power from the Electricity Grid with a Grid Connection, and the Gas Supplier who visits your base sells cheap fuel.\n\n" +
       "ChatGPT (5G) is the heaviest service: 16 GPUs, 16 CPUs, 32 RAM sticks and 8 drives in ONLINE racks before you can switch it on, and each user needs GPU compute. It makes your racks run hot and hungry.\n\n" +
       `TeleCraft Bank lends by credit score (300-850) and earnings. Bills paid on time, profitable days and repaid loans raise it. Miss ${LOANS.missesToBankrupt} loan installments and you go bankrupt: the bank closes the company and seizes your blocks, Credits and equipment. You can start again the next day.\n\n` +
       "Your company only runs while you are online.",

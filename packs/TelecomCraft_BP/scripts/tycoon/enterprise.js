@@ -12,7 +12,7 @@
 // - Licence fees are charged when a service is switched on (once per day), so toggling can't dodge
 //   them, and switching a service off loses customers. Nothing can be flipped for profit.
 // - The business only runs while its owner is online.
-import { world } from "@minecraft/server";
+import { world, system, DisplaySlotId, ObjectiveSortOrder } from "@minecraft/server";
 import { TYCOON, PRODUCTS, SERVICES, PROMOTIONS, TOWERS, ECONOMY } from "../config.js";
 import { db, markDirty } from "../lib/store.js";
 import { dayNumber, clockText, parseKey } from "../lib/util.js";
@@ -28,11 +28,11 @@ export const GEN_NAME = { 0: "none", 1: "2G", 2: "3G", 3: "4G", 4: "5G" };
 /**
  * @typedef {{id:string, name:string, ownerName:string, founded:number, stage:"setup"|"running",
  *   gen:number, placed:Record<string, number>, cust:Record<string, number>, unhappy:number,
- *   lic:Record<string, {active:boolean, paidDay:number}>, promo?:{id:string, until:number},
+ *   lic:Record<string, {active:boolean, paidDay:number, boosted?:boolean}>, promo?:{id:string, until:number},
  *   ledger:{t:string, d:number, what:string}[], today:{day:number, income:number, expense:number, sales:number},
  *   yesterday?:{day:number, income:number, expense:number, sales:number}, pAcc:number, gridAcc:number,
  *   stats:{market:number, cap:number, load:number, q:number, towers:number, onAir:number, bestGen:number, sat:number, aiQ?:Record<string, number>},
- *   peak:number, lastFeed?:string, rewarded?:boolean}} Enterprise
+ *   peak:number, lastFeed?:string, rewarded?:boolean, downDay?:number, warnTick?:number}} Enterprise
  */
 
 /** @returns {Enterprise|undefined} */
@@ -111,7 +111,10 @@ export function entPay(ent, amount, what) {
   ensureDay(ent);
   if (!db.ent?.[ent.id]) return false; // closed by the bank today
   if (!pay(ent.id, amount, `${ent.name}: ${what}`)) return false;
-  if (amount >= 0) ent.today.income += amount; else ent.today.expense -= amount;
+  if (amount >= 0) {
+    ent.today.income += amount;
+    noteIncome(ent.id, amount);
+  } else ent.today.expense -= amount;
   log(ent, amount, what);
   markDirty();
   return true;
@@ -233,6 +236,9 @@ export function aiCompute(svc, hw) {
 /** owner -> {heat, power}: AI services make every online rack of the owner work flat out. */
 const aiStrain = new Map();
 rackHooks.strain = (owner) => (owner ? aiStrain.get(owner) : undefined);
+/** owner -> 0..1 how busy their customers keep the racks */
+const entUtil = new Map();
+rackHooks.util = (owner) => (owner ? entUtil.get(owner) ?? 0 : 0);
 
 // ---------------------------------------------------------------------------
 // Licences and promotions
@@ -246,6 +252,8 @@ export function buyLicence(ent, svcId) {
   entPay(ent, -svc.price, `Licence: ${svc.name}`);
   ent.lic[svcId] = { active: false, paidDay: 0 };
   markDirty();
+  // switch it on straight away when possible (that also starts the launch boost)
+  activateService(ent, svcId);
   return undefined;
 }
 
@@ -265,6 +273,10 @@ export function activateService(ent, svcId) {
   }
   l.active = true;
   ent.cust[svcId] ??= 0;
+  if (!l.boosted) {
+    l.boosted = true;
+    startBoost(ent, svc);
+  }
   markDirty();
   awardById(ent.id, "licensed");
   if (svc.ai) awardById(ent.id, "ai_pioneer");
@@ -311,14 +323,40 @@ export function promoHoursLeft(ent) {
 }
 
 // ---------------------------------------------------------------------------
-// Electricity Grid: allowed for enterprises at 4G+ with money in the bank
+// Electricity Grid: open to every player with money in the bank (pay as you go). Enterprises
+// can be held back to a generation by the rules (TYCOON.gridUnlockGen, 1 = from the start).
 // ---------------------------------------------------------------------------
 
 gridHooks.allowed = (owner) => {
   if (!owner) return false;
   const ent = enterpriseOf(owner);
-  return !!ent && ent.gen >= TYCOON.gridUnlockGen && balance(owner) > 0;
+  if (ent && ent.gen < TYCOON.gridUnlockGen) return false;
+  return balance(owner) > 0;
 };
+
+/** Grid power drawn by players without an enterprise: billed to their bank. */
+function billGridLoose(online) {
+  if (!live.gridUsed.size) return;
+  db.gridAcc ??= {};
+  /** @type {Map<string, number>} */
+  const per = new Map();
+  for (const [k, used] of live.gridUsed) {
+    const o = db.nodes[k]?.owner;
+    live.gridUsed.delete(k);
+    if (o) per.set(o, (per.get(o) ?? 0) + used);
+  }
+  for (const [o, te] of per) {
+    db.gridAcc[o] = (db.gridAcc[o] ?? 0) + te * TYCOON.gridPricePerTE;
+    if (db.gridAcc[o] < 1) continue;
+    const whole = Math.floor(db.gridAcc[o]);
+    db.gridAcc[o] -= whole;
+    if (!pay(o, -whole, "Electricity Grid power")) {
+      pay(o, -Math.min(whole, balance(o)), "Electricity Grid power");
+      online.get(o)?.onScreenDisplay.setActionBar("§c[Grid] Out of Credits: the Electricity Grid cut your supply.");
+    }
+  }
+  markDirty();
+}
 
 // ---------------------------------------------------------------------------
 // Daily billing
@@ -389,12 +427,12 @@ function weightedPick(list) {
 
 /** Runs one tick for every enterprise whose owner is online. */
 export function tickEnterprises() {
-  if (!db.ent) return;
+  if (!db.ent) db.ent = {};
   lastIndex = buildIndex();
   const online = new Map(world.getAllPlayers().map((p) => [p.id, p]));
   for (const ent of Object.values(db.ent)) {
     const player = online.get(ent.id);
-    if (!player) aiStrain.delete(ent.id);
+    if (!player) { aiStrain.delete(ent.id); entUtil.delete(ent.id); }
     try {
       billGrid(ent, player);
       if (!player || ent.stage !== "running") continue;
@@ -403,6 +441,7 @@ export function tickEnterprises() {
       console.warn(`[Telecom Craft] enterprise ${ent.name}: ${e}`);
     }
   }
+  try { billGridLoose(online); } catch (e) { console.warn(`[Telecom Craft] grid billing: ${e}`); }
 }
 
 function billGrid(ent, player) {
@@ -465,11 +504,50 @@ function tick(ent, player, hw) {
     if (aiQ[id] < 1) working.delete(id);
   }
   if (strain) aiStrain.set(ent.id, strain); else aiStrain.delete(ent.id);
+  {
+    // rack utilisation: the busier of network load vs capacity and AI compute in use
+    const cap = coverage(hw.towers).cap;
+    let u = cap > 0 ? (totalCustomers(ent) * TYCOON.baseLoad) / cap : 0;
+    for (const [id, l] of Object.entries(ent.lic)) {
+      const svc = SERVICE_BY_ID[id];
+      if (!l.active || !svc) continue;
+      if (svc.ai) {
+        const capC = aiCompute(svc, hw);
+        if (capC > 0) u = Math.max(u, ((ent.cust[id] ?? 0) * svc.ai.perUser) / capC);
+      } else if (cap > 0) u += ((ent.cust[id] ?? 0) * svc.load) / cap;
+    }
+    entUtil.set(ent.id, Math.min(1, u));
+  }
 
   const C = totalCustomers(ent);
   const load = C * loadPer;
   const q = cov.cap > 0 ? Math.min(1, cov.cap / Math.max(load, 0.001)) : 0;
-  const sat = Math.pow(q, 1.5);
+
+  // Outages and overloads: customers are patient. The day a problem starts they keep paying and
+  // nobody leaves because of it (the owner gets a warning). From the next day the problem costs
+  // customers: with no tower on air they drift away; when overloaded, only the customers above
+  // what the network can carry leave, so it stops as soon as the load fits the capacity.
+  const today = dayNumber();
+  const down = cov.onAir === 0 && C > 0.5;
+  const over = !down && load > cov.cap * 1.0001 && C > 0.5;
+  if (down || over) {
+    if (ent.downDay === undefined) ent.downDay = today;
+    const now = system.currentTick;
+    if (now - (ent.warnTick ?? -1e9) > TYCOON.warnEvery * 20) {
+      ent.warnTick = now;
+      const grace = ent.downDay === today;
+      const what = down ? "Your network is DOWN: no tower is on air" : `Your network is OVERLOADED (${Math.round((load / Math.max(1, cov.cap)) * 100)}% of capacity)`;
+      player.sendMessage(grace
+        ? `§c[${ent.name}] ${what}. §eCustomers are waiting patiently: fix it before day ${today + 1} or they start leaving.`
+        : `§c[${ent.name}] ${what}. §cCustomers are leaving! ${down ? "Get a tower back on air." : "Add or upgrade towers until the load fits."}`);
+      try { player.playSound("note.bass", { volume: 0.6, pitch: 0.7 }); } catch {}
+    }
+  } else if (ent.downDay !== undefined) {
+    ent.downDay = undefined;
+    player.sendMessage(`§a[${ent.name}] Network back to normal. Customers are happy again.`);
+  }
+  const grace = (down || over) && ent.downDay === today;
+  const sat = grace ? 1 : down ? 0.4 : Math.pow(q, 1.5);
   const totalMarket = Math.min(TYCOON.maxCustomers, Object.values(market).reduce((a, b) => a + b, 0));
 
   // arrivals: fill each source's free market
@@ -484,14 +562,21 @@ function tick(ent, player, hw) {
   const arrivals = Math.min(free, gapSum) * TYCOON.growthRate * sat * pGrowth;
   if (gapSum > 0 && arrivals > 0) for (const k of Object.keys(gaps)) ent.cust[k] = (ent.cust[k] ?? 0) + arrivals * (gaps[k] / gapSum);
 
-  // churn: everyone a little, more when overloaded, a lot with no signal; over-market sources shrink
-  const churnRate = cov.onAir === 0 ? 0.1 : TYCOON.baseChurn + TYCOON.congestionChurn * (1 - q);
+  // churn: everyone a little; after the grace day, an outage or the customers above capacity
+  let churnRate = TYCOON.baseChurn;
+  if (down && !grace) churnRate += TYCOON.outageChurn;
+  let overflowShare = 0;
+  if (over && !grace && loadPer > 0) {
+    const fit = cov.cap / loadPer;
+    overflowShare = Math.max(0, (C - fit) / Math.max(C, 1)) * TYCOON.overflowLeave;
+  }
+  churnRate += overflowShare;
   for (const k of Object.keys(ent.cust)) {
     const ai = SERVICE_BY_ID[k]?.ai;
     const extra = ai && aiQ[k] !== undefined ? ai.churn * (1 - aiQ[k]) : 0;
     let c = ent.cust[k] * (1 - churnRate - extra);
     const m = market[k] ?? 0;
-    if (c > m) c -= (c - m) * 0.15;
+    if (c > m && !grace) c -= (c - m) * 0.15;
     ent.cust[k] = Math.max(0, c);
   }
   const C2 = totalCustomers(ent);
@@ -513,6 +598,7 @@ function tick(ent, player, hw) {
     entPay(ent, revenue, n === 1 ? `Sold: ${sample.name}` : `${n} sales (e.g. ${sample.name})`);
     ent.today.sales += n;
     ent.lastFeed = sample.name;
+    try { player.playSound("random.orb", { volume: 0.35, pitch: Math.min(2, 1 + n * 0.05) }); } catch {}
     try {
       player.onScreenDisplay.setActionBar(n === 1
         ? `§a+${fmtCr(revenue)} §7a customer bought a ${sample.name}`
@@ -541,6 +627,129 @@ function tick(ent, player, hw) {
   }
   markDirty();
 }
+
+// ---------------------------------------------------------------------------
+// Launch boost: the first time a licence is switched on, a wave of eager customers signs up and
+// buys that service at random moments for a minute (once per licence, so it can't be farmed).
+// ---------------------------------------------------------------------------
+
+/** owner -> [{svc, until, custLeft}] */
+const boosts = new Map();
+
+export function startBoost(ent, svc) {
+  const B = TYCOON.licenceBoost;
+  const list = boosts.get(ent.id) ?? [];
+  list.push({ svc: svc.id, until: system.currentTick + B.seconds * 20, custLeft: Math.max(3, Math.round(svc.market * B.customers)) });
+  boosts.set(ent.id, list);
+  const pl = world.getAllPlayers().find((p) => p.id === ent.id);
+  pl?.sendMessage(`§d[${ent.name}] ${svc.name} launched! §fNew customers are rushing in for the next minute.`);
+}
+
+system.runInterval(() => {
+  if (!boosts.size) return;
+  const B = TYCOON.licenceBoost;
+  const now = system.currentTick;
+  for (const [owner, list] of boosts) {
+    const ent = enterpriseOf(owner);
+    const pl = world.getAllPlayers().find((p) => p.id === owner);
+    if (!ent || !pl) { boosts.delete(owner); continue; }
+    for (const b of [...list]) {
+      const svc = SERVICE_BY_ID[b.svc];
+      const ticksLeft = Math.max(1, (b.until - now) / 20);
+      if (!svc || !ent.lic[b.svc]?.active || now >= b.until || b.custLeft <= 0) { list.splice(list.indexOf(b), 1); continue; }
+      if (Math.random() > B.chance) continue;
+      const add = Math.min(b.custLeft, Math.max(1, Math.round((b.custLeft / ticksLeft) * (1 + Math.random()))));
+      b.custLeft -= add;
+      ent.cust[b.svc] = (ent.cust[b.svc] ?? 0) + add;
+      const prod = PRODUCTS.find((p) => p.service === b.svc);
+      const sales = add + (Math.random() < 0.5 ? 1 : 0);
+      const rev = prod ? sales * prod.price : 0;
+      if (rev > 0) { entPay(ent, rev, `${svc.name} launch: ${sales} x ${prod?.name}`); ent.today.sales += sales; }
+      try {
+        pl.onScreenDisplay.setActionBar(`§d[${svc.name} launch] §b+${add} customer${add > 1 ? "s" : ""}§r  §a+${fmtCr(rev)}`);
+        pl.playSound("random.orb", { volume: 0.5, pitch: 1.4 + Math.random() * 0.4 });
+      } catch {}
+    }
+    if (!list.length) boosts.delete(owner);
+    markDirty();
+  }
+}, 20);
+
+// ---------------------------------------------------------------------------
+// Live sidebar: customers and earnings, updated every 2 seconds
+// ---------------------------------------------------------------------------
+
+/** owner -> [{t: tick, cr}] income in the last minute */
+const recent = new Map();
+function noteIncome(owner, cr) {
+  const list = recent.get(owner) ?? [];
+  list.push({ t: system.currentTick, cr });
+  while (list.length && list[0].t < system.currentTick - 1200) list.shift();
+  recent.set(owner, list);
+}
+export function earnedLastMinute(owner) {
+  const list = recent.get(owner) ?? [];
+  const from = system.currentTick - 1200;
+  let s = 0;
+  for (const e of list) if (e.t >= from) s += e.cr;
+  return s;
+}
+
+const custHistory = new Map(); // owner -> [{t, c}]
+let sidebarRows = [];
+const OBJ = "tc_hud";
+
+function updateSidebar() {
+  const sb = world.scoreboard;
+  let obj = sb.getObjective(OBJ);
+  const enabled = TYCOON.sidebar !== false;
+  const online = new Set(world.getAllPlayers().map((p) => p.id));
+  const ents = allEnterprises().filter((e) => online.has(e.id) && e.stage === "running");
+  if (!enabled || !ents.length) {
+    if (obj) { try { sb.removeObjective(OBJ); } catch {} }
+    sidebarRows = [];
+    return;
+  }
+  if (!obj) obj = sb.addObjective(OBJ, "§6§lTELECOM CRAFT");
+  try {
+    if (sb.getObjectiveAtDisplaySlot(DisplaySlotId.Sidebar)?.objective?.id !== OBJ) {
+      sb.setObjectiveAtDisplaySlot(DisplaySlotId.Sidebar, { objective: obj, sortOrder: ObjectiveSortOrder.Descending });
+    }
+  } catch {}
+  /** @type {string[]} */
+  const rows = [];
+  for (const e of ents) {
+    const C = Math.round(totalCustomers(e));
+    const hist = custHistory.get(e.id) ?? [];
+    hist.push({ t: system.currentTick, c: C });
+    while (hist.length && hist[0].t < system.currentTick - 1200) hist.shift();
+    custHistory.set(e.id, hist);
+    const delta = C - (hist[0]?.c ?? C);
+    const perMin = Math.round(earnedLastMinute(e.id));
+    const s = e.stats;
+    const loadPct = s.cap ? Math.round((s.load / s.cap) * 100) : 0;
+    if (ents.length === 1) {
+      rows.push(`§e§l${e.name.slice(0, 20)}`);
+      rows.push(`§fCustomers §b${C} ${delta > 0 ? `§a+${delta}` : delta < 0 ? `§c${delta}` : "§7="}`);
+      rows.push(`§fEarning §a+${perMin} cr/min`);
+      rows.push(`§fToday §a+${Math.round(e.today.income)} §c-${Math.round(e.today.expense)}`);
+      rows.push(`§fBank §6${Math.round(balance(e.id))} cr`);
+      rows.push(`§fLoad ${loadPct > 100 ? "§c" : loadPct > 80 ? "§e" : "§a"}${loadPct}%  §fTowers §a${s.onAir}§7/${s.towers}`);
+      if (e.downDay !== undefined) rows.push(s.onAir === 0 ? "§c§lNETWORK DOWN" : "§c§lOVERLOADED");
+      if (e.lastFeed) rows.push(`§7Last: ${String(e.lastFeed).slice(0, 22)}`);
+    } else {
+      rows.push(`§e${e.name.slice(0, 14)} §b${C} §a+${perMin}/m`);
+    }
+  }
+  const shown = rows.slice(0, 14);
+  for (const old of sidebarRows) if (!shown.includes(old)) { try { obj.removeParticipant(old); } catch {} }
+  shown.forEach((r, i) => { try { obj.setScore(r, shown.length - i); } catch {} });
+  sidebarRows = shown;
+}
+
+system.runInterval(() => {
+  try { updateSidebar(); } catch (e) { /* the scoreboard is optional */ }
+}, 40);
 
 // ---------------------------------------------------------------------------
 // Guided first setup: rack with CPU, RAM and a storage drive, powered, linked to an on-air tower

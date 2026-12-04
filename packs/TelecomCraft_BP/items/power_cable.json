@@ -1,0 +1,22 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tc:power_cable",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "tc_power_cable",
+      "minecraft:display_name": {
+        "value": "tile.tc.power_cable.name"
+      },
+      "minecraft:max_stack_size": 64,
+      "minecraft:block_placer": {
+        "block": "tc:power_cable",
+        "replace_block_item": true
+      }
+    }
+  }
+}

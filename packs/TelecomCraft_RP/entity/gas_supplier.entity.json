@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "tc:gas_supplier",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/tc/gas_supplier"
+      },
+      "geometry": {
+        "default": "geometry.tc_gas_supplier"
+      },
+      "animations": {
+        "walk": "animation.tc_technician.walk",
+        "look": "animation.tc_technician.look",
+        "idle": "animation.tc_technician.idle"
+      },
+      "scripts": {
+        "animate": [
+          "walk",
+          "look",
+          "idle"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.tc_default"
+      ],
+      "spawn_egg": {
+        "base_color": "#c8302a",
+        "overlay_color": "#f2c21a"
+      }
+    }
+  }
+}

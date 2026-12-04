@@ -48,7 +48,9 @@ export function registerBlockComponents(registry) {
       const key = posKey(dim.id, loc);
       const center = { x: loc.x + 0.5, y: loc.y + 0.5, z: loc.z + 0.5 };
       if (KIND_BLOCK[kind]) {
-        const state = unregisterNode(key);
+        // only if the node is still this kind: an upgraded tower replaces its base block, and the old
+        // base's break event must not unregister the new tower
+        const state = db.nodes[key]?.k === kind ? unregisterNode(key) : undefined;
         if (state && kind === "server_rack") {
           dropItems(dim, center, RACK_PARTS.map((rp) => [rp.item, state[rp.field] ?? 0]));
         }
@@ -182,13 +184,15 @@ export function towerBaseOf(dim, loc, typeId) {
 }
 
 /**
- * Removes a block seized by the bank (bankruptcy), without drops. Towers and other raised
- * structures come down whole. Returns false when the chunk is not loaded (try again later).
+ * Turns a block seized by the bank (bankruptcy) into stone, without drops. Raised structures
+ * (towers, turbines, poles) lose their upper blocks and the base becomes stone.
+ * Returns false when the chunk is not loaded (try again later).
+ * @param {any} dim @param {{x:number,y:number,z:number}} loc @param {string} typeId the block that was seized
  */
-export function removeSeized(dim, loc, kind) {
+export function petrifySeized(dim, loc, typeId) {
   const b = blockAt(dim, loc);
   if (!b) return false;
-  if (KIND_BLOCK[kind] && b.typeId !== KIND_BLOCK[kind]) return true; // already gone or replaced
+  if (b.typeId !== typeId) return true; // already gone or replaced
   const t = STRUCT_BY_BLOCK[b.typeId];
   suppressMastCascade = true;
   try {
@@ -198,10 +202,13 @@ export function removeSeized(dim, loc, kind) {
         if (s2 && (s2.typeId === t.segment || s2.typeId === t.antenna)) s2.setType("minecraft:air");
       }
     }
-    b.setType("minecraft:air");
-  } catch {} finally {
+    b.setType("minecraft:stone");
+  } catch (e) {
+    console.warn(`[Telecom Craft] could not seize block: ${e}`);
+  } finally {
     suppressMastCascade = false;
   }
+  try { dim.spawnParticle("minecraft:large_explosion", { x: loc.x + 0.5, y: loc.y + 0.5, z: loc.z + 0.5 }); } catch {}
   system.run(() => refreshAround(dim, loc));
   return true;
 }
@@ -515,6 +522,13 @@ function upgradeTower(player, dim, loc, node, kitId) {
   delete db.nodes[key];
   const fresh = registerNode(key, to.kind);
   if (fresh) Object.assign(fresh, { owner: saved.owner ?? player.id, ownerName: saved.ownerName ?? player.name, outage: false });
+  db.placed ??= {};
+  db.placed[key] = { o: saved.owner ?? player.id, n: saved.ownerName ?? player.name, t: KIND_BLOCK[to.kind] };
+  // the base swap fires block events a tick later: make sure the tower is registered and owned after them
+  system.runTimeout(() => {
+    const n = db.nodes[key] ?? registerNode(key, to.kind);
+    if (n && n.k === to.kind) { n.owner ??= saved.owner ?? player.id; n.ownerName ??= saved.ownerName ?? player.name; markDirty(); }
+  }, 5);
   buildMast(dim, loc, to.kind);
   refreshAround(dim, loc);
   consumeHeld(player, 1);
@@ -654,7 +668,7 @@ function lampReason(kind, lamp, n, info, key) {
       if (lamp === 0) return "Not wired to a power source.";
       return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : `No Server Rack within ${COOLING.airconRadius} blocks to cool.`;
     case "grid_connection":
-      return lamp === 0 ? "The owner's enterprise needs 4G unlocked and Credits in the bank." : "Not wired to anything. Connect a Power Cable.";
+      return lamp === 0 ? "The owner needs Credits in the bank to buy power." : "Not wired to anything. Connect a Power Cable.";
   }
   if (isTowerKind(kind)) {
     if (lamp === 0) {
@@ -717,6 +731,7 @@ export function statusLines(dim, loc, typeId) {
       const sites = Object.values(db.sites ?? {}).filter((x) => x.host === key).length;
       lines.push(`§fSites hosted: §7${sites} / ${n.storage * RACK.sitesPerDrive}`);
       if (n.gpu > 0) lines.push(`§fGPUs earn §6${n.gpu * RACK.gpuPay} cr §fevery payout while online.`);
+      lines.push(`§7Utilisation: ${Math.round((n.util ?? 0) * 100)}% §8(CPUs/GPUs idle at ${Math.round(RACK.idleFloor * 100)}% power when few people use it)`);
       lines.push(`§7Power draw: ${rackLoad(n)} TE/t (budget ${rackBudget(n)} TE/t${n.psu ? `, PSUs save ${Math.round(rackRawLoad(n) - rackLoad(n))}` : ""})`);
       if (overload) lines.push(`§c${overload}`);
       const cl = COOLING.climate[climate];
@@ -808,7 +823,7 @@ export function statusLines(dim, loc, typeId) {
     case ID.gridConnection: {
       const draw = live.gridDraw.get(key);
       const ok = lampFor(dim, key, node ?? { k: "grid_connection" }) > 0;
-      lines.push(draw ? `§aSupplying ${fmtTE(draw)} TE/t` : ok ? "§7Connected — supplies power when your network needs it" : "§cNot supplying: the owner's enterprise needs 4G unlocked and Credits in the bank");
+      lines.push(draw ? `§aSupplying ${fmtTE(draw)} TE/t` : ok ? "§7Connected — supplies power when your network needs it" : "§cNot supplying: the owner needs Credits in the bank");
       lines.push(`§7Owner: ${node?.ownerName ?? "nobody"}. Bought power is billed to the owner's bank every 20 seconds.`);
       lines.push(`§7Up to ${GREEN.gridMax} TE/t. Used after solar, wind and water, before coal.`, "");
       lines.push(...powerLines(info));

@@ -98,7 +98,7 @@ async function home(player) {
     body: lines.join("\n"),
     green: "Dial", red: "Exit", digits: true,
     items: [`Messages${unread ? ` (${unread})` : ""}`, "Contacts", `Call log${missed ? ` (${missed})` : ""}`, "Craftnet", "Settings", "Guide",
-      ...(isFlip(player) ? ["Maps", "Chat"] : []), "Enterprise", "Ideas & help"],
+      ...(isFlip(player) ? ["Maps", "Chat"] : []), "My Enterprise", "Ideas & help"],
   });
   switch (r.type) {
     case "green": return () => dialer(player, "", "call");

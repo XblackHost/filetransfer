@@ -645,27 +645,48 @@
     ],
     "controls": [
       {
-        "long_form@common_dialogs.main_panel_no_buttons": {
-          "$title_panel": "common_dialogs.standard_title_label",
-          "$title_size": [
-            "100% - 14px",
-            10
-          ],
+        "vanilla_gate": {
+          "type": "panel",
           "size": [
-            225,
-            200
+            "100%",
+            "100%"
           ],
-          "$text_name": "#title_text",
-          "$title_text_binding_type": "none",
-          "$child_control": "server_form.long_form_panel",
-          "layer": 2,
+          "controls": [
+            {
+              "long_form@common_dialogs.main_panel_no_buttons": {
+                "$title_panel": "common_dialogs.standard_title_label",
+                "$title_size": [
+                  "100% - 14px",
+                  10
+                ],
+                "size": [
+                  225,
+                  200
+                ],
+                "$text_name": "#title_text",
+                "$title_text_binding_type": "none",
+                "$child_control": "server_form.long_form_panel",
+                "layer": 2,
+                "bindings": [
+                  {
+                    "binding_name": "#title_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "((((#title_text = (#title_text - 'phoneScreen1')) and (not ((#title_text = 'phoneScreen2') or (#title_text = 'postion_276') or  (#title_text = 'gamer_changer') or (#title_text = 'dep+with') or (#title_text = 'send_money_bank') or (#title_text = 'profile_steve') or (#title_text = 'my_tom') or (#title_text = 'Weather_app') or (#title_text = 'bank_app') or (#title_text = 'Musico2Ai_12') or (#title_text = 'Musico2Ai_12_b') or (#title_text = 'web_edge') or (#title_text = 'sett_app') or (#title_text = 'www_websites') or (#title_text = 'game_main_screen') or (#title_text = 'www_websites1') or (#title_text = 'camera_application') or (#title_text = 'photo_camera') or (#title_text = 'phoneScreen3') or (#title_text = 'phoneScreen4') or (#title_text = 'Calculator_app') or (#title_text = 'phoneScreen5') or (#title_text = 'phoneScreen6') or (#title_text = 'phoneScreen7') or (#title_text = 'phoneScreen8') or (#title_text = 'phoneScreen2_1') or (#title_text = 'phoneScreen2_2') or (#title_text = 'phoneScreen2_3') or (#title_text = 'phoneScreen2_4') or (#title_text = 'phoneScreen2_5') or (#title_text = 'phoneScreen2_6') or (#title_text = 'phoneScreen2_7') or (#title_text = 'phoneScreen2_8') or (#title_text = 'phoneScreen9') or (#title_text = 'phoneScreen2_9') or (#title_text = 'phoneScreen10') or (#title_text = 'phoneScreen2_10') or (#title_text = 'theme_application') or (#title_text = 'game_start_play') or (#title_text = 'game_over_screen') or (#title_text = 'items_get_data') or (#title_text = 'search_shop_system') or (#title_text = 'Order') or (#title_text = 'shop_com_app') )) )) and (#title_text = (#title_text - 'AMP_')))",
+                    "target_property_name": "#visible"
+                  }
+                ]
+              }
+            }
+          ],
           "bindings": [
             {
               "binding_name": "#title_text"
             },
             {
               "binding_type": "view",
-              "source_property_name": "((((((#title_text = (#title_text - 'phoneScreen1')) and (not ((#title_text = 'phoneScreen2') or (#title_text = 'postion_276') or  (#title_text = 'gamer_changer') or (#title_text = 'dep+with') or (#title_text = 'send_money_bank') or (#title_text = 'profile_steve') or (#title_text = 'my_tom') or (#title_text = 'Weather_app') or (#title_text = 'bank_app') or (#title_text = 'Musico2Ai_12') or (#title_text = 'Musico2Ai_12_b') or (#title_text = 'web_edge') or (#title_text = 'sett_app') or (#title_text = 'www_websites') or (#title_text = 'game_main_screen') or (#title_text = 'www_websites1') or (#title_text = 'camera_application') or (#title_text = 'photo_camera') or (#title_text = 'phoneScreen3') or (#title_text = 'phoneScreen4') or (#title_text = 'Calculator_app') or (#title_text = 'phoneScreen5') or (#title_text = 'phoneScreen6') or (#title_text = 'phoneScreen7') or (#title_text = 'phoneScreen8') or (#title_text = 'phoneScreen2_1') or (#title_text = 'phoneScreen2_2') or (#title_text = 'phoneScreen2_3') or (#title_text = 'phoneScreen2_4') or (#title_text = 'phoneScreen2_5') or (#title_text = 'phoneScreen2_6') or (#title_text = 'phoneScreen2_7') or (#title_text = 'phoneScreen2_8') or (#title_text = 'phoneScreen9') or (#title_text = 'phoneScreen2_9') or (#title_text = 'phoneScreen10') or (#title_text = 'phoneScreen2_10') or (#title_text = 'theme_application') or (#title_text = 'game_start_play') or (#title_text = 'game_over_screen') or (#title_text = 'items_get_data') or (#title_text = 'search_shop_system') or (#title_text = 'Order') or (#title_text = 'shop_com_app') )) )) and (#title_text = (#title_text - 'AMP_')))) and (not ((('%.4s' * #title_text) = 'TCB:') or (('%.4s' * #title_text) = 'TCK:') or (('%.4s' * #title_text) = 'TCP:') or (('%.4s' * #title_text) = 'TCS:'))))",
+              "source_property_name": "((#title_text = (#title_text - 'TCB:')) and (#title_text = (#title_text - 'TCK:')) and (#title_text = (#title_text - 'TCP:')) and (#title_text = (#title_text - 'TCS:')))",
               "target_property_name": "#visible"
             }
           ]

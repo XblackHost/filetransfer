@@ -3,8 +3,8 @@
 // Energy is measured in Telecom Energy (TE). Rates are TE per tick (TE/t);
 // the network is solved once per second, so 1 TE/t = 20 TE per solve.
 
-export const VERSION = "1.1.2";
-export const CODENAME = "Tycoon";
+export const VERSION = "1.2.0";
+export const CODENAME = "Power Up";
 export const NETWORK_NAME = "TeleCraft";
 
 // Shown on the Feedback page of the in-game guide.
@@ -22,7 +22,7 @@ export const SUGGEST_TEXT =
 
 /** The next update, teased in game. */
 export const NEXT_UPDATE = {
-  version: "1.2",
+  version: "1.3",
   name: "AI Data Centers",
   date: "13 December",
   items: [
@@ -75,6 +75,7 @@ export const RACK = {
   restartBelow: 40,
   callsPerRam: 2,
   callsPerCpu: 4,
+  idleFloor: 0.25, // CPUs and GPUs draw (and heat) 25% when nobody uses the rack, 100% at full load
 };
 
 export const MAST = {
@@ -214,24 +215,28 @@ export const HEADPHONES = [
  * one by one, so the cost per enterprise is the same with 10 or 10,000 customers.
  */
 export const TYCOON = {
-  tickSeconds: 20, // one business tick (a sale shows up every tick or two)
+  tickSeconds: 10, // one business tick (sales show up every tick)
   startCash: 300, // given when the first setup is finished (on top of the bank's welcome bonus)
   nameMin: 3,
   nameMax: 24,
   // customers each ON AIR tower can attract (its "market"), by tier. Towers of the same owner
   // closer than overlapRange * their range share a market and only add overlapShare of it.
-  marketPerTower: { 1: 12, 2: 28, 3: 60, 4: 120 },
+  marketPerTower: { 1: 20, 2: 45, 3: 90, 4: 180 },
   overlapRange: 0.6,
   overlapShare: 0.25,
   // load units one tower can carry, by tier (before Capacity Kits)
-  capacityPerTower: { 1: 20, 2: 70, 3: 240, 4: 800 },
+  capacityPerTower: { 1: 30, 2: 100, 3: 330, 4: 1100 },
   baseLoad: 1, // load per customer for calls and texts
-  growthRate: 0.06, // share of the free market that signs up per tick (x satisfaction x promotion)
-  baseChurn: 0.004, // share of customers that leave each tick anyway
-  congestionChurn: 0.05, // extra churn per tick at 100% overload
+  growthRate: 0.12, // share of the free market that signs up per tick (x satisfaction x promotion)
+  baseChurn: 0.001, // share of customers that leave each tick anyway
+  outageChurn: 0.04, // extra share leaving per tick when no tower is on air (from the day after it started)
+  overflowLeave: 0.15, // share of the customers ABOVE capacity that leave per tick (from the day after)
+  warnEvery: 120, // seconds between outage/overload warnings in chat
+  sidebar: true, // live sidebar with customers and earnings (scoreboard)
   maxCustomers: 5000, // safety cap per enterprise
-  purchaseRate: 0.045, // purchases per customer per tick (x satisfaction)
-  maxPurchasesPerTick: 400,
+  purchaseRate: 0.03, // purchases per customer per tick (x satisfaction)
+  maxPurchasesPerTick: 250,
+  licenceBoost: { seconds: 60, customers: 0.6, chance: 0.45 }, // switching a new licence on: bonus customers (x the service's market) and their purchases arrive at random moments for 60 s
   feedEvery: 1, // show a purchase in the action bar every N ticks
   ledgerSize: 30,
   unhappyDecayDays: 3, // customers upset by a removed service calm down over this many days
@@ -239,7 +244,7 @@ export const TYCOON = {
   deactivateLoss: 0.5, // share of a service's customers that leave when you switch it off
   maintenancePerTower: { 1: 4, 2: 10, 3: 22, 4: 45 }, // per in-game day
   gridPricePerTE: 0.0003, // Credits per TE drawn from the Electricity Grid (1 TE/t for a whole day = 7.2 cr)
-  gridUnlockGen: 3, // the Electricity Grid opens at 4G
+  gridUnlockGen: 1, // the Electricity Grid is open from the start (pay per TE you draw)
   unlockCount: 3, // towers of a generation you need before the next one unlocks
 };
 
@@ -337,7 +342,7 @@ export const STORE = [
   { id: "tc:olt", name: "Optical Line Terminal", count: 1, price: 160, gen: 3 },
   { id: "tc:upgrade_kit_4g", name: "4G Upgrade Kit (Tier II -> III)", count: 1, price: 1800, gen: 3 },
   { id: "tc:prism_base", name: "Tier III Prism kit (4G)", count: 1, price: 2600, gen: 3 },
-  { id: "tc:grid_connection", name: "Electricity Grid Connection", count: 1, price: 1500, gen: 3 },
+  { id: "tc:grid_connection", name: "Electricity Grid Connection", count: 1, price: 400, gen: 1 },
   { id: "tc:upgrade_kit_5g", name: "5G Upgrade Kit (Tier III -> IV)", count: 1, price: 5000, gen: 4 },
   { id: "tc:spire_base", name: "Tier IV Spire kit (5G)", count: 1, price: 7500, gen: 4 },
 ];
@@ -363,3 +368,23 @@ export const SMART_APPS = {
   telecom: { name: "Telecom", kbps: 48, kb: 16, mb: 0.1 },
 };
 export const SMART_NET = { failScale: 0.8, maxFail: 0.6, crashScale: 0.7, maxCrash: 0.5, maxDelay: 6, crashMinSec: 6, crashMaxSec: 25 };
+
+/** The Gas Supplier: a trader who turns up near your operations and sells fuel and generators cheaply. */
+export const GAS_SUPPLIER = {
+  checkSeconds: 30, // how often we look for players near their equipment
+  nearOps: 48, // blocks from one of your generators, towers or racks
+  visitMinutes: 6, // how long he stays
+  cooldownMinutes: 8, // time between visits (sooner when your generators run low)
+  lowFuelShare: 0.25, // a generator under 25% fuel counts as "running low"
+  shop: [
+    { id: "minecraft:coal", name: "Coal", count: 32, price: 12 },
+    { id: "minecraft:coal", name: "Coal", count: 64, price: 20 },
+    { id: "minecraft:charcoal", name: "Charcoal", count: 32, price: 10 },
+    { id: "minecraft:coal_block", name: "Block of Coal", count: 16, price: 40 },
+    { id: "tc:coal_generator", name: "Coal Generator", count: 1, price: 30 },
+    { id: "tc:coal_generator", name: "Coal Generator", count: 4, price: 100 },
+    { id: "tc:grid_connection", name: "Electricity Grid Connection", count: 1, price: 400 },
+  ],
+  refillPricePerCoal: 0.3, // "Fill up my generators" service, per coal's worth of fuel
+  contractPricePerCoal: 0.35, // fuel contract: keeps your generators topped up while you play
+};

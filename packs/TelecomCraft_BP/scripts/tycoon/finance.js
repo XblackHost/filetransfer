@@ -17,7 +17,8 @@ import { CREDIT, LOANS } from "../config.js";
 import { db, markDirty } from "../lib/store.js";
 import { dayNumber, parseKey, posKey, dimension } from "../lib/util.js";
 import { unregisterNode } from "../net/registry.js";
-import { removeSeized } from "../net/machines.js";
+import { petrifySeized } from "../net/machines.js";
+import { KIND_BLOCK } from "../net/defs.js";
 import { pay, balance, fmtCr, transferHooks } from "../craftnet/economy.js";
 import { financeHooks, ledgerEntry } from "./enterprise.js";
 import { award } from "../achievements.js";
@@ -39,7 +40,7 @@ export function creditOf(playerId) {
   return c;
 }
 
-function adjust(playerId, d, why) {
+export function adjust(playerId, d, why) {
   if (!d) return;
   const c = creditOf(playerId);
   const before = c.score;
@@ -148,6 +149,13 @@ function chargeInstallment(ent, player) {
     markDirty();
     return;
   }
+  missInstallment(ent, player, l, amt);
+}
+
+/** A missed installment: late fee, credit score hit, bankruptcy after too many. */
+export function missInstallment(ent, player, l = creditOf(ent.id).loan, amt = l?.installment ?? 0) {
+  if (!l) return;
+  amt = Math.min(amt, l.owed);
   l.missed++;
   const fee = Math.ceil(amt * LOANS.lateFee);
   l.owed += fee;
@@ -235,13 +243,19 @@ export function declareBankruptcy(ent, player, reason) {
   const cash = balance(id);
   if (cash > 0) pay(id, -cash, "Seized by TeleCraft Bank (bankruptcy)");
 
+  // everything the player placed (or owns): it turns to stone when a player comes near it
   db.seize ??= {};
   let blocks = 0;
+  for (const [k, rec] of Object.entries(db.placed ?? {})) {
+    if (rec.o !== id) continue;
+    db.seize[k] = rec.t;
+    delete db.placed?.[k];
+    blocks++;
+  }
   for (const [k, n] of Object.entries(db.nodes)) {
     if (n?.owner !== id) continue;
-    db.seize[k] = n.k;
+    if (!db.seize[k] && KIND_BLOCK[n.k]) { db.seize[k] = KIND_BLOCK[n.k]; blocks++; }
     unregisterNode(k);
-    blocks++;
   }
   let items = 0;
   if (player) items = seizeInventory(player);
@@ -253,7 +267,7 @@ export function declareBankruptcy(ent, player, reason) {
     player.sendMessage([
       `§4§l[TeleCraft Bank] ${ent.name} is bankrupt.§r`,
       `§cReason: ${reason}.${debt ? ` Unpaid debt written off: ${fmtCr(debt)}.` : ""}`,
-      `§cSeized: ${blocks} block(s) of equipment, ${fmtCr(cash)} and ${items} item(s) you carried.`,
+      `§cSeized: ${blocks} machine(s), ${fmtCr(cash)} and ${items} item(s) you carried. Your machines turn to stone as soon as anyone comes near them.`,
       `§7Your credit score is now ${CREDIT.afterBankruptcy}. You can found a new enterprise from day ${c.refoundDay}, starting from scratch.`,
     ].join("\n"));
     try { player.onScreenDisplay.setTitle("§4BANKRUPT", { subtitle: `§c${ent.name} has closed`, fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 }); } catch {}
@@ -265,17 +279,28 @@ export function declareBankruptcy(ent, player, reason) {
   }
 }
 
-/** Removes seized blocks whose chunks are loaded (a few per run), and seizes items from returning players. */
+const SEIZE_RADIUS = 64;
+
+/** Turns seized blocks near players to stone, and seizes items from returning bankrupt players. */
 export function processSeizures() {
-  const keys = Object.keys(db.seize ?? {});
-  let done = 0;
-  for (const k of keys.slice(0, 40)) {
-    const p = parseKey(k);
-    const dim = dimension(p.dim);
-    if (!dim) continue;
-    if (removeSeized(dim, p, db.seize[k])) { delete db.seize[k]; done++; }
+  const entries = Object.entries(db.seize ?? {});
+  if (entries.length) {
+    const players = world.getAllPlayers();
+    let done = 0;
+    for (const [k, typeId] of entries) {
+      const p = parseKey(k);
+      const near = players.some((pl) => pl.dimension.id === p.dim && Math.abs(pl.location.x - p.x) < SEIZE_RADIUS && Math.abs(pl.location.z - p.z) < SEIZE_RADIUS);
+      if (!near) continue;
+      const dim = dimension(p.dim);
+      if (!dim) continue;
+      if (petrifySeized(dim, p, typeof typeId === "string" && typeId.includes(":") ? typeId : KIND_BLOCK[typeId] ?? "")) {
+        delete db.seize[k];
+        done++;
+        if (done >= 60) break;
+      }
+    }
+    if (done) markDirty();
   }
-  if (done) markDirty();
   for (const pl of world.getAllPlayers()) {
     const c = db.credit?.[pl.id];
     if (c?.seizeInv) {
@@ -291,13 +316,13 @@ export function processSeizures() {
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
   if (!db.seize) return;
   const key = posKey(ev.block.dimension.id, ev.block.location);
-  const kind = db.seize[key];
-  if (kind === undefined) return;
+  const typeId = db.seize[key];
+  if (typeId === undefined) return;
   ev.cancel = true;
   const dim = ev.block.dimension;
   const loc = { ...ev.block.location };
   system.run(() => {
-    if (removeSeized(dim, loc, kind)) { delete db.seize[key]; markDirty(); }
+    if (petrifySeized(dim, loc, typeId)) { delete db.seize[key]; markDirty(); }
   });
 });
 

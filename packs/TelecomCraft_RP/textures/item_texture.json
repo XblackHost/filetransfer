@@ -70,6 +70,21 @@
     },
     "tc_upgrade_kit_5g": {
       "textures": "textures/items/tc/upgrade_kit_5g"
+    },
+    "tc_power_cable": {
+      "textures": "textures/items/tc/power_cable"
+    },
+    "tc_ethernet_cable": {
+      "textures": "textures/items/tc/ethernet_cable"
+    },
+    "tc_copper_line": {
+      "textures": "textures/items/tc/copper_line"
+    },
+    "tc_coax_cable": {
+      "textures": "textures/items/tc/coax_cable"
+    },
+    "tc_fiber_cable": {
+      "textures": "textures/items/tc/fiber_cable"
     }
   }
 }

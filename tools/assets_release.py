@@ -539,9 +539,10 @@ def model_drone() -> Model:
     return m
 
 
-def model_technician() -> Model:
-    """Humanoid technician: hard hat, hi-vis vest, work trousers, tool belt."""
-    m = Model("geometry.tc_technician", ppu=1, block_space=False)
+def model_technician(gas: bool = False) -> Model:
+    """Humanoid technician: hard hat, hi-vis vest, work trousers, tool belt.
+    With gas=True it becomes the Gas Supplier: red overalls, green cap, fuel can on the back."""
+    m = Model("geometry.tc_gas_supplier" if gas else "geometry.tc_technician", ppu=1, block_space=False)
     m.bone("root", parent=None)
     m.bones["root"]["parent"] = None
     m.bone("body", parent="root", pivot=(0, 24, 0))
@@ -555,6 +556,11 @@ def model_technician() -> Model:
     shirt = rgb("3a5f9e")
     trousers = rgb("2d3a4f")
     hat = rgb("f2c21a")
+    if gas:
+        vest, stripe = rgb("c8302a"), rgb("f2c21a")
+        shirt = rgb("e9e2d0")
+        trousers = rgb("8a2420")
+        hat = rgb("2f8a3e")
 
     def face_front(c: Canvas, face):
         c.noise(skin, 0.03)
@@ -579,7 +585,7 @@ def model_technician() -> Model:
         c.noise(hat, 0.03)
         c.hline(0, c.h - 1, c.w, shade(hat, -0.25))
         if face == "north":
-            c.rect(c.w // 2 - 1, 1, 2, 2, rgb("1d3f86"))  # TeleCraft badge
+            c.rect(c.w // 2 - 1, 1, 2, 2, rgb("f2c21a") if gas else rgb("1d3f86"))  # company badge
     m.add((-4.5, 30, -4.5), (9, 3, 9), {"north": hat_side, "south": hat_side, "east": hat_side, "west": hat_side, "up": solid(hat, 0.03, -0.15)}, bone="head")
     m.add((-4.5, 30, -6.5), (9, 1, 2), faces(solid(hat, 0.03, -0.2), ("north", "east", "west", "up", "down")), bone="head")
 
@@ -606,9 +612,25 @@ def model_technician() -> Model:
         c.hline(0, c.h - 4, c.w, rgb("2b2b2b"))  # glove cuff
     m.add((4, 12, -2), (4, 12, 4), {f: arm for f in ("north", "south", "east", "west")} | {"up": solid(vest), "down": solid(skin)}, bone="leftArm")
     m.add((-8, 12, -2), (4, 12, 4), {f: arm for f in ("north", "south", "east", "west")} | {"up": solid(vest), "down": solid(skin)}, bone="rightArm")
-    # wrench in the right hand
-    m.add((-7, 9, -3), (1, 4, 1), faces(solid(STEEL_L, 0.03, 0)), bone="rightArm")
-    m.add((-7.5, 8, -3.5), (2, 1, 2), faces(solid(STEEL, 0.03, 0)), bone="rightArm")
+    if gas:
+        # red fuel can on the back with a yellow spout, and a nozzle in the right hand
+        can = rgb("d23a2a")
+
+        def can_side(c: Canvas, face):
+            c.noise(can, 0.04)
+            c.frame(0, 0, c.w, c.h, shade(can, -0.3))
+            if face == "south":
+                c.line(1, 1, c.w - 2, c.h - 2, shade(can, 0.25))
+                c.line(c.w - 2, 1, 1, c.h - 2, shade(can, 0.25))
+        m.add((-3, 14, 2), (6, 8, 3), {f: can_side for f in ("north", "south", "east", "west")} | {"up": solid(can, 0.03, -0.1), "down": solid(can, 0.03, -0.3)}, bone="body")
+        m.add((1, 22, 3), (1.5, 2, 1.5), faces(solid(YELLOW, 0.02, 0)), bone="body")
+        m.add((-2.5, 22, 3), (2.5, 1, 1), faces(solid(rgb("2b2b2b"), 0.02, 0)), bone="body")
+        m.add((-7, 9, -3), (1, 4, 1), faces(solid(rgb("2b2b2b"), 0.03, 0)), bone="rightArm")
+        m.add((-7, 8, -5), (1, 1, 3), faces(solid(STEEL_L, 0.03, 0)), bone="rightArm")
+    else:
+        # wrench in the right hand
+        m.add((-7, 9, -3), (1, 4, 1), faces(solid(STEEL_L, 0.03, 0)), bone="rightArm")
+        m.add((-7.5, 8, -3.5), (2, 1, 2), faces(solid(STEEL, 0.03, 0)), bone="rightArm")
 
     def leg(c: Canvas, face):
         c.noise(trousers, 0.04)

@@ -17,8 +17,9 @@ import { balance, fmtCr } from "../craftnet/economy.js";
 import {
   enterpriseOf, allEnterprises, totalCustomers, checkName, foundEnterprise, renameEnterprise, setupSteps, completeSetup,
   buyLicence, activateService, deactivateService, startPromotion, activePromo, promoHoursLeft, hardwareOf, serviceHardwareOk,
-  entPay, GEN_NAME, SERVICE_BY_ID, needsText, aiCompute,
+  entPay, GEN_NAME, SERVICE_BY_ID, needsText, aiCompute, earnedLastMinute,
 } from "./enterprise.js";
+import { isAdmin, openAdmin } from "../admin/admin.js";
 import {
   creditOf, scoreBand, loanTier, loanLimit, loanQuote, loanBlockReason, takeLoan, repayLoan, declareBankruptcy, foundBlockReason,
 } from "./finance.js";
@@ -30,7 +31,7 @@ const MENU_ITEM = "tc:telecom_menu";
 // ---------------------------------------------------------------------------
 
 /**
- * @typedef {{label:string, icon?:string}} Row
+ * @typedef {{label:string, icon?:string, sub?:string}} Row
  * @typedef {{list:(player:any, s:{title:string, body?:string, items:(string|Row)[]})=>Promise<number|null>}} Renderer
  *   list returns the row index, -1 for Back, null when closed.
  */
@@ -38,11 +39,12 @@ const MENU_ITEM = "tc:telecom_menu";
 /** @type {Renderer} vanilla form with icons (the Telecom Craft Menu item) */
 const MENU = {
   async list(player, s) {
-    const form = new ActionFormData().title(`§l${s.title}`).body(s.body ?? "");
+    const form = new ActionFormData().title(`§l§6${s.title}`).body(s.body ? `${s.body}\n§8- - - - - - - - - - - - - - - -` : "");
     const rows = s.items.map((it) => (typeof it === "string" ? { label: it } : it));
     for (const r of rows) {
       const ic = r.icon ? icon(r.icon) : iconFor(r.label);
-      if (ic) form.button(r.label, ic); else form.button(r.label);
+      const label = r.sub ? `${r.label}\n§8${r.sub}` : r.label;
+      if (ic) form.button(label, ic); else form.button(label);
     }
     form.button("§lBack", icon("back"));
     const res = await showForm(player, form);
@@ -235,7 +237,7 @@ async function howItWorks(player, ui, back) {
     "• Licence services (music, games, video, store, cloud) to attract more customers and sell more. They have a daily fee and add load. Switching one off makes half of its customers leave.",
     `• Place ${TYCOON.unlockCount} towers of a generation to unlock the next (2G -> 3G -> 4G -> 5G). Kits are sold in the Store.`,
     "• Promotions cost money now for faster growth.",
-    "• Towers cost maintenance every day. At 4G you can buy power from the Electricity Grid.",
+    "• Towers cost maintenance every day. A Grid Connection (Store, Market or the Gas Supplier) buys power when yours runs short.",
     "• ChatGPT (5G) is the heaviest service: it needs a whole data center of GPUs, CPUs and RAM, and makes your racks run hot.",
     "• TeleCraft Bank lends money based on your credit score and earnings. Paying bills on time and profitable days raise the score. Miss loan payments and the bank closes your business and seizes everything.",
   ].join("\n");
@@ -260,8 +262,10 @@ async function dashboard(player, ui) {
   const C = Math.round(totalCustomers(ent));
   const pr = activePromo(ent);
   const body = [
-    `§l${ent.name}§r   §7${GEN_NAME[ent.gen]} unlocked`,
+    `§l§e${ent.name}§r   §7${GEN_NAME[ent.gen]} unlocked`,
+    "§8- - - - - - - - - - - - - - - -",
     `§fBank: §6${fmtCr(balance(player.id))}§r   §fCustomers: §b${C}§7 / market ${Math.round(s.market)}`,
+    `§fEarning now: §a+${fmtCr(earnedLastMinute(player.id))}/min`,
     `§fNetwork load: ${loadBar(s.load, s.cap)} §7(${Math.round(s.load)} / ${s.cap})   §fTowers on air: §a${s.onAir}§7/${s.towers}`,
     `§fToday: §a+${fmtCr(ent.today.income)} §c-${fmtCr(ent.today.expense)}§r   §7${ent.today.sales} sales`,
     pr ? `§dPromotion: ${pr.name} (${Math.round(promoHoursLeft(ent))} h left)` : "§7No promotion running.",
@@ -269,19 +273,20 @@ async function dashboard(player, ui) {
     creditOf(player.id).loan ? `§eLoan: ${fmtCr(creditOf(player.id).loan?.owed ?? 0)} owed§r` : "",
   ].filter(Boolean).join("\n");
   const items = [
-    { label: "Customers & network", icon: "people" },
-    { label: "Service licences", icon: "license" },
-    { label: "Promotions", icon: "promo" },
-    { label: "Telecom Store (kits)", icon: "store" },
-    { label: "My towers", icon: "tower" },
+    { label: "§1Customers & network", icon: "people", sub: `${C} customers, ${Math.round(s.q * 100)}% quality` },
+    { label: "§5Service licences", icon: "license", sub: `${Object.values(ent.lic).filter((l) => l.active).length} active` },
+    { label: "§dPromotions", icon: "promo", sub: pr ? `${pr.name} running` : "grow faster" },
+    { label: "§2Telecom Store (kits)", icon: "store", sub: "towers, racks, power" },
+    { label: "My towers", icon: "tower", sub: `${s.onAir}/${s.towers} on air` },
     { label: "My server racks", icon: "rack" },
-    { label: "Power", icon: "power" },
+    { label: "Power", icon: "power", sub: "generators and the grid" },
     { label: "Ledger", icon: "report" },
-    { label: "Bank, loans & credit", icon: "bank" },
+    { label: "§6Bank, loans & credit", icon: "bank", sub: `score ${creditOf(player.id).score}` },
     { label: "Enterprises list", icon: "list" },
-    { label: `Coming ${NEXT_UPDATE.date}: AI update`, icon: "star" },
+    { label: `§3Coming ${NEXT_UPDATE.date}: AI update`, icon: "star" },
     { label: "Suggest features & help", icon: "mail" },
     { label: "Settings", icon: "settings" },
+    ...(isAdmin(player) ? [{ label: "§cAdmin menu", icon: "settings", sub: "tc_admin only" }] : []),
   ];
   const r = await ui.list(player, { title: ent.name.slice(0, 24), body, items });
   if (r === null || r === -1) return null;
@@ -291,6 +296,7 @@ async function dashboard(player, ui) {
     () => towers(player, ui, back), () => racks(player, ui, back), () => power(player, ui, back), () => ledger(player, ui, back),
     () => bank(player, ui, back), () => leaderboard(player, ui, back), () => whatsNext(player, ui, back), () => suggest(player, ui, back),
     () => settings(player, ui, back),
+    async () => { await openAdmin(player); return back; },
   ][r] ?? back;
 }
 
@@ -481,8 +487,8 @@ async function power(player, ui, back) {
     return `${name}: ${st} @ ${where(player, k)}`;
   });
   const ent = enterpriseOf(player.id);
-  const gridNote = ent && ent.gen >= TYCOON.gridUnlockGen
-    ? `§aElectricity Grid unlocked:§r buy a Grid Connection in the Store. Power costs ${TYCOON.gridPricePerTE * 24000} cr per TE/t per day.`
+  const gridNote = !ent || ent.gen >= TYCOON.gridUnlockGen
+    ? `§aElectricity Grid available:§r buy a Grid Connection in the Store, the Market or from the Gas Supplier. Power costs ${Math.round(TYCOON.gridPricePerTE * 24000 * 100) / 100} cr per TE/t per day.`
     : `§7The Electricity Grid unlocks at ${GEN_NAME[TYCOON.gridUnlockGen]}.`;
   const body = (lines.length ? lines.join("\n") : "No power sources registered to you yet (new ones are tracked when you place them).") + `\n\n${gridNote}`;
   await ui.list(player, { title: "Power", body, items: [] });

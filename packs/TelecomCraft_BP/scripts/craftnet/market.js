@@ -17,6 +17,7 @@ export const CATALOG = {
     { id: "tc:transformer", name: "Transformer", count: 1, price: 70 },
     { id: "tc:breaker", name: "Circuit Breaker", count: 1, price: 25 },
     { id: "tc:charging_dock", name: "Charging Dock", count: 1, price: 50 },
+    { id: "tc:grid_connection", name: "Electricity Grid Connection", count: 1, price: 450 },
   ],
   network: [
     { id: "tc:copper_line", name: "Copper Telephone Line", count: 16, price: 16 },
