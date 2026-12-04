@@ -71,7 +71,9 @@ export async function screen(player, s) {
       keyTone(player, key); // keys do nothing on this screen: show it again
       continue;
     }
-    return { type: "item", index: res.selection - 14 };
+    const idx = res.selection - 14;
+    if (layout === "K" || idx >= (s.items ?? []).length) continue; // a row that isn't on this screen: show it again
+    return { type: "item", index: idx };
   }
   return { type: "close" };
 }

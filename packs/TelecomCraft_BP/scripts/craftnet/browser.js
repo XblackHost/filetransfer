@@ -2,6 +2,7 @@
 // Craftnet browser: the same sites render on a Desktop PC or Laptop (retro CRT browser skin,
 // RP ui/tc_pc.json), on a Smartphone (touch skin, RP ui/tc_smart.json) and, in text-only
 // WAP form, on a Brick or Flip Phone with 3G or better.
+import { Sessions } from "../lib/session.js";
 import { system } from "@minecraft/server";
 import { icon, iconFor } from "../lib/icons.js";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
@@ -31,7 +32,7 @@ const STS = "tcsts:";
  * @typedef {{device:"pc"|"phone"|"smart"|"laptop", pcKey?:string, conn:string, kbps:number, rack?:string, history:string[]}} Ctx
  */
 
-const open = new Set();
+const open = new Sessions();
 
 export function normaliseUrl(raw) {
   let u = String(raw ?? "").trim().toLowerCase().replace(/\s+/g, "-");
@@ -237,8 +238,8 @@ async function askAddress(player, current) {
  * @param {{device:"pc"|"phone"|"smart"|"laptop", pcKey?:string, start?:string}} opts
  */
 export async function openBrowser(player, opts) {
-  if (open.has(player.id)) return;
-  open.add(player.id);
+  const tok = open.begin(player);
+  if (!tok) return;
   /** @type {Ctx} */
   const ctx = { device: opts.device, pcKey: opts.pcKey, conn: "", kbps: 0, history: [] };
   let url = normaliseUrl(opts.start ?? "craft://home");
@@ -254,6 +255,7 @@ export async function openBrowser(player, opts) {
       charge = false; // re-showing the same page (after an action) is free
       const render = ctx.device === "pc" || ctx.device === "laptop" ? renderPc : ctx.device === "smart" ? renderSmart : renderPhone;
       const act = await render(player, ctx, url, page);
+      if (!open.current(player, tok)) return; // a newer session took over
       if (act.type === "close") break;
       if (act.type === "back") {
         if (!ctx.history.length) {
@@ -285,7 +287,7 @@ export async function openBrowser(player, opts) {
     console.warn(`[Telecom Craft] browser error: ${e}`);
     try { player.sendMessage(`§c[Craftnet] Something went wrong: ${String(e).slice(0, 120)}`); } catch {}
   } finally {
-    open.delete(player.id);
+    open.end(player, tok);
   }
 }
 

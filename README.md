@@ -1,4 +1,4 @@
-# Telecom Craft — 1.2.0 "Power Up"
+# Telecom Craft — 1.2.1 "Power Up"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -9,6 +9,11 @@ Targets **Minecraft Bedrock 1.26.60+** and uses only stable Script API modules
 experimental toggles.
 
 Author: **HumanlyInfinite**
+
+## What's new in 1.2.1
+
+- Brick/Flip Phone: phones, the Telecom Craft Menu, Craftnet and the smartphone apps can no longer lock up. If a screen ever closes without the game answering, using the device again opens it fresh (before, it did nothing until `/reload`).
+- Brick/Flip Phone LCD: rows that aren't part of the screen (hidden key buttons, blank rows) stay hidden, and a click on one is ignored instead of breaking the phone.
 
 ## What's new in 1.2.0 "Power Up"
 

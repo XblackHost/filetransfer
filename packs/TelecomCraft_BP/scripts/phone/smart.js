@@ -3,6 +3,7 @@
 // Form layout (must match tc_smart.json):
 //   button 0 "tcnav:Back"   button 1 "tcnav:Home"   button 2 "tcsts:<status bar>"
 //   buttons 3+ list rows (apps, messages, contacts...)
+import { Sessions } from "../lib/session.js";
 import { system } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { NETWORK_NAME, PHONE, VERSION, CODENAME } from "../config.js";
@@ -54,22 +55,25 @@ export async function smartScreen(player, s) {
 let browse = async (player, start) => {};
 export function setSmartBrowser(fn) { browse = fn; }
 
-const open = new Set();
+const open = new Sessions();
 
 /** @param {import("@minecraft/server").Player} player */
 export async function openSmart(player) {
-  if (open.has(player.id)) return;
-  open.add(player.id);
+  const tok = open.begin(player);
+  if (!tok) return;
   try {
     ensureNumber(player);
     award(player, "smartphone_user");
     let next = () => entry(player);
-    for (let i = 0; i < 300 && next && player.isValid; i++) next = await next();
+    for (let i = 0; i < 300 && next && player.isValid; i++) {
+      next = await next();
+      if (!open.current(player, tok)) return; // a newer session took over
+    }
   } catch (e) {
     console.warn(`[Telecom Craft] smartphone error: ${e}`);
     try { player.sendMessage(`§c[Smartphone] Something went wrong: ${String(e).slice(0, 120)}`); } catch {}
   } finally {
-    open.delete(player.id);
+    open.end(player, tok);
   }
 }
 
@@ -110,18 +114,21 @@ const APPS = {
  * @param {import("@minecraft/server").Player} player @param {keyof APPS} app
  */
 export async function openSmartApp(player, app) {
-  if (open.has(player.id)) return;
-  open.add(player.id);
+  const tok = open.begin(player);
+  if (!tok) return;
   try {
     ensureNumber(player);
     const call = getCall(player);
     let next = call ? () => entry(player) : () => APPS[app](player);
-    for (let i = 0; i < 300 && next && player.isValid; i++) next = await next();
+    for (let i = 0; i < 300 && next && player.isValid; i++) {
+      next = await next();
+      if (!open.current(player, tok)) return; // a newer session took over
+    }
   } catch (e) {
     console.warn(`[Telecom Craft] smartphone error: ${e}`);
     try { player.sendMessage(`§c[Smartphone] Something went wrong: ${String(e).slice(0, 120)}`); } catch {}
   } finally {
-    open.delete(player.id);
+    open.end(player, tok);
   }
 }
 

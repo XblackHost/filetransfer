@@ -13,6 +13,7 @@ import { award } from "../achievements.js";
 import { live, rackLoad } from "../net/sim.js";
 import { isTowerKind, TOWER_BY_KIND, RACK_PARTS, NICE_NAME, KIND_BLOCK } from "../net/defs.js";
 import { showForm, screen } from "../phone/ui.js";
+import { Sessions } from "../lib/session.js";
 import { balance, fmtCr } from "../craftnet/economy.js";
 import {
   enterpriseOf, allEnterprises, totalCustomers, checkName, foundEnterprise, renameEnterprise, setupSteps, completeSetup,
@@ -89,7 +90,7 @@ async function ask(player, title, label, placeholder, def = "") {
 // Entry
 // ---------------------------------------------------------------------------
 
-const open = new Set();
+const open = new Sessions();
 
 /**
  * Opens the Telecom Craft Menu.
@@ -97,17 +98,20 @@ const open = new Set();
  * @param {"menu"|"brick"|"smart"} [via]
  */
 export async function openTelecomMenu(player, via = "menu") {
-  if (open.has(player.id)) return;
-  open.add(player.id);
+  const tok = open.begin(player);
+  if (!tok) return;
   const ui = pick(via);
   try {
     let next = () => entry(player, ui);
-    for (let i = 0; i < 200 && next && player.isValid; i++) next = await next();
+    for (let i = 0; i < 200 && next && player.isValid; i++) {
+      next = await next();
+      if (!open.current(player, tok)) return; // a newer session took over
+    }
   } catch (e) {
     console.warn(`[Telecom Craft] menu error: ${e}`);
     try { player.sendMessage(`§c[Telecom Craft Menu] Something went wrong: ${String(e).slice(0, 120)}`); } catch {}
   } finally {
-    open.delete(player.id);
+    open.end(player, tok);
   }
 }
 

@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Telecom Craft [BP] §a1.2.0 Power Up",
-    "description": "Telecom Craft 1.2.0 \"Power Up\" by HumanlyInfinite: build a telecom company. Towers 2G-5G, racks, power, phones with a full smartphone OS, Craftnet, enterprises, AI services, loans and the TeleCraft Bank.",
+    "name": "Telecom Craft [BP] §a1.2.1 Power Up",
+    "description": "Telecom Craft 1.2.1 \"Power Up\" by HumanlyInfinite: build a telecom company. Towers 2G-5G, racks, power, phones with a full smartphone OS, Craftnet, enterprises, AI services, loans and the TeleCraft Bank.",
     "uuid": "d4cceb2e-0f08-40fc-9cb9-46fa4e575f8a",
     "version": [
       1,
       2,
-      0
+      1
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         2,
-        0
+        1
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         1,
         2,
-        0
+        1
       ],
       "entry": "scripts/main.js"
     }
@@ -43,7 +43,7 @@
       "version": [
         1,
         2,
-        0
+        1
       ]
     },
     {

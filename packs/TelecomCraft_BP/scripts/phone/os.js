@@ -6,6 +6,7 @@ import { clockText, dayNumber, fmtDuration } from "../lib/util.js";
 import { live } from "../net/sim.js";
 import { GUIDE_PAGES } from "../guide.js";
 import { fmtKbps } from "../net/sim.js";
+import { Sessions } from "../lib/session.js";
 import { screen, keyTone, showForm, setKeypadDevice, keypadDeviceOf } from "./ui.js";
 import { phoneState, barsOf, genOf, tierNow } from "./signal.js";
 import {
@@ -18,7 +19,7 @@ import { getCall, peerOf, startCall, answer, decline, hangup, say, callLog } fro
 // Each screen is an async function that returns the next screen (or null to
 // close the phone). The loop below runs them one after another.
 
-const open = new Set();
+const open = new Sessions();
 
 /**
  * Opens a keypad phone (Brick Phone or Flip Phone).
@@ -26,20 +27,21 @@ const open = new Set();
  * @param {"brick"|"flip"} [dev]
  */
 export async function openPhone(player, dev = "brick") {
-  if (open.has(player.id)) return;
-  open.add(player.id);
+  const tok = open.begin(player);
+  if (!tok) return;
   setKeypadDevice(player, dev);
   try {
     ensureNumber(player);
     let next = () => entry(player);
     for (let i = 0; i < 300 && next && player.isValid; i++) {
       next = await next();
+      if (!open.current(player, tok)) return; // a newer session took over
     }
   } catch (e) {
     console.warn(`[Telecom Craft] phone error: ${e}`);
     try { player.sendMessage(`§c[Brick Phone] Something went wrong: ${String(e).slice(0, 120)}`); } catch {}
   } finally {
-    open.delete(player.id);
+    open.end(player, tok);
   }
 }
 
