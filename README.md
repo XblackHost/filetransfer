@@ -1,4 +1,4 @@
-# Telecom Craft — 1.2.3 "Power Up"
+# Telecom Craft — 1.3.0 "AI Data Centers"
 
 A Minecraft Bedrock add-on about building a real phone and internet network. You make power,
 build server racks, run copper and fiber, raise towers from 2G up to 5G, call your friends on
@@ -9,6 +9,23 @@ Targets **Minecraft Bedrock 1.26.60+** and uses only stable Script API modules
 experimental toggles.
 
 Author: **HumanlyInfinite**
+
+## What's new in 1.3.0 "AI Data Centers"
+
+The final major update of Telecom Craft. Everything promised in game is now in.
+
+| Area | Content |
+| --- | --- |
+| Improved models | Reworked, more detailed models across the add-on |
+| Advanced Processor | Next-generation CPU with its own rack slots (2 per rack). Handles 10 calls (a Redstone Core CPU handles 4), 28 TE/t, 1.8 heat/s, gives AI services 4 compute. Counts as a CPU for booting a rack |
+| DDR5 RAM | Next-generation memory with its own slots (4 per rack). Handles 5 calls (a RAM stick handles 2). Counts as RAM for booting a rack |
+| AI GPU | AI accelerator with its own slots (2 per rack). 24 AI compute (a GPU gives 6), 45 TE/t, 3.5 heat/s, earns 8 cr every payout |
+| Bigger data centers | A rack now holds 6 more parts. Several AI services share one data center's compute, so running more of them needs more racks. Enterprises can grow to 10,000 customers (was 5,000) |
+| Claude | AI licence (5G, 14,000 cr + 900 cr/day): 12 AI GPUs, 12 Advanced Processors, 24 DDR5 and 10 Storage Drives in online racks. Customers buy the Claude Pro subscription (24 cr) |
+| Grok | AI licence (5G, 18,000 cr + 1,200 cr/day): 16 AI GPUs, 16 Advanced Processors, 32 DDR5 and 12 Storage Drives. Customers buy SuperGrok (28 cr) |
+| Shops | The new parts are in the Parts Shop and on the Craftnet Market (Advanced Processor 220 cr, DDR5 x2 160 cr, AI GPU 600 cr), and can be crafted |
+| Next Update? | A page in the Telecom Craft Menu, the guide and on Craftnet (craft://next) about the future of the add-on. It replaces the countdown teaser |
+| Guide and achievements | New "AI Data Centers" guide page. New achievements: Next-Gen Silicon and Frontier AI. The rack screen shows the new slots |
 
 ## What's new in 1.2.3
 

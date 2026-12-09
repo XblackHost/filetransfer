@@ -66,6 +66,9 @@ export const ID = {
   psu: "tc:psu",
   networkCard: "tc:network_card",
   waterKit: "tc:water_cooling_kit",
+  advancedCpu: "tc:advanced_processor",
+  ddr5Ram: "tc:ddr5_ram",
+  aiGpu: "tc:ai_gpu",
   drone: "tc:delivery_drone",
   technician: "tc:technician",
   gasSupplier: "tc:gas_supplier",
@@ -171,6 +174,9 @@ export const RACK_PARTS = [
   { item: ID.psu, field: "psu", max: "maxPsu", label: "PSU" },
   { item: ID.networkCard, field: "nic", max: "maxNic", label: "network card" },
   { item: ID.waterKit, field: "water", max: "maxWater", label: "water cooling kit" },
+  { item: ID.advancedCpu, field: "acpu", max: "maxAcpu", label: "Advanced Processor" },
+  { item: ID.ddr5Ram, field: "ddr5", max: "maxDdr5", label: "DDR5 RAM stick" },
+  { item: ID.aiGpu, field: "agpu", max: "maxAgpu", label: "AI GPU" },
 ];
 export const RACK_PART_BY_ITEM = Object.fromEntries(RACK_PARTS.map((p) => [p.item, p]));
 
@@ -198,6 +204,9 @@ export const NICE_NAME = {
   [ID.transformer]: "Transformer",
   [ID.breaker]: "Circuit Breaker",
   [ID.airConditioner]: "Air Conditioner",
+  [ID.advancedCpu]: "Advanced Processor",
+  [ID.ddr5Ram]: "DDR5 RAM",
+  [ID.aiGpu]: "AI GPU",
   [ID.gridConnection]: "Electricity Grid Connection",
   ...Object.fromEntries(TIERS.flatMap((t) => [
     [t.base, `${t.name} (${t.gen})`], [t.segment, `${t.name} Section`], [t.antenna, `${t.name} Antenna`],

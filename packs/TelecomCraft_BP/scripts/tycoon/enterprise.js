@@ -156,7 +156,7 @@ export function towerLockReason(playerId, tier) {
 /** posKey -> last known on-air state, so towers in unloaded chunks keep counting. */
 const lastAir = new Map();
 
-/** @returns {Map<string, {towers:{key:string, tier:number, air:boolean, p:any}[], storage:number, gpu:number, cpu:number, ram:number, racksOn:number, grids:string[]}>} */
+/** @returns {Map<string, {towers:{key:string, tier:number, air:boolean, p:any}[], storage:number, gpu:number, cpu:number, ram:number, acpu:number, ddr5:number, agpu:number, racksOn:number, grids:string[]}>} */
 function buildIndex() {
   const idx = new Map();
   const get = (o) => {
@@ -178,6 +178,9 @@ function buildIndex() {
       v.gpu += n.gpu ?? 0;
       v.cpu += n.cpu ?? 0;
       v.ram += n.ram ?? 0;
+      v.acpu += n.acpu ?? 0;
+      v.ddr5 += n.ddr5 ?? 0;
+      v.agpu += n.agpu ?? 0;
       v.racksOn++;
     } else if (n.k === "grid_connection") {
       get(n.owner).grids.push(k);
@@ -203,10 +206,10 @@ function coverage(towers) {
   return { market, cap, bestGen, onAir: on.length };
 }
 
-const HW_PARTS = /** @type {[string, string][]} */ ([["gpu", "GPU"], ["cpu", "CPU"], ["ram", "RAM stick"], ["storage", "Storage Drive"]]);
+const HW_PARTS = /** @type {[string, string][]} */ ([["gpu", "GPU"], ["cpu", "CPU"], ["ram", "RAM stick"], ["agpu", "AI GPU"], ["acpu", "Advanced Processor"], ["ddr5", "DDR5 RAM stick"], ["storage", "Storage Drive"]]);
 
 function emptyHw() {
-  return { towers: [], storage: 0, gpu: 0, cpu: 0, ram: 0, racksOn: 0, grids: [] };
+  return { towers: [], storage: 0, gpu: 0, cpu: 0, ram: 0, acpu: 0, ddr5: 0, agpu: 0, racksOn: 0, grids: [] };
 }
 
 /** Does the owner's online rack hardware meet a service's needs? */
@@ -230,7 +233,8 @@ export function hardwareOf(playerId) {
 /** AI compute an owner's online racks give a service: GPUs and CPUs. */
 export function aiCompute(svc, hw) {
   if (!svc.ai) return 0;
-  return (hw?.gpu ?? 0) * svc.ai.perGpu + (hw?.cpu ?? 0) * svc.ai.perCpu;
+  return (hw?.gpu ?? 0) * svc.ai.perGpu + (hw?.cpu ?? 0) * svc.ai.perCpu +
+    (hw?.agpu ?? 0) * (svc.ai.perAgpu ?? 0) + (hw?.acpu ?? 0) * (svc.ai.perAcpu ?? 0);
 }
 
 /** owner -> {heat, power}: AI services make every online rack of the owner work flat out. */
@@ -280,6 +284,7 @@ export function activateService(ent, svcId) {
   markDirty();
   awardById(ent.id, "licensed");
   if (svc.ai) awardById(ent.id, "ai_pioneer");
+  if (svc.id === "claude" || svc.id === "grok") awardById(ent.id, "frontier_ai");
   return undefined;
 }
 
@@ -493,11 +498,17 @@ function tick(ent, player, hw) {
   const aiQ = {};
   /** @type {{heat:number, power:number}|undefined} */
   let strain;
+  // several AI services share one data center: each gets compute in proportion to what its users need
+  let aiNeedAll = 0;
+  for (const [id, l] of Object.entries(ent.lic)) {
+    const svc = SERVICE_BY_ID[id];
+    if (l.active && svc?.ai) aiNeedAll += (ent.cust[id] ?? 0) * svc.ai.perUser;
+  }
   for (const [id, l] of Object.entries(ent.lic)) {
     const svc = SERVICE_BY_ID[id];
     if (!l.active || !svc?.ai) continue;
     const needC = (ent.cust[id] ?? 0) * svc.ai.perUser;
-    const capC = aiCompute(svc, hw);
+    const capC = aiCompute(svc, hw) * (aiNeedAll > 0 && needC > 0 ? needC / aiNeedAll : 1);
     aiQ[id] = needC <= 0 ? 1 : Math.min(1, capC / needC);
     const u = capC > 0 ? Math.max(0.5, Math.min(1, needC / capC)) : 1;
     strain = { heat: Math.max(strain?.heat ?? 1, 1 + (svc.ai.heat - 1) * u), power: Math.max(strain?.power ?? 1, 1 + (svc.ai.power - 1) * u) };

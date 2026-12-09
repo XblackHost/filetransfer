@@ -1,6 +1,7 @@
 // Author: HumanlyInfinite
 import { ActionFormData } from "@minecraft/server-ui";
 import { VERSION, CODENAME, FEEDBACK_LINKS, SUGGEST_TEXT, NEXT_UPDATE, LOANS, POWER, MAST, RACK, TOWERS, COOLING, STORM, PLANS, GREEN, WIRED, DOCK } from "./config.js";
+import { nextUpdateText } from "./lib/nextupdate.js";
 import { ACHIEVEMENTS, earned, nextGoal } from "./achievements.js";
 
 const towerLine = (t) => `${t.name} (${t.gen}): ${t.range} blocks, ${t.load} TE/t, ${t.segments + 1} blocks of space, backhaul: ${t.backhaul.join(" or ")}.`;
@@ -55,6 +56,15 @@ export const GUIDE_PAGES = [
       `PSU (up to ${RACK.maxPsu}): a rack can only draw ${RACK.psuBudget} TE/t on its own. Each PSU adds ${RACK.psuPerUnit} TE/t and cuts the draw by ${Math.round(RACK.psuSaving * 100)}%. An overloaded rack will not boot.\n\n` +
       `Network Card (up to ${RACK.maxNic}): a rack moves ${RACK.baseMbps} Mbps on its own, shared by everyone it serves. Each card adds ${RACK.nicMbps} Mbps.\n\n` +
       `Water Cooling Kit: removes ${RACK.waterCool} heat/s, but needs water within 2 blocks of the rack.`,
+  },
+  {
+    title: "AI Data Centers",
+    text:
+      "Next-generation parts have their own slots, so one rack holds far more hardware.\n\n" +
+      `Advanced Processor (up to ${RACK.maxAcpu}): handles ${RACK.callsPerAcpu} calls (a Redstone Core CPU handles ${RACK.callsPerCpu}). ${POWER.load.acpu} TE/t and ${RACK.heatPerAcpu} heat/s. Counts as a CPU for booting the rack.\n\n` +
+      `DDR5 RAM (up to ${RACK.maxDdr5}): handles ${RACK.callsPerDdr5} calls (a RAM stick handles ${RACK.callsPerRam}). Counts as RAM for booting the rack.\n\n` +
+      `AI GPU (up to ${RACK.maxAgpu}): ${POWER.load.agpu} TE/t and ${RACK.heatPerAgpu} heat/s, earns ${RACK.agpuPay} Credits each payout and gives AI services 4x the compute of a GPU.\n\n` +
+      "AI services: ChatGPT runs on GPUs and CPUs. Claude needs 12 AI GPUs, 12 Advanced Processors, 24 DDR5 and 10 Storage Drives; Grok needs 16, 16, 32 and 12. All AI services you run share one data center's compute, so running several needs more racks. Add PSUs: a fully loaded AI rack draws well over 60 TE/t.",
   },
   {
     title: "Heat & climate",
@@ -170,9 +180,11 @@ export const GUIDE_PAGES = [
     title: "Suggest features & help",
     text:
       `This is Telecom Craft ${VERSION} "${CODENAME}".\n\n` +
-      SUGGEST_TEXT + "\n\n" +
-      `Coming ${NEXT_UPDATE.date}: ${NEXT_UPDATE.version} "${NEXT_UPDATE.name}" — ${NEXT_UPDATE.items.join("; ")}. Stay tuned!\n\n` +
-      "After that: Threats & Security, Beyond the Sky, Other Dimensions.",
+      SUGGEST_TEXT,
+  },
+  {
+    title: NEXT_UPDATE.title,
+    text: nextUpdateText(true),
   },
 ];
 

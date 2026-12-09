@@ -3,8 +3,8 @@
 // Energy is measured in Telecom Energy (TE). Rates are TE per tick (TE/t);
 // the network is solved once per second, so 1 TE/t = 20 TE per solve.
 
-export const VERSION = "1.2.3";
-export const CODENAME = "Power Up";
+export const VERSION = "1.3.0";
+export const CODENAME = "AI Data Centers";
 export const NETWORK_NAME = "TeleCraft";
 
 // Shown on the Feedback page of the in-game guide.
@@ -20,17 +20,20 @@ export const SUGGEST_TEXT =
   `Or email us: ${FEEDBACK_LINKS.email}\n\n` +
   "We read every suggestion, and the community votes on what comes next.";
 
-/** The next update, teased in game. */
+/** "Next Update?" page: the state of Telecom Craft after 1.3. Shown in the menu, the guide and Craftnet. */
 export const NEXT_UPDATE = {
-  version: "1.3",
-  name: "AI Data Centers",
-  date: "13 December",
-  items: [
-    "Advanced Processors, DDR5 RAM and AI GPUs for your racks",
-    "New AI services for operators: Claude and Grok",
-    "Bigger data centers to run them",
+  title: "Next Update?",
+  paragraphs: [
+    "Thank you for playing Telecom Craft. Many of you have built networks, run enterprises and sent us ideas, and every message has meant a great deal to us.",
+    "We owe you an honest update. Building Telecom Craft has taken a very large amount of time and resources: every model, system and screen was made by hand and tested over many months. The number of downloads, however, has stayed far below what we expected, and below what it takes to keep development at this pace.",
+    "For that reason, 1.3 \"AI Data Centers\" is the final major update of Telecom Craft. It delivers everything we promised: Advanced Processors, DDR5 RAM, AI GPUs, the Claude and Grok services, and racks that hold far more hardware.",
+    "From now on we will release patches only: bug fixes, balance changes and compatibility updates for new Minecraft versions.",
+    "If Telecom Craft reaches 10,000 downloads, development of new features will resume. If you enjoy the add-on, the best way to help is to share it with your friends, rate it and tell us what you would like to see next.",
+    "It has been a joy to build this with you. Thank you for every call made, every tower raised and every idea sent. We hope your networks keep running for a long time.",
   ],
+  goal: 10000,
 };
+
 
 export const POWER = {
   coalGeneratorOutput: 40, // TE/t while burning
@@ -42,7 +45,7 @@ export const POWER = {
   batteryRate: 100, // TE/t in or out
   load: {
     mast: 20, modem: 2, rackBase: 10, cpu: 15, fan: 2, olt: 8, ont: 3, pc: 5, chiller: 25,
-    gpu: 25, nic: 3, storage: 2, water: 4, router: 3, switch: 2, repeater: 2, wifi: 4, dock: 6, aircon: 15,
+    gpu: 25, acpu: 28, ddr5: 1, agpu: 45, nic: 3, storage: 2, water: 4, router: 3, switch: 2, repeater: 2, wifi: 4, dock: 6, aircon: 15,
   },
   solarHotBonus: 1.25, // deserts, badlands and savannas get more sun
 };
@@ -56,6 +59,15 @@ export const RACK = {
   maxPsu: 2,
   maxNic: 2,
   maxWater: 1,
+  // 1.3 AI Data Centers: next-generation parts with their own slots (a rack now holds 6 more parts)
+  maxAcpu: 2,
+  maxDdr5: 4,
+  maxAgpu: 2,
+  callsPerAcpu: 10, // calls an Advanced Processor handles
+  callsPerDdr5: 5, // calls a DDR5 stick handles
+  heatPerAcpu: 1.8,
+  heatPerAgpu: 3.5,
+  agpuPay: 8, // Credits per AI GPU per payout
   heatPerGpu: 2.0,
   waterCool: 3.0, // water cooling kit, needs water within 2 blocks of the rack
   spread: 0.1, // share of the heat difference that flows between touching racks each second
@@ -233,7 +245,7 @@ export const TYCOON = {
   overflowLeave: 0.15, // share of the customers ABOVE capacity that leave per tick (from the day after)
   warnEvery: 120, // seconds between outage/overload warnings in chat
   sidebar: true, // live sidebar with customers and earnings (scoreboard)
-  maxCustomers: 5000, // safety cap per enterprise
+  maxCustomers: 10000, // safety cap per enterprise
   purchaseRate: 0.03, // purchases per customer per tick (x satisfaction)
   maxPurchasesPerTick: 250,
   licenceBoost: { seconds: 60, customers: 0.6, chance: 0.45 }, // switching a new licence on: bonus customers (x the service's market) and their purchases arrive at random moments for 60 s
@@ -260,6 +272,8 @@ export const PRODUCTS = [
   { id: "cloud", name: "BlockCloud 100 GB plan", price: 14, weight: 3, service: "cloud" },
   { id: "chat", name: "ChatCube sticker pack", price: 2, weight: 5, service: "chat" },
   { id: "chatgpt", name: "ChatGPT Plus subscription", price: 20, weight: 4, service: "chatgpt" },
+  { id: "claude", name: "Claude Pro subscription", price: 24, weight: 4, service: "claude" },
+  { id: "grok", name: "SuperGrok subscription", price: 28, weight: 4, service: "grok" },
 ];
 
 /**
@@ -314,15 +328,25 @@ export const SERVICES = [
     id: "chatgpt", name: "ChatGPT", desc: "AI assistant. Extremely heavy: a whole data center of GPUs, CPUs and RAM, 5G only.",
     price: 8000, fee: 600, market: 120, load: 2.5, minGen: 4,
     needs: { gpu: 16, cpu: 16, ram: 32, storage: 8 },
-    ai: { perUser: 0.5, perGpu: 6, perCpu: 1, heat: 1.6, power: 1.5, churn: 0.12 },
+    ai: { perUser: 0.5, perGpu: 6, perCpu: 1, perAgpu: 24, perAcpu: 4, heat: 1.6, power: 1.5, churn: 0.12 },
+  },
+  // 1.3: the frontier AI services. They need the next-generation parts (AI GPUs, Advanced Processors, DDR5).
+  {
+    id: "claude", name: "Claude", desc: "Thoughtful AI assistant for writing, coding and research. Needs AI GPUs, Advanced Processors and DDR5 RAM, 5G only.",
+    price: 14000, fee: 900, market: 170, load: 2.5, minGen: 4,
+    needs: { agpu: 12, acpu: 12, ddr5: 24, storage: 10 },
+    ai: { perUser: 1, perGpu: 0, perCpu: 0, perAgpu: 24, perAcpu: 4, heat: 1.4, power: 1.4, churn: 0.12 },
+  },
+  {
+    id: "grok", name: "Grok", desc: "Fast, witty AI assistant with real-time answers. The heaviest service: a huge AI data center, 5G only.",
+    price: 18000, fee: 1200, market: 220, load: 3, minGen: 4,
+    needs: { agpu: 16, acpu: 16, ddr5: 32, storage: 12 },
+    ai: { perUser: 1.2, perGpu: 0, perCpu: 0, perAgpu: 24, perAcpu: 4, heat: 1.7, power: 1.6, churn: 0.14 },
   },
 ];
 
-/** AI services coming in the next update: listed as "coming soon", can't be bought yet. */
-export const COMING_SOON_SERVICES = [
-  { id: "claude", name: "Claude", desc: "AI assistant. Needs Advanced Processors, DDR5 RAM and AI GPUs." },
-  { id: "grok", name: "Grok", desc: "AI assistant. Needs Advanced Processors, DDR5 RAM and AI GPUs." },
-];
+/** Services announced but not yet available (none since 1.3). */
+export const COMING_SOON_SERVICES = /** @type {{id:string, name:string, desc:string}[]} */ ([]);
 
 /** Promotions: a short-term cost for faster growth. Only one runs at a time. */
 export const PROMOTIONS = [

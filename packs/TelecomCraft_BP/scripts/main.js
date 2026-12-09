@@ -230,7 +230,7 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
     player.sendMessage(ent
       ? `§2[Telecom Craft]§r ${VERSION} "${CODENAME}". Welcome back to §6${ent.name}§r.`
       : `§2[Telecom Craft]§r ${VERSION} "${CODENAME}" is active. Open the §eTelecom Craft Menu§r to start your enterprise, or craft a §aTelecom Manual§r for the guide.`);
-    player.sendMessage(`§d[Coming ${NEXT_UPDATE.date}]§r ${NEXT_UPDATE.version} "${NEXT_UPDATE.name}": ${NEXT_UPDATE.items[0]}, plus Claude and Grok. Stay tuned! §7Ideas or help: ${FEEDBACK_LINKS.discord} (on our CurseForge page) or ${FEEDBACK_LINKS.email}`);
+    player.sendMessage(`§d[${VERSION}]§r AI Data Centers is here: Advanced Processors, DDR5 RAM, AI GPUs, Claude and Grok, plus improved models. Read §e${NEXT_UPDATE.title}§r in the Telecom Craft Menu for news about the future of the add-on. §7Ideas or help: ${FEEDBACK_LINKS.discord} or ${FEEDBACK_LINKS.email}`);
   }, 60);
 });
 
@@ -263,6 +263,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     [ID.coaxCable, 32], [ID.ethernetCable, 32], [ID.router, 1], [ID.networkSwitch, 1], [ID.repeater, 2], [ID.wifiRouter, 1],
     [ID.windTurbine, 1], [ID.hydroTurbine, 1], [ID.utilityPole, 3], [ID.transformer, 2], [ID.breaker, 2], [ID.airConditioner, 1],
     [ID.gpu, 2], [ID.storageDrive, 2], [ID.psu, 2], [ID.networkCard, 2], [ID.waterKit, 1],
+    [ID.advancedCpu, 2], [ID.ddr5Ram, 4], [ID.aiGpu, 2],
   ];
   for (const [id, n] of kit) {
     const rest = inv.addItem(new ItemStack(id, n));

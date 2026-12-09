@@ -64,6 +64,9 @@ export const CATALOG = {
     { id: "tc:network_card", name: "Network Card", count: 1, price: 80 },
     { id: "tc:water_cooling_kit", name: "Water Cooling Kit", count: 1, price: 70 },
     { id: "tc:air_conditioner", name: "Air Conditioner", count: 1, price: 160 },
+    { id: "tc:advanced_processor", name: "Advanced Processor", count: 1, price: 220 },
+    { id: "tc:ddr5_ram", name: "DDR5 RAM", count: 2, price: 160 },
+    { id: "tc:ai_gpu", name: "AI GPU", count: 1, price: 600 },
   ],
   supplies: [
     { id: "minecraft:coal", name: "Coal", count: 16, price: 24 },

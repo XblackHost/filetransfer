@@ -131,9 +131,10 @@ export function payOperators() {
     const n = db.nodes[key];
     if (n?.owner && parseKey(key)) {
       add(n.owner, ECONOMY.rackPay);
-      if ((n.gpu ?? 0) > 0) {
-        add(n.owner, RACK.gpuPay * n.gpu);
+      if ((n.gpu ?? 0) + (n.agpu ?? 0) > 0) {
+        add(n.owner, RACK.gpuPay * (n.gpu ?? 0) + RACK.agpuPay * (n.agpu ?? 0));
         awardById(n.owner, "number_cruncher");
+        if ((n.agpu ?? 0) > 0) awardById(n.owner, "next_gen");
       }
     }
   }

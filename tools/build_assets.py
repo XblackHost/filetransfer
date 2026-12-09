@@ -1328,6 +1328,9 @@ def build_bp_items():
     item_json("sim_card", "tc_sim_card", 16)
     for part in ("gpu", "storage_drive", "psu", "network_card", "water_cooling_kit"):
         item_json(part, f"tc_{part}", 16)
+    # 1.3 AI Data Centers
+    for part in ("advanced_processor", "ddr5_ram", "ai_gpu"):
+        item_json(part, f"tc_{part}", 16)
     # 1.1 Tycoon items
     for hp in ("headphones_basic", "headphones_studio", "headphones_pro"):
         item_json(hp, f"tc_{hp}", 1, category="equipment",
@@ -1414,6 +1417,9 @@ def build_bp_recipes():
     shaped("laptop", ["GGG", "PRS", "III"], {"G": "minecraft:glass_pane", "P": "tc:redstone_cpu", "R": "tc:ram_stick", "S": "tc:storage_drive", "I": "minecraft:iron_ingot"}, "tc:laptop", unlock=("tc:storage_drive",))
     shaped("sim_card", ["PG", "PP"], {"P": "minecraft:paper", "G": "minecraft:gold_nugget"}, "tc:sim_card", 2, unlock=("minecraft:gold_nugget",))
     shaped("gpu", ["IFI", "RDR", "GGG"], {"I": "minecraft:iron_ingot", "F": "tc:cooling_fan", "R": "minecraft:redstone_block", "D": "minecraft:diamond", "G": "minecraft:gold_nugget"}, "tc:gpu", unlock=("minecraft:diamond",))
+    shaped("advanced_processor", ["QDQ", "CEC", "QDQ"], {"Q": "minecraft:quartz", "D": "minecraft:diamond", "C": "tc:redstone_cpu", "E": "minecraft:emerald"}, "tc:advanced_processor", unlock=("tc:redstone_cpu",))
+    shaped("ddr5_ram", ["AAA", "SGS"], {"A": "minecraft:amethyst_shard", "S": "tc:ram_stick", "G": "minecraft:gold_ingot"}, "tc:ddr5_ram", 2, unlock=("tc:ram_stick",))
+    shaped("ai_gpu", ["DGD", "ECE", "III"], {"D": "minecraft:diamond", "G": "tc:gpu", "E": "minecraft:emerald", "C": "tc:advanced_processor", "I": "minecraft:gold_ingot"}, "tc:ai_gpu", unlock=("tc:gpu",))
     shaped("storage_drive", ["III", "IDI", "IRI"], {"I": "minecraft:iron_nugget", "D": "minecraft:music_disc_13", "R": "minecraft:redstone"}, "tc:storage_drive", unlock=("minecraft:iron_nugget",))
     shaped("storage_drive_alt", ["IQI", "QRQ", "IQI"], {"I": "minecraft:iron_ingot", "Q": "minecraft:quartz", "R": "minecraft:redstone"}, "tc:storage_drive", unlock=("minecraft:quartz",))
     shaped("psu", ["ICI", "FBF", "ICI"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "F": "tc:cooling_fan", "B": "minecraft:redstone_block"}, "tc:psu", unlock=("tc:cooling_fan",))
@@ -1503,7 +1509,7 @@ def build_rp():
     # items
     icons = {"brick_phone": ic_brick_phone, "line_tester": ic_line_tester, "redstone_cpu": ic_cpu,
              "ram_stick": ic_ram, "cooling_fan": ic_fan, "telecom_manual": ic_manual, "repair_kit": R.ic_repair_kit,
-             **R_BETA.ICONS, **R_TY.ICONS, **R_V12.ICONS}
+             **R_BETA.ICONS, **R_TY.ICONS, **R_V12.ICONS, **R_V13.ICONS}
     item_tex = {}
     for name, fn in icons.items():
         path = f"textures/items/tc/{name}"
@@ -1751,6 +1757,7 @@ import assets_release as R
 import assets_beta as R_BETA  # noqa: E402  (needs the helpers above)
 import assets_tycoon as R_TY  # noqa: E402
 import assets_v12 as R_V12  # noqa: E402
+import assets_v13 as R_V13  # noqa: E402
 
 if __name__ == "__main__":
     build_rp()

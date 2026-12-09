@@ -85,6 +85,15 @@
     },
     "tc_fiber_cable": {
       "textures": "textures/items/tc/fiber_cable"
+    },
+    "tc_advanced_processor": {
+      "textures": "textures/items/tc/advanced_processor"
+    },
+    "tc_ddr5_ram": {
+      "textures": "textures/items/tc/ddr5_ram"
+    },
+    "tc_ai_gpu": {
+      "textures": "textures/items/tc/ai_gpu"
     }
   }
 }

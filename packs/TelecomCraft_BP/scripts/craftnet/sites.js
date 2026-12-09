@@ -4,6 +4,7 @@
 import { world } from "@minecraft/server";
 import { ModalFormData, MessageFormData } from "@minecraft/server-ui";
 import { NETWORK_NAME, PLANS, STORM, VERSION, CODENAME, ECONOMY, RACK, SUGGEST_TEXT, NEXT_UPDATE } from "../config.js";
+import { nextUpdateText } from "../lib/nextupdate.js";
 import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
 import { parseKey, posKey, clockText, dayNumber, blockAt, dimension, cleanText } from "../lib/util.js";
 import { live, tierOf, fmtKbps } from "../net/sim.js";
@@ -68,6 +69,7 @@ export async function route(player, ctx, url) {
     case "achievements": return achievementsPage(player);
     case "chat": return chat(player, arg);
     case "maps": return maps(player, arg);
+    case "next": return { title: NEXT_UPDATE.title, body: nextUpdateText(true), links: [{ label: "Suggest features & help", url: "craft://feedback" }, { label: "Back to Home", url: "craft://home" }] };
     case "feedback": return feedbackPage();
     default: {
       const s = db.sites?.[site];
@@ -104,7 +106,7 @@ function home(player, ctx) {
       ...(ctx.device === "pc" || ctx.device === "laptop" ? [{ label: "My site (publish)", url: "craft://my-site" }] : []),
       { label: "Telecom Wiki", url: "craft://wiki" },
       { label: "Achievements", url: "craft://achievements" },
-      { label: `News: ${NEXT_UPDATE.name} update on ${NEXT_UPDATE.date}`, url: "craft://feedback" },
+      { label: `News: ${NEXT_UPDATE.title}`, url: "craft://next" },
       { label: "Suggest features & get help", url: "craft://feedback" },
     ],
   };
@@ -113,8 +115,8 @@ function home(player, ctx) {
 function feedbackPage() {
   return {
     title: "Suggest features & help",
-    body: `${SUGGEST_TEXT}\n\nComing ${NEXT_UPDATE.date}: Telecom Craft ${NEXT_UPDATE.version} "${NEXT_UPDATE.name}"\n${NEXT_UPDATE.items.map((i) => `• ${i}`).join("\n")}\nStay tuned!`,
-    links: [{ label: "Back to Home", url: "craft://home" }],
+    body: SUGGEST_TEXT,
+    links: [{ label: NEXT_UPDATE.title, url: "craft://next" }, { label: "Back to Home", url: "craft://home" }],
   };
 }
 
@@ -390,7 +392,7 @@ function mySite(player, ctx) {
   };
 }
 
-const RESERVED = new Set(["feedback", "home", "search", "wiki", "mail", "market", "bank", "isp", "sites", "my-site", "noc", "weather", "achievements", "chat", "maps"]);
+const RESERVED = new Set(["next", "feedback", "home", "search", "wiki", "mail", "market", "bank", "isp", "sites", "my-site", "noc", "weather", "achievements", "chat", "maps"]);
 
 async function editSite(player, ctx) {
   const mine = siteOf(player.id);

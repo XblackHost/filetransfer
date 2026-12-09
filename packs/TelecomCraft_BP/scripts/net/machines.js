@@ -7,7 +7,7 @@ import { db, markDirty } from "../lib/store.js";
 import { ID, KIND_BLOCK, NICE_NAME, TOWER_BY_KIND, TOWER_BY_BLOCK, STRUCT_BY_KIND, STRUCT_BY_BLOCK, isTowerKind, isStructKind, RACK_PARTS, RACK_PART_BY_ITEM } from "./defs.js";
 import { registerNode, unregisterNode, getNode } from "./registry.js";
 import { refreshAround } from "./connections.js";
-import { live, rackLoad, rackRawLoad, rackBudget, rackCapacity, rackThroughput, towerComplete, tierOf, lampFor, fmtKbps, climateOf, hasSource } from "./sim.js";
+import { live, rackLoad, rackRawLoad, rackBudget, rackCapacity, rackThroughput, towerComplete, tierOf, lampFor, fmtKbps, climateOf, hasSource, cpusOf, ramsOf, rackChipHeat } from "./sim.js";
 import { chargePhoneFromBank, deviceOfItem, batteryOf, setBattery, deviceName } from "../phone/profile.js";
 import { award } from "../achievements.js";
 
@@ -626,7 +626,7 @@ function lampReason(kind, lamp, n, info, key) {
     case "server_rack":
       if (lamp === 0) return n.overheated ? "Overheated! It shut down. Add fans, a Chiller, an Air Conditioner or water cooling." : "Not wired to a power source (generator, solar, wind, hydro or battery).";
       if (live.rackOverload.get(key)) return live.rackOverload.get(key);
-      return n.cpu <= 0 || n.ram <= 0 ? "Needs at least 1 CPU and 1 RAM stick." : live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "Running hot at half capacity. Add cooling.";
+      return cpusOf(n) <= 0 || ramsOf(n) <= 0 ? "Needs at least 1 CPU and 1 RAM stick." : live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "Running hot at half capacity. Add cooling.";
     case "modem":
       if (lamp === 0) return noSource ? "Not wired to a power source." : "No Server Rack touching it.";
       return live.powered.get(key) !== true ? "Low voltage: the network is short on power." : "The Server Rack next to it is offline.";
@@ -720,31 +720,32 @@ export function statusLines(dim, loc, typeId) {
       break;
     }
     case ID.serverRack: {
-      const n = { cpu: 0, ram: 0, fans: 0, gpu: 0, storage: 0, psu: 0, nic: 0, water: 0, heat: 0, overheated: false, ...(node ?? {}) };
+      const n = { cpu: 0, ram: 0, fans: 0, gpu: 0, storage: 0, psu: 0, nic: 0, water: 0, acpu: 0, ddr5: 0, agpu: 0, heat: 0, overheated: false, ...(node ?? {}) };
       const online = live.rackOnline.get(key);
       const throttled = live.rackThrottled.get(key);
       const powered = live.powered.get(key);
       const overload = live.rackOverload.get(key);
-      lines.push(n.overheated ? "§cOVERHEATED — shut down until it cools" : overload ? "§cWon't boot — power supply overloaded" : online ? (throttled ? "§6Online — running hot, half capacity" : "§aOnline") : !powered && rackLoad(n) > 0 ? "§cNo power" : n.cpu <= 0 || n.ram <= 0 ? "§eNeeds at least 1 CPU and 1 RAM stick" : "§7Offline");
+      lines.push(n.overheated ? "§cOVERHEATED — shut down until it cools" : overload ? "§cWon't boot — power supply overloaded" : online ? (throttled ? "§6Online — running hot, half capacity" : "§aOnline") : !powered && rackLoad(n) > 0 ? "§cNo power" : cpusOf(n) <= 0 || ramsOf(n) <= 0 ? "§eNeeds at least 1 CPU and 1 RAM stick" : "§7Offline");
       const heatCol = n.heat >= RACK.throttleAt ? "§c" : n.heat >= 50 ? "§e" : "§a";
       const climate = climateOf(dim, key);
       lines.push(`§fHeat: ${heatCol}${Math.round(n.heat)}% §7[${bar(n.heat)}]   §fClimate: §7${COOLING.climate[climate].name}`);
       lines.push(`§fCPU §7${n.cpu}/${RACK.maxCpu}   §fRAM §7${n.ram}/${RACK.maxRam}   §fFans §7${n.fans}/${RACK.maxFans}   §fGPU §7${n.gpu}/${RACK.maxGpu}`);
       lines.push(`§fStorage §7${n.storage}/${RACK.maxStorage}   §fPSU §7${n.psu}/${RACK.maxPsu}   §fNet card §7${n.nic}/${RACK.maxNic}   §fWater kit §7${n.water}/${RACK.maxWater}`);
+      lines.push(`§dAdvanced CPU §7${n.acpu}/${RACK.maxAcpu}   §dDDR5 §7${n.ddr5}/${RACK.maxDdr5}   §dAI GPU §7${n.agpu}/${RACK.maxAgpu}`);
       lines.push(`§fCalls it can carry: §b${online ? rackCapacity(n, throttled) : 0}`);
       lines.push(`§fThroughput: §b${fmtKbps(rackThroughput(n, throttled))} §7shared by ${live.rackUsers.get(key) ?? 0} user(s)`);
       const sites = Object.values(db.sites ?? {}).filter((x) => x.host === key).length;
       lines.push(`§fSites hosted: §7${sites} / ${n.storage * RACK.sitesPerDrive}`);
-      if (n.gpu > 0) lines.push(`§fGPUs earn §6${n.gpu * RACK.gpuPay} cr §fevery payout while online.`);
+      if (n.gpu + n.agpu > 0) lines.push(`§fGPUs earn §6${n.gpu * RACK.gpuPay + n.agpu * RACK.agpuPay} cr §fevery payout while online.`);
       lines.push(`§7Utilisation: ${Math.round((n.util ?? 0) * 100)}% §8(CPUs/GPUs idle at ${Math.round(RACK.idleFloor * 100)}% power when few people use it)`);
       lines.push(`§7Power draw: ${rackLoad(n)} TE/t (budget ${rackBudget(n)} TE/t${n.psu ? `, PSUs save ${Math.round(rackRawLoad(n) - rackLoad(n))}` : ""})`);
       if (overload) lines.push(`§c${overload}`);
       const cl = COOLING.climate[climate];
       const chill = live.chilled.get(key) ?? 0;
-      const net = Math.round((RACK.heatPerCpu * n.cpu + RACK.heatPerGpu * n.gpu + cl.heat - RACK.coolPerFan * n.fans - RACK.passiveCool * cl.passive - chill) * 10) / 10;
-      if (n.cpu > 0) lines.push(net > 0 ? `§eHeating up by about ${net}/s — add fans, a Chiller, an Air Conditioner or water cooling.` : "§aCooling keeps up.");
+      const net = Math.round((rackChipHeat(n) + cl.heat - RACK.coolPerFan * n.fans - RACK.passiveCool * cl.passive - chill) * 10) / 10;
+      if (cpusOf(n) > 0) lines.push(net > 0 ? `§eHeating up by about ${net}/s — add fans, a Chiller, an Air Conditioner or water cooling.` : "§aCooling keeps up.");
       if (n.water > 0) lines.push("§8The water cooling kit needs water within 2 blocks of the rack.");
-      lines.push("§8Use CPUs, RAM, fans, GPUs, drives, PSUs, network cards or water kits on the rack to install them.", "");
+      lines.push("§8Use CPUs, RAM, fans, GPUs, drives, PSUs, network cards, water kits, Advanced Processors, DDR5 or AI GPUs on the rack to install them.", "");
       lines.push(...powerLines(info));
       break;
     }

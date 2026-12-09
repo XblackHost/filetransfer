@@ -6,6 +6,7 @@
 import { system, ItemStack, GameMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { TYCOON, SERVICES, PROMOTIONS, STORE, TOWERS, RACK, FEEDBACK_LINKS as FEEDBACK, SUGGEST_TEXT, NEXT_UPDATE, COMING_SOON_SERVICES, LOANS, CREDIT } from "../config.js";
+import { nextUpdateText } from "../lib/nextupdate.js";
 import { db, markDirty, getPlayerJSON, setPlayerJSON } from "../lib/store.js";
 import { parseKey, fmtTE } from "../lib/util.js";
 import { icon, iconFor } from "../lib/icons.js";
@@ -140,7 +141,7 @@ async function welcome(player, ui) {
   const blocked = foundBlockReason(player.id);
   const r = await ui.list(player, { title: "Telecom Craft", body: blocked ? `§c${blocked}§r\n\n${body}` : body, items: [
     { label: "§lStart my enterprise", icon: "enterprise" }, { label: "How the business works", icon: "guide" },
-    { label: `Coming ${NEXT_UPDATE.date}`, icon: "star" }, { label: "Suggest features & help", icon: "mail" },
+    { label: NEXT_UPDATE.title, icon: "star" }, { label: "Suggest features & help", icon: "mail" },
     { label: "§2Parts Shop (every item)", icon: "store" },
   ] });
   if (r === null || r === -1) return null;
@@ -309,7 +310,7 @@ async function dashboard(player, ui) {
     { label: "Ledger", icon: "report" },
     { label: "§6Bank, loans & credit", icon: "bank", sub: `score ${creditOf(player.id).score}` },
     { label: "Enterprises list", icon: "list" },
-    { label: `§3Coming ${NEXT_UPDATE.date}: AI update`, icon: "star" },
+    { label: `§3${NEXT_UPDATE.title}`, icon: "star", sub: "the future of Telecom Craft" },
     { label: "Suggest features & help", icon: "mail" },
     { label: "Settings", icon: "settings" },
     ...(isAdmin(player) ? [{ label: "§cAdmin menu", icon: "settings", sub: "tc_admin only" }] : []),
@@ -362,8 +363,8 @@ async function licences(player, ui, back) {
     const state = !l ? `buy ${fmtCr(svc.price)}` : l.active ? "§aON" : "§7off";
     return { label: `${svc.name} [${state}§r]`, icon: svc.ai ? "star" : "license" };
   });
-  for (const c of COMING_SOON_SERVICES) items.push({ label: `${c.name} [§dcoming ${NEXT_UPDATE.date}§r]`, icon: "info" });
-  const body = `Licences cost once; active services also cost a daily fee.\nYour online racks (${hw.racksOn}): ${hw.cpu} CPU, ${hw.ram} RAM, ${hw.gpu} GPU, ${hw.storage} drives.\nBank: ${fmtCr(balance(player.id))}`;
+  for (const c of COMING_SOON_SERVICES) items.push({ label: `${c.name} [§dcoming soon§r]`, icon: "info" });
+  const body = `Licences cost once; active services also cost a daily fee.\nYour online racks (${hw.racksOn}): ${hw.cpu} CPU, ${hw.ram} RAM, ${hw.gpu} GPU, ${hw.storage} drives.\nAI hardware: ${hw.acpu} Advanced Processors, ${hw.ddr5} DDR5, ${hw.agpu} AI GPUs.\nBank: ${fmtCr(balance(player.id))}`;
   const r = await ui.list(player, { title: "Licences", body, items });
   if (r === null) return null;
   if (r === -1) return back;
@@ -776,22 +777,12 @@ async function bankruptcyConfirm(player, ui, back) {
 // ---------------------------------------------------------------------------
 
 async function whatsNext(player, ui, back) {
-  const body = [
-    `§lTelecom Craft ${NEXT_UPDATE.version}: ${NEXT_UPDATE.name}§r`,
-    `§dComing ${NEXT_UPDATE.date}. Stay tuned!§r`,
-    "",
-    ...NEXT_UPDATE.items.map((i) => `• ${i}`),
-    "",
-    "ChatGPT is already here on 5G, and it is heavy: it needs a whole data center of today's GPUs, CPUs and RAM. Claude and Grok will need the new Advanced Processors, DDR5 RAM and AI GPUs.",
-    "",
-    "§7Have an idea for the update? Pick \"Suggest features & help\".",
-  ].join("\n");
-  await ui.list(player, { title: `Coming ${NEXT_UPDATE.date}`, body, items: [] });
+  await ui.list(player, { title: NEXT_UPDATE.title, body: nextUpdateText(), items: [] });
   return back;
 }
 
 async function comingSoon(player, ui, svc, back) {
-  await ui.list(player, { title: svc.name, body: `§l${svc.name}§r §d(coming ${NEXT_UPDATE.date})§r\n\n${svc.desc}\n\nThis licence arrives with Telecom Craft ${NEXT_UPDATE.version} "${NEXT_UPDATE.name}". Stay tuned!`, items: [] });
+  await ui.list(player, { title: svc.name, body: `§l${svc.name}§r §d(coming soon)§r\n\n${svc.desc}`, items: [] });
   return back;
 }
 

@@ -1,0 +1,42 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:ai_gpu"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "DGD",
+      "ECE",
+      "III"
+    ],
+    "key": {
+      "D": {
+        "item": "minecraft:diamond"
+      },
+      "G": {
+        "item": "tc:gpu"
+      },
+      "E": {
+        "item": "minecraft:emerald"
+      },
+      "C": {
+        "item": "tc:advanced_processor"
+      },
+      "I": {
+        "item": "minecraft:gold_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:gpu"
+      }
+    ],
+    "result": {
+      "item": "tc:ai_gpu",
+      "count": 1
+    }
+  }
+}

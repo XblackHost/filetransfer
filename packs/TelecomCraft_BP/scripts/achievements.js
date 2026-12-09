@@ -39,6 +39,8 @@ export const ACHIEVEMENTS = [
   { id: "in_the_red", name: "In the Red", how: "Take a loan from TeleCraft Bank." },
   { id: "debt_free", name: "Debt Free", how: "Repay a loan." },
   { id: "rock_bottom", name: "Rock Bottom", how: "Go bankrupt." },
+  { id: "next_gen", name: "Next-Gen Silicon", how: "Install an AI GPU in a Server Rack." },
+  { id: "frontier_ai", name: "Frontier AI", how: "Switch on the Claude or Grok service." },
   { id: "phoenix", name: "Phoenix", how: "Found a new enterprise after going bankrupt." },
 ];
 

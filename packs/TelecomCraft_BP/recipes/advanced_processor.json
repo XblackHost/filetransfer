@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "tc:advanced_processor"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "QDQ",
+      "CEC",
+      "QDQ"
+    ],
+    "key": {
+      "Q": {
+        "item": "minecraft:quartz"
+      },
+      "D": {
+        "item": "minecraft:diamond"
+      },
+      "C": {
+        "item": "tc:redstone_cpu"
+      },
+      "E": {
+        "item": "minecraft:emerald"
+      }
+    },
+    "unlock": [
+      {
+        "item": "tc:redstone_cpu"
+      }
+    ],
+    "result": {
+      "item": "tc:advanced_processor",
+      "count": 1
+    }
+  }
+}

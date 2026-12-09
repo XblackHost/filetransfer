@@ -28,6 +28,19 @@ export const rackHooks = {
 const prevRackUsers = new Map();
 
 /** CPUs and GPUs only work as hard as the traffic asks: an idle rack draws its floor. */
+/** Processors in a rack (Redstone Core CPUs + Advanced Processors). */
+export function cpusOf(n) { return (n?.cpu ?? 0) + (n?.acpu ?? 0); }
+/** RAM sticks in a rack (RAM + DDR5). */
+export function ramsOf(n) { return (n?.ram ?? 0) + (n?.ddr5 ?? 0); }
+/** Calls the rack's processors can handle. */
+function cpuCalls(n) { return RACK.callsPerCpu * (n?.cpu ?? 0) + RACK.callsPerAcpu * (n?.acpu ?? 0); }
+/** Calls the rack's memory can handle. */
+function ramCalls(n) { return RACK.callsPerRam * (n?.ram ?? 0) + RACK.callsPerDdr5 * (n?.ddr5 ?? 0); }
+/** Heat per second the rack's processors and GPUs make at full duty. */
+export function rackChipHeat(n) {
+  return RACK.heatPerCpu * (n?.cpu ?? 0) + RACK.heatPerAcpu * (n?.acpu ?? 0) + RACK.heatPerGpu * (n?.gpu ?? 0) + RACK.heatPerAgpu * (n?.agpu ?? 0);
+}
+
 function rackDuty(n) {
   const u = Math.max(0, Math.min(1, n?.util ?? 1));
   return RACK.idleFloor + (1 - RACK.idleFloor) * u;
@@ -35,7 +48,7 @@ function rackDuty(n) {
 
 /** Updates the rack's smoothed utilisation from last second's users and its owner's business. */
 function updateRackUtil(key, n) {
-  const calls = Math.max(1, RACK.callsPerCpu * (n.cpu ?? 0) + RACK.callsPerRam * (n.ram ?? 0));
+  const calls = Math.max(1, cpuCalls(n) + ramCalls(n));
   const users = prevRackUsers.get(key) ?? 0;
   const target = Math.min(1, Math.max(users / calls, rackHooks.util(n.owner) ?? 0));
   const cur = typeof n.util === "number" ? n.util : target;
@@ -129,8 +142,9 @@ const part = (n, f) => n?.[f] ?? 0;
 
 /** Rack draw before PSU savings. */
 export function rackRawLoad(n) {
-  if (!n || (n.cpu <= 0 && n.ram <= 0)) return 0;
-  const base = POWER.load.rackBase + (POWER.load.cpu * n.cpu + POWER.load.gpu * part(n, "gpu")) * rackDuty(n) + POWER.load.fan * n.fans +
+  if (!n || (cpusOf(n) <= 0 && ramsOf(n) <= 0)) return 0;
+  const chips = POWER.load.cpu * n.cpu + POWER.load.gpu * part(n, "gpu") + POWER.load.acpu * part(n, "acpu") + POWER.load.agpu * part(n, "agpu");
+  const base = POWER.load.rackBase + chips * rackDuty(n) + POWER.load.fan * n.fans + POWER.load.ddr5 * part(n, "ddr5") +
     POWER.load.nic * part(n, "nic") + POWER.load.storage * part(n, "storage") + POWER.load.water * part(n, "water");
   return base * (rackHooks.strain(n.owner)?.power ?? 1);
 }
@@ -230,7 +244,7 @@ export function hydroOutput(dim, p) {
 }
 
 export function rackCapacity(n, throttled) {
-  const cap = Math.min(n.ram * RACK.callsPerRam, n.cpu * RACK.callsPerCpu);
+  const cap = Math.min(ramCalls(n), cpuCalls(n));
   return throttled ? Math.floor(cap / 2) : cap;
 }
 
@@ -559,7 +573,7 @@ export function lampFor(dim, key, n) {
       return n.stored / POWER.batteryCapacity < 0.1 || !info.powered ? 1 : 2;
     case "server_rack":
       if (!hasSource(info) || n.overheated) return 0;
-      return !on || n.cpu <= 0 || n.ram <= 0 || live.rackThrottled.get(key) ? 1 : 2;
+      return !on || cpusOf(n) <= 0 || ramsOf(n) <= 0 || live.rackThrottled.get(key) ? 1 : 2;
     case "modem":
       if (!hasSource(info) || !kindNear(dim.id, p, "server_rack")) return 0;
       return !on || !live.modemOnline.get(key) ? 1 : 2;
@@ -734,7 +748,7 @@ function within(a, b, r) {
 
 /** Old racks (from before rack parts existed) get the new part counters. */
 function normaliseRack(n) {
-  for (const f of ["gpu", "storage", "psu", "nic", "water"]) if (typeof n[f] !== "number") n[f] = 0;
+  for (const f of ["gpu", "storage", "psu", "nic", "water", "acpu", "ddr5", "agpu"]) if (typeof n[f] !== "number") n[f] = 0;
 }
 
 export function solve() {
@@ -840,11 +854,11 @@ export function solve() {
       const powered = live.powered.get(key) === true;
       const overload = rackLoad(n) > rackBudget(n);
       if (overload) live.rackOverload.set(key, `Needs ${rackLoad(n)} TE/t but its power supply gives ${rackBudget(n)}. Install a PSU.`);
-      const working = powered && n.cpu > 0 && !overload;
+      const working = powered && cpusOf(n) > 0 && !overload;
       const chill = live.chilled.get(key) ?? 0;
       const water = n.water > 0 && waterNear(dim, key, 2) ? RACK.waterCool * n.water : 0;
       if (working) {
-        n.heat += (RACK.heatPerCpu * n.cpu + RACK.heatPerGpu * n.gpu) * rackDuty(n) * (rackHooks.strain(n.owner)?.heat ?? 1) + cl.heat - (RACK.coolPerFan * n.fans + RACK.passiveCool * cl.passive + chill + water);
+        n.heat += rackChipHeat(n) * rackDuty(n) * (rackHooks.strain(n.owner)?.heat ?? 1) + cl.heat - (RACK.coolPerFan * n.fans + RACK.passiveCool * cl.passive + chill + water);
       } else {
         n.heat -= RACK.unpoweredCool * cl.passive + chill + water;
       }
@@ -872,7 +886,7 @@ export function solve() {
         }
       }
       if (n.overheated && n.heat <= RACK.restartBelow) n.overheated = false;
-      const online = powered && n.cpu > 0 && n.ram > 0 && !n.overheated && !live.rackOverload.has(key);
+      const online = powered && cpusOf(n) > 0 && ramsOf(n) > 0 && !n.overheated && !live.rackOverload.has(key);
       const throttled = online && n.heat >= RACK.throttleAt;
       live.rackOnline.set(key, online);
       live.rackThrottled.set(key, throttled);

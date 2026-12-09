@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "tc:ai_gpu",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "tc_ai_gpu",
+      "minecraft:display_name": {
+        "value": "item.tc.ai_gpu.name"
+      },
+      "minecraft:max_stack_size": 16
+    }
+  }
+}
