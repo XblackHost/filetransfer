@@ -1753,6 +1753,23 @@ def build_entities():
         }})
 
 
+def apply_rework():
+    """1.3: the reworked models and textures (tools/vendor/rework/RP, made in Blockbench; the
+    .bbmodel sources are in tools/vendor/rework/bbmodels) replace the generated ones. They keep
+    the same geometry ids, bone names and texture names, so block states and animations still work."""
+    import shutil
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "rework", "RP")
+    n = 0
+    for root, _, files in os.walk(src):
+        for fn in files:
+            rel = os.path.relpath(os.path.join(root, fn), src)
+            dst = os.path.join(RP, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy(os.path.join(root, fn), dst)
+            n += 1
+    print(f"reworked models applied ({n} files)")
+
+
 import assets_release as R
 import assets_beta as R_BETA  # noqa: E402  (needs the helpers above)
 import assets_tycoon as R_TY  # noqa: E402
@@ -1767,4 +1784,5 @@ if __name__ == "__main__":
     build_bp_recipes()
     import import_amp
     import_amp.build(RP)
+    apply_rework()
     print("assets built")
